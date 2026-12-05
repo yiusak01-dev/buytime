@@ -59,7 +59,7 @@ export function MallPicker({
       <div className="space-y-3 pb-2">
         <p className="text-xs text-muted-foreground">
           {currentVerified
-            ? "GPS 已經確認你喺商場，會優先用真實位置。"
+            ? "GPS 顯示你喺商場，已經幫你揀好；想睇其他商場都得。"
             : testing
               ? "試用期間可以揀一個商場扮自己喺嗰度，試吓成個流程。"
               : "揀一個商場睇吓而家有人放咩。要出 post 或者接，就要去到商場（出 post 嘅人開咗「接受去緊嘅人」，就可以喺路上接）。"}
@@ -89,7 +89,7 @@ export function MallPicker({
                           {t && <span>{t}</span>}
                         </div>
                       </div>
-                      {d >= 0 && <div className="text-xs text-muted-foreground shrink-0">{fmtDistance(d)}</div>}
+                      {d >= 0 && <div className="text-xs text-muted-foreground shrink-0">{d < 150 ? "你喺度" : fmtDistance(d)}</div>}
                     </button>
                   );
                 })}

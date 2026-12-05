@@ -621,6 +621,15 @@ const local = {
     return match.id;
   },
 
+  /** 對方未揀之前收返自己個「有興趣」（唔罰） */
+  withdrawInterest(postId: string) {
+    const me = state.user.id;
+    patchPost(postId, (x) => ({
+      ...x,
+      interests: x.interests.filter((i) => !(i.userId === me && i.status === "pending")),
+    }));
+  },
+
   declineInterest(postId: string, userId: string) {
     patchPost(postId, (x) => ({
       ...x,
@@ -730,7 +739,7 @@ const local = {
       messages: [
         ...x.messages,
         sysMsg(
-          earn > 0 ? `完成！你儲到 ${earn} 分。` : "完成！（同一對人一星期內重複交易唔再計分）",
+          earn > 0 ? `完成！你儲到 ${earn} 分（儲夠分可以換「置頂」）。` : "完成！（同一對人一星期內重複交易唔再計分）",
         ),
       ],
     }));
@@ -999,12 +1008,9 @@ const local = {
       userId: person.id,
       name: person.name,
       at: Date.now(),
-      offer: p.price != null && p.price > 10 ? p.price - 5 : undefined,
       messages: [
         { from: person.id, text: "有興趣", at: Date.now() },
-        ...(p.price != null && p.price > 10
-          ? [{ from: person.id, text: `$${p.price - 5} 得唔得？`, at: Date.now() }]
-          : [{ from: person.id, text: "你仲喺唔喺附近？", at: Date.now() }]),
+        { from: person.id, text: "你仲喺唔喺附近？", at: Date.now() },
       ],
       status: "pending",
     };
@@ -1352,6 +1358,9 @@ export const aah = {
   },
   async declineInterest(postId: string, userId: string) {
     return isRemote() ? R().declineInterest(postId, userId) : local.declineInterest(postId, userId);
+  },
+  async withdrawInterest(postId: string) {
+    return isRemote() ? R().withdrawInterest(postId) : local.withdrawInterest(postId);
   },
   /** 冇人理：自己減價（取代講價），雲端會再推俾附近嘅人 */
   async lowerPrice(postId: string, price: number) {

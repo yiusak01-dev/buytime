@@ -146,8 +146,7 @@ function MePage() {
               </div>
             </div>
             <div className="text-right">
-              <div className="text-sm font-bold">完成 {user.completed} 次</div>
-              <div className="text-[11px] opacity-70">交收</div>
+              <div className="text-sm font-bold">成功交收 {user.completed} 次</div>
             </div>
           </div>
         ) : (

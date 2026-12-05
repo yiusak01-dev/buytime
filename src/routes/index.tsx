@@ -242,7 +242,7 @@ function NotifyButton() {
       }}
       className="h-11 rounded-2xl border border-border bg-card font-bold inline-flex items-center justify-center gap-1.5"
     >
-      <Bell className="w-4 h-4" /> 有新嘢通知我
+      <Bell className="w-4 h-4" /> 有人放新嘢就通知我
     </button>
   );
 }
@@ -250,7 +250,7 @@ function NotifyButton() {
 function EmptyHere({ mallName }: { mallName: string }) {
   return (
     <div className="bg-card rounded-3xl p-5 text-center space-y-3">
-      <div className="font-bold">{mallName} 暫時未有人放</div>
+      <div className="font-bold">{mallName} 暫時未有人放新嘢</div>
       <div className="flex flex-col gap-2">
         <Link
           to="/give"

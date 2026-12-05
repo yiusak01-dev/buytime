@@ -454,7 +454,7 @@ function MatchPage() {
               改地點／時間
             </button>
           )}
-          {m.scenario === "parking" ? (
+          {!active ? null : m.scenario === "parking" ? (
             <ParkingHandover mall={malls.find((x) => x.id === m.mallId)} />
           ) : (
             <div className="text-xs text-muted-foreground">💡 {s.handoverHint}</div>
@@ -480,7 +480,7 @@ function MatchPage() {
             ))}
             <div className="text-[11px] text-muted-foreground leading-snug">
               {allArrived
-                ? `兩位都到咗。交收完成之後撳「交收完成」；冇人撳，${fmtClock(lastArrival + HANDOVER_AUTO_MIN * MIN)} 會自動完成。`
+                ? `兩位都到咗。交收完成之後撳「交收完成」；冇人撳，${HANDOVER_AUTO_MIN} 分鐘後（${fmtClock(lastArrival + HANDOVER_AUTO_MIN * MIN)}）會自動完成。`
                 : `搵唔到對方？喺下面講你喺邊、著咩衫。如果你到咗，過咗 ${fmtClock(m.meetAt + NO_SHOW_GRACE_MIN * MIN)}（約好時間後 ${NO_SHOW_GRACE_MIN} 分鐘）對方都未報到，可以撳「對方冇出現」。`}
             </div>
           </div>
@@ -505,9 +505,9 @@ function MatchPage() {
                     : "giver";
             // 收埋：商場條件同其他注意事項，想睇先撳開（上面「點樣交收」同下面「俾錢」已經講咗重點）
             return (
-              <details className="bg-card rounded-2xl px-4 py-3 group">
+              !active ? null : <details className="bg-card rounded-2xl px-4 py-3 group">
                 <summary className="text-sm font-bold cursor-pointer list-none flex items-center justify-between">
-                  {m.mallName} {m.scenario === "parking" ? "換泊車條件" : ""}同注意事項
+                  {m.scenario === "parking" ? `${m.mallName} 換泊車條件同注意事項` : "注意事項"}
                   <span className="text-xs text-muted-foreground group-open:hidden">撳開睇</span>
                 </summary>
                 <div className="pt-2">
@@ -522,7 +522,7 @@ function MatchPage() {
           })()}
 
         {/* 交收提示 */}
-        {m.price != null && m.price > 0 && (
+        {active && m.price != null && m.price > 0 && (
           <div className="bg-card rounded-2xl p-4 text-sm space-y-1.5">
             <div className="font-bold">俾錢</div>
             <div>・{m.scenario === "parking" ? "換到泊車先俾錢" : "見面先俾錢"}，唔好預先轉數</div>
@@ -669,7 +669,7 @@ function MatchPage() {
             </div>
           ) : !active ? (
             <div className="text-center text-xs bg-card rounded-2xl py-3 text-muted-foreground">
-              配對已結束，{fmtClock((m.endedAt ?? now) + CHAT_CLOSE_AFTER_MIN * MIN)} 之前仲睇得返對話
+              配對已結束，{fmtClock((m.endedAt ?? now) + CHAT_CLOSE_AFTER_MIN * MIN)} 之前仲睇得返對話；有問題盡快撳右上角旗仔舉報
             </div>
           ) : (
             <>
@@ -724,7 +724,7 @@ function MatchPage() {
                     )}
                     data-testid="handover-done"
                   >
-                    {confirmDone ? "錢同嘢都搞掂？再撳一下確認" : "交收完成"}
+                    {confirmDone ? (m.scenario === "groupbuy" ? "買完？再撳一下確認" : (m.price ?? 0) > 0 ? "攞到嘢、俾咗錢？再撳一下確認" : "攞到嘢？再撳一下確認") : "交收完成"}
                   </button>
                 ) : (
                   <button
@@ -813,7 +813,7 @@ function MatchPage() {
           ) : (
             <p className="text-sm text-muted-foreground">對方未到，而家取消唔會被罰。</p>
           )}
-          {[...(allArrived && m.scenario === "parking" ? ["職員話張單換唔到"] : []), "唔好意思，有急事", "唔好意思，唔要喇", "我要走喇"].map((t) => (
+          {[...(allArrived && m.scenario === "parking" ? ["職員話張單換唔到"] : []), "唔好意思，有急事要走", "唔好意思，唔需要喇", "唔好意思，等唔到要走"].map((t) => (
             <button
               key={t}
               onClick={() => {
@@ -915,7 +915,7 @@ function ChangeMeetSheet({
 function MatchSteps({ step, parking }: { step: number; parking: boolean }) {
   const labels = ["已配對", "約好見面", "雙方報到", "完成"];
   const next = [
-    "確認喺邊度、幾點見，撳「OK，就喺度見」",
+    "睇清楚喺邊度、幾點見，啱就撳「OK，就喺度見」；兩個都撳咗先算約好",
     "去見面地點，到咗撳「我到咗」",
     parking ? "一齊去換泊車，換到先俾錢；搞掂撳「交收完成」" : "見面交收，搞掂撳「交收完成」",
     "交收完成，多謝晒！",

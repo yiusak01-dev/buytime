@@ -42,7 +42,7 @@ export function PostCard({ post, mall, now, otherMallLabel }: { post: Post; mall
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-1.5 flex-wrap">
             <ScenarioTag scenario={post.scenario} direction={post.direction} />
-            {pinned && <span className="text-[10px] font-bold bg-[#F5C518] text-[#1a1a1a] px-1.5 py-0.5 rounded-full">急・置頂</span>}
+            {pinned && <span className="text-[10px] font-bold bg-[#F5C518] text-[#1a1a1a] px-1.5 py-0.5 rounded-full">置頂</span>}
           </div>
           <div className="text-base font-black text-[#1a1a1a] dark:text-white shrink-0">{priceLabel(post)}</div>
         </div>

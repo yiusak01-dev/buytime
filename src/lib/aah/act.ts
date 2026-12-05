@@ -16,6 +16,6 @@ export function canActOn(post: Post, current: CurrentMall, malls: AahMall[]): bo
 /** 個掣叫咩 */
 export function actWord(post: Post): string {
   if (post.scenario === "groupbuy") return "我夾";
-  if (post.direction === "want") return "我有";
+  if (post.direction === "want") return "我有，通知佢";
   return "有興趣";
 }

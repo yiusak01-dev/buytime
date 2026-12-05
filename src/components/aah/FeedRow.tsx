@@ -118,7 +118,7 @@ export function FeedRow({
             <span className="font-black text-[15px] truncate">{rowTitle(post)}</span>
             {pinned && (
               <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#FFD9C2] text-[#6E2F0C] shrink-0">
-                急
+                置頂
               </span>
             )}
           </span>

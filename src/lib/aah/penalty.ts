@@ -22,4 +22,4 @@ export function lateArrivalPauseDays(count: number): number {
 export const pauseMs = (days: number) => days * DAY;
 
 /** 第一次見面前／確認見面時講嘅規則（一句講晒） */
-export const PENALTY_RULE = "第一次只係提醒；30 日內再有會暫停配對（1 日 → 7 日 → 30 日），有誤會可以申訴。";
+export const PENALTY_RULE = "30 日內第 1 次只係提醒；第 2 次暫停配對 1 日；第 3 次 7 日；再有就 30 日。有誤會可以申訴。";

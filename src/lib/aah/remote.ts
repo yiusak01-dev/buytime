@@ -662,6 +662,10 @@ export function createRemote(host: Host) {
       return id ?? undefined;
     },
 
+    async withdrawInterest(postId: string) {
+      await rpc("aah_withdraw_interest", { p_post: postId });
+    },
+
     async declineInterest(postId: string, userId: string) {
       await rpc("aah_decline_interest", { p_interest: interestId(postId, userId) });
     },
@@ -888,6 +892,7 @@ export function aahErrorText(e: unknown): string {
     [/blocked/, "你哋其中一方封鎖咗對方，唔可以再互動"],
     [/bad kind|bad user|bad post/, "舉報唔到，請再試"],
     [/banned/, "你暫停緊配對，可以喺「我的」申訴"],
+    [/nothing to withdraw/, "對方已經揀咗，收唔返；可以喺交收頁取消"],
     [/not registered/, "要先註冊"],
     [/post closed/, "呢個 post 已經結束"],
     [/own post/, "唔可以接自己嘅 post"],

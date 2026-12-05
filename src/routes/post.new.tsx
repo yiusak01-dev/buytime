@@ -652,7 +652,7 @@ function NewPost() {
     if (s.id === "groupbuy") parts.push(`${fields.deal}・搵 ${needCount} 個人`);
     if (s.hasPrice)
       parts.push(effPrice && effPrice > 0 ? `$${effPrice}・${payLabel(effPay)}` : "免費");
-    parts.push(`${fmtClock(leaveAt)} 前有效`);
+    parts.push(`有效至 ${fmtClock(leaveAt)}`);
     return parts.join("・");
   }, [s, missing, leaveAt, direction, suggestion, fields, needCount, effPrice, effPay]);
 
@@ -670,8 +670,8 @@ function NewPost() {
               ? `仲要${missing}`
               : s?.hasPrice && priceNum == null && quickPrice != null
                 ? quickPrice > 0
-                  ? `用建議價 $${quickPrice} 即刻發佈`
-                  : "免費即刻發佈"
+                  ? `以 $${quickPrice} 放出去`
+                  : "免費放出去"
                 : "發佈";
 
   // 「更多設定」入面揀咗咩：收埋都睇到
@@ -682,7 +682,7 @@ function NewPost() {
       parts.push(`${fields.receiptCount ?? "1 張"}${fields.receiptType ?? ""}`);
     if (s.id === "groupbuy") parts.push(`搵 ${needCount} 個人`);
     if (s.hasPrice && effPrice && effPrice > 0) parts.push(payLabel(effPay));
-    if (leaveAt) parts.push(`${fmtClock(leaveAt)} 前有效`);
+    if (leaveAt) parts.push(`有效至 ${fmtClock(leaveAt)}`);
     if (s.id !== "groupbuy") parts.push(acceptEnRoute ? "去緊嘅人都接" : "只限喺場嘅人");
     if (autoAccept) parts.push("自動配對");
     return parts.join("・");
@@ -982,7 +982,7 @@ function NewPost() {
                       onClick={() => fileRef.current?.click()}
                       className="w-full h-16 rounded-2xl border-2 border-dashed border-[#1E7F52] bg-[#E3F5EC] text-[#1d6b47] flex items-center justify-center gap-2 font-black"
                     >
-                      <Camera className="w-5 h-5" /> 影單據，自動計晒
+                      <Camera className="w-5 h-5" /> 影單據，自動讀金額
                     </button>
                   ) : null}
                   {s.id === "parking" && !fields.receiptAmount && !ocrBusy ? (
@@ -1000,10 +1000,15 @@ function NewPost() {
                       ) : (
                         <Camera className="w-4 h-4" />
                       )}
-                      {ocrBusy ? "讀緊張相…" : s.id === "parking" ? "再影過" : "影券，自動讀面值"}
+                      {ocrBusy ? "讀緊張相…" : s.id === "parking" ? "再影過" : "影張券，自動讀面值"}
                     </button>
                   )}
                   {ocrNote && <div className="text-xs text-muted-foreground mt-1.5">{ocrNote}</div>}
+                  {s.id === "offer" && direction === "have" && (
+                    <div className="text-[11px] text-muted-foreground mt-1.5">
+                      張相只係喺你部電話讀面值，唔會上傳俾人睇。唔好喺備注寫兌換碼。
+                    </div>
+                  )}
                   {s.id === "parking" && receiptCheck && (
                     <div className="mt-2 space-y-1.5" data-testid="receipt-check">
                       {receiptCheck.date.status === "other" && dateOverride ? (
@@ -1144,7 +1149,7 @@ function NewPost() {
                     direction === "want"
                       ? "你願意俾幾多錢？"
                       : s.id === "dining"
-                        ? "你想收幾多多謝金？"
+                        ? "想收幾多多謝金？"
                         : "你想收幾多錢？"
                   }
                   hint={
@@ -1254,7 +1259,7 @@ function NewPost() {
                   className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"
                 >
                   <span className="min-w-0">
-                    <span className="block font-bold text-sm">更多設定（唔改都得）</span>
+                    <span className="block font-bold text-sm">其他設定（已幫你揀好，可以改）</span>
                     <span className="block text-xs text-muted-foreground truncate">
                       {moreSummary}
                     </span>
@@ -1270,7 +1275,7 @@ function NewPost() {
                   <div className="px-4 pb-4 space-y-6">
                     {s.id === "groupbuy" && (
                       <Section
-                        title="仲要幾多個人一齊夾？"
+                        title="除咗你，仲要幾多人一齊夾？"
                         hint="買二送一就揀 2 個人；夠人先算配對成功"
                       >
                         <div className="flex gap-2">
@@ -1286,7 +1291,7 @@ function NewPost() {
                     {shownFields.filter((f) => !essentialField(f)).map(renderField)}
 
                     {s.hasPrice && !free && !(price === "" && quickPrice === 0) && (
-                      <Section title="你收邊種錢" hint="下次會自動記住">
+                      <Section title={direction === "want" ? "你可以點俾錢" : "你收邊種錢"} hint="下次會自動記住">
                         <div className="flex flex-wrap gap-2">
                           {PAY_METHODS.map((p) => {
                             const on = pay.includes(p.id);
@@ -1372,7 +1377,7 @@ function NewPost() {
                       <div>
                         <div className="font-semibold text-sm">自動配對</div>
                         <div className="text-xs text-muted-foreground">
-                          唔得閒望住部機就開：第一個喺商場撳「有興趣」嘅人即刻配對，唔使你揀；之後一樣要約見面、換到先收錢。放咗之後都可以開／閂
+                          {`唔得閒望住部機就開：第一個喺商場撳「${s.id === "groupbuy" ? "我夾" : "有興趣"}」嘅人即刻配對，唔使你揀；之後一樣要約見面${s.id === "groupbuy" ? "" : direction === "want" ? "、攞到先俾錢" : s.id === "parking" ? "、換到先收錢" : "、交收先收錢"}。放咗之後都可以開／閂`}
                         </div>
                       </div>
                       <Switch checked={autoAccept} onCheckedChange={setAutoAccept} />
@@ -1389,7 +1394,13 @@ function NewPost() {
                 title="放之前要知"
               />
               <p className="text-[11px] text-muted-foreground">
-                放出去即係你確認：張單係真，亦會跟商場規則；收費唔可以超過建議價兩倍。啱啱好唔收費、唔經手錢。
+                {s.id === "groupbuy"
+                  ? "放出去即係你確認：會跟舖頭同商場規則。啱啱好唔收費、唔經手錢。"
+                  : direction === "want"
+                    ? "放出去即係你確認：有人有就會去見面，亦會跟商場規則。啱啱好唔收費、唔經手錢。"
+                    : s.id === "parking"
+                      ? "放出去即係你確認：張單係真，亦會跟商場規則；收費唔可以超過建議價兩倍。啱啱好唔收費、唔經手錢。"
+                      : `放出去即係你確認：${s.id === "dining" ? "張飛" : "張券"}係真、轉得俾人，亦會跟商場規則。啱啱好唔收費、唔經手錢。`}
               </p>
             </>
           )

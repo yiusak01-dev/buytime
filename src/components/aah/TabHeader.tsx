@@ -30,7 +30,7 @@ export function TabHeader({ active }: { active: Verb }) {
 
   const n = live.at(view.mall?.id);
   const label = view.mall
-    ? `${view.mall.name}${n ? `・${n} 人用緊` : ""}`
+    ? `${view.mall.name}${n ? `・${n} 人喺度用緊` : ""}`
     : `全港${live.total ? ` ${live.total} 人用緊` : ""}`;
 
   return (

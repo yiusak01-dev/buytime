@@ -51,7 +51,7 @@ export function useQuickInterest() {
         done("配對成功！");
         navigate({ to: "/match/$matchId", params: { matchId: mid } });
       } else {
-        done("已話佢知", "喺度等佢覆，佢揀你就會自動入交收版面");
+        done(`已通知 ${p.authorName || "對方"}`, "等緊佢揀你；佢揀咗會自動入交收版面");
         navigate({ to: "/post/$postId", params: { postId: p.id } });
       }
     } catch (e) {

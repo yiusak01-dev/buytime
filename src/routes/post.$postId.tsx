@@ -168,6 +168,8 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
   const mall = malls.find((m) => m.id === post.mallId);
   const s = SCENARIOS[post.scenario];
   const saving = postSaving(post, mall, now);
+  const { user } = useAahState();
+  const mine = post.authorId === user.id;
   return (
     <div
       className="bg-card rounded-2xl shadow-[var(--shadow-card)] overflow-hidden border-l-[6px]"
@@ -194,7 +196,10 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
           <div className="text-2xl font-black text-[#2E9E6A]">大約慳 ${saving}</div>
         )}
         {post.payMethods.length > 0 && post.price != null && post.price > 0 && (
-          <div className="text-sm text-muted-foreground">佢收：{payLabel(post.payMethods)}</div>
+          <div className="text-sm text-muted-foreground">
+            {mine ? (post.direction === "want" ? "你俾錢方法" : "你收") : post.direction === "want" ? "佢俾錢方法" : "佢收"}：
+            {payLabel(post.payMethods)}
+          </div>
         )}
         {post.scenario === "dining" && (post.price ?? 0) > 0 && (
           <div className="text-xs text-muted-foreground">
@@ -203,11 +208,11 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
         )}
         <div className="flex items-center gap-3 text-xs flex-wrap pt-1">
           <span className="text-muted-foreground">
-            ⏰ {post.scenario === "dining" ? `${fmtClock(post.leaveAt)} 前叫號` : `佢話會喺 ${post.mallName} 等到 ${fmtClock(post.leaveAt)}`}（
+            ⏰ {post.scenario === "dining" ? `${fmtClock(post.leaveAt)} 前叫號` : `${mine ? "你" : "佢話"}會喺 ${post.mallName} 等到 ${fmtClock(post.leaveAt)}`}（
             {fmtLeft(post.leaveAt - now)}）
           </span>
           {post.verifiedOnSite && (
-            <span className="text-[#2E9E6A] font-semibold">📍 放單嗰陣 GPS 顯示佢喺 {post.mallName}</span>
+            <span className="text-[#2E9E6A] font-semibold">📍 放上嚟嗰陣 GPS 顯示{mine ? "你" : "佢"}喺 {post.mallName}</span>
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap pt-1" data-testid="live-chips">
@@ -424,7 +429,11 @@ function PostDetailView({ post }: { post: Post }) {
               ? `${post.authorName} 想要呢樣嘢。你有就撳「有興趣」，喺商場見面交收，你收返錢。`
               : post.scenario === "parking"
                 ? `${post.authorName} 用唔着呢張單，想轉俾人。你啱用就撳「有興趣」，喺商場一齊去換泊車，換到先俾錢。`
-                : `${post.authorName} 用唔着，你啱用就撳「${post.scenario === "groupbuy" ? "我夾" : "有興趣"}」，喺商場見面，一手交錢一手交貨。`}
+                : post.scenario === "groupbuy"
+                  ? `${post.authorName} 想搵人一齊夾單。你都想買就撳「我夾」，喺商場見面一齊去收銀處，各自俾自己嗰份。`
+                  : !post.price
+                    ? `${post.authorName} 用唔着，免費送俾啱用嘅人。你要就撳「有興趣」，喺商場見面攞。`
+                    : `${post.authorName} 用唔着，想轉俾人。你啱用就撳「有興趣」，喺商場見面，攞到先俾錢。`}
           </div>
         )}
 
@@ -567,7 +576,8 @@ function PostDetailView({ post }: { post: Post }) {
                 return (
                   <>
                     <div className="text-xs text-muted-foreground text-center pt-1" data-testid="queue">
-                      {seen ? "對方睇咗，等緊佢覆…" : "等緊對方覆…"}
+                      {seen ? `${post.authorName} 睇咗，等緊佢揀你…` : `已通知 ${post.authorName}，等緊佢揀你…`}
+                      <span className="block">佢未揀之前可以收返，唔會罰；{fmtClock(post.leaveAt)} 都未揀就會自動完結。</span>
                       {queue && queue.total > 1 && (
                         <span className="block mt-0.5 font-semibold text-foreground">
                           {queue.ahead === 0
@@ -615,6 +625,13 @@ function PostDetailView({ post }: { post: Post }) {
                   className="shrink-0 h-9 px-3 rounded-full border border-border bg-card text-sm font-semibold"
                 >
                   你仲喺唔喺附近？
+                </button>
+                <button
+                  onClick={() => aah.withdrawInterest(post.id).then(() => done("已收返，唔會罰"), (e) => toast.error(aahErrorText(e)))}
+                  className="shrink-0 h-9 px-3 rounded-full border border-border bg-card text-sm font-semibold text-muted-foreground"
+                  data-testid="withdraw-interest"
+                >
+                  唔要喇（收返）
                 </button>
               </div>
               <form
@@ -726,7 +743,13 @@ function PostDetailView({ post }: { post: Post }) {
               </button>
               {!mine && !post.autoAccept && (
                 <div className="text-[11px] text-muted-foreground text-center">
-                  撳咗未算成交：對方揀你先配對，見面{post.scenario === "parking" ? "換到" : "交收"}先俾錢
+                  {post.scenario === "groupbuy"
+                    ? "撳咗未算成交：對方揀你先配對，之後約見面一齊去買"
+                    : post.direction === "want"
+                      ? "撳咗未算成交：對方揀你先配對，見面交收先收錢"
+                      : !post.price
+                        ? "撳咗未算成交：對方揀你先配對，之後約見面攞"
+                        : `撳咗未算成交：對方揀你先配對，見面${post.scenario === "parking" ? "換到" : "攞到"}先俾錢`}
                 </div>
               )}
               <button
@@ -865,7 +888,7 @@ function MyPostView({ post }: { post: Post }) {
               <div className="bg-white/10 rounded-xl p-3">
                 <div className="flex items-center gap-1 opacity-70 text-xs">
                   <Send className="w-3.5 h-3.5" />
-                  {mode === "remote" ? "附近用戶" : "已推送"}
+                  {mode === "remote" ? "附近用戶" : "已通知"}
                 </div>
                 <div className="text-xl font-black">{post.pushedCount} 人</div>
               </div>
@@ -995,7 +1018,7 @@ function MyPostView({ post }: { post: Post }) {
                 <div className="text-xs text-muted-foreground">
                   {post.autoAccept
                     ? `開咗：第一個喺場、照原價${post.price ? `（$${post.price}）` : ""}嘅人一撳「有興趣」就即刻配對，唔使你揀`
-                    : "唔得閒望住部機？開咗就自動俾第一個喺場撳「有興趣」嘅人"}
+                    : `唔得閒望住部機？開咗就自動俾第一個喺場撳「${post.scenario === "groupbuy" ? "我夾" : "有興趣"}」嘅人`}
                 </div>
               </div>
               <Switch
@@ -1015,7 +1038,14 @@ function MyPostView({ post }: { post: Post }) {
               <div className="bg-card rounded-2xl p-5 text-sm space-y-1.5" data-testid="posted-next">
                 <div className="font-black text-base">放好喇！{post.mallName} 嘅人睇到</div>
                 <div className="text-muted-foreground">
-                  有人撳「有興趣」會即刻通知你，{post.autoAccept ? "第一個喺場嘅人會自動配對" : "你揀邊個就同邊個配對"}；配對之後約見面，{post.scenario === "parking" ? "換到泊車" : "交收"}先收錢。
+                  有人撳「{post.scenario === "groupbuy" ? "我夾" : "有興趣"}」會即刻通知你，{post.autoAccept ? "第一個喺場嘅人會自動配對" : "你揀邊個就同邊個配對"}；
+                  {post.scenario === "groupbuy"
+                    ? "配對之後約見面，一齊去收銀處。"
+                    : post.direction === "want"
+                      ? `配對之後約見面，${post.scenario === "parking" ? "換到泊車" : "攞到"}先俾錢。`
+                      : !post.price
+                        ? "配對之後約見面交俾對方。"
+                        : `配對之後約見面，${post.scenario === "parking" ? "換到泊車" : "交收"}先收錢。`}
                 </div>
                 <div className="text-muted-foreground">
                   未配對之前可以隨時落架；{fmtClock(post.leaveAt)} 會自動落架。
@@ -1053,7 +1083,7 @@ function MyPostView({ post }: { post: Post }) {
                           </span>
                         )}
                         {it.completed != null && (
-                          <span className="text-muted-foreground">完成 {it.completed} 次</span>
+                          <span className="text-muted-foreground">成功交收 {it.completed} 次</span>
                         )}
                         {(it.noShows ?? 0) > 0 && (
                           <span className="font-semibold text-destructive">
@@ -1099,21 +1129,13 @@ function MyPostView({ post }: { post: Post }) {
                       onClick={() => accept(it.userId, post.price ?? undefined)}
                       className="h-10 px-3 rounded-full bg-[#1a1a1a] text-white text-sm font-bold"
                     >
-                      {post.scenario === "groupbuy" ? "好呀，一齊夾" : "仲喺度，嚟啦"}
+                      {post.scenario === "groupbuy" ? "好呀，一齊夾" : "揀佢，約見面"}
                     </button>
-                    {it.offer != null && it.offer !== post.price && (
-                      <button
-                        onClick={() => accept(it.userId, it.offer)}
-                        className="h-10 px-3 rounded-full bg-[#F5C518] text-[#1a1a1a] text-sm font-bold"
-                      >
-                        OK，${it.offer} 得
-                      </button>
-                    )}
                     <button
                       onClick={() => act(aah.declineInterest(post.id, it.userId))}
                       className="h-10 px-3 rounded-full border border-border text-sm font-semibold"
                     >
-                      唔好意思，已經俾咗人
+                      唔揀佢
                     </button>
                   </div>
                 </div>
