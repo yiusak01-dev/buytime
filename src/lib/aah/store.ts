@@ -681,7 +681,7 @@ const local = {
       messages: [
         ...m.messages,
         sysMsg(
-          `見面改咗：${place}・${new Date(at).toLocaleTimeString("zh-HK", { hour: "numeric", minute: "2-digit" })}`,
+          `見面改咗：${place}・${new Date(at).toLocaleTimeString("zh-HK", { hour: "numeric", minute: "2-digit" })}。等對方再撳「OK，就喺度見」先算約好。`,
         ),
       ],
     }));

@@ -1083,7 +1083,9 @@ function MyPostView({ post }: { post: Post }) {
                           </span>
                         )}
                         {it.completed != null && (
-                          <span className="text-muted-foreground">成功交收 {it.completed} 次</span>
+                          <span className="text-muted-foreground">
+                            {it.completed > 0 ? `成功交收 ${it.completed} 次` : "新用家，未有交收紀錄"}
+                          </span>
                         )}
                         {(it.noShows ?? 0) > 0 && (
                           <span className="font-semibold text-destructive">
