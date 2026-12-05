@@ -37,6 +37,8 @@ export const Route = createFileRoute("/match/$matchId")({
 });
 
 const MIN = 60000;
+/** 約好時間之後等幾耐先可以報「對方冇出現」（遲一兩分鐘唔使嗌交） */
+const NO_SHOW_GRACE_MIN = 5;
 /** 偵測交換電話／其他通訊 app */
 
 function MatchPage() {
@@ -57,6 +59,7 @@ function MatchPage() {
       ? "泊車單"
       : (m?.shop ?? "");
 
+  const [noShowAsk, setNoShowAsk] = useState<string | null>(null);
   const [warnOpen, setWarnOpen] = useState(false);
   const [changeOpen, setChangeOpen] = useState(false);
   const [text, setText] = useState("");
@@ -254,7 +257,7 @@ function MatchPage() {
                 : m.price === 0
                   ? "免費"
                   : m.scenario === "dining"
-                    ? `多謝費 $${m.price}`
+                    ? `多謝金 $${m.price}`
                     : `$${m.price}`}
             </div>
           </div>
@@ -274,7 +277,11 @@ function MatchPage() {
         {/* 狀態 */}
         {m.status === "completed" && (
           <div className="bg-[#E3F5EC] text-[#1d6b47] rounded-2xl p-4 flex items-center gap-2 font-bold">
-            <CheckCircle2 className="w-5 h-5" /> 已完成
+            <CheckCircle2 className="w-5 h-5 shrink-0" />
+            <div>
+              <div>今次交收完成</div>
+              <div className="text-xs font-normal">有問題仍然可以撳右上角旗仔舉報。</div>
+            </div>
           </div>
         )}
         {m.status === "cancelled" && (
@@ -474,7 +481,7 @@ function MatchPage() {
             <div className="text-[11px] text-muted-foreground leading-snug">
               {allArrived
                 ? `兩位都到咗。交收完成之後撳「交收完成」；冇人撳，${fmtClock(lastArrival + HANDOVER_AUTO_MIN * MIN)} 會自動完成。`
-                : `搵唔到對方？喺下面講你喺邊、著咩衫。你撳咗「我到咗」，過咗 ${fmtClock(m.meetAt)} 對方都未報到，呢度會出「冇出現」掣。`}
+                : `搵唔到對方？喺下面講你喺邊、著咩衫。如果你到咗，過咗 ${fmtClock(m.meetAt + NO_SHOW_GRACE_MIN * MIN)}（約好時間後 ${NO_SHOW_GRACE_MIN} 分鐘）對方都未報到，可以撳「對方冇出現」。`}
             </div>
           </div>
         )}
@@ -536,7 +543,7 @@ function MatchPage() {
         )}
 
         {/* 過咗約定時間：對方到咗未？ */}
-        {active && pastMeet && iArrived && missing.length > 0 && (
+        {active && now > m.meetAt + NO_SHOW_GRACE_MIN * MIN && iArrived && missing.length > 0 && (
           <div className="bg-[#FFF6D6] border border-[#F5C518] rounded-2xl p-4 space-y-3">
             <div className="font-bold flex items-center gap-1.5">
               <AlertTriangle className="w-4 h-4" />
@@ -558,14 +565,23 @@ function MatchPage() {
                 ) : m.confirmedBy.includes(o.userId) ? (
                   <button
                     onClick={() => {
+                      if (noShowAsk !== o.userId) {
+                        setNoShowAsk(o.userId);
+                        return;
+                      }
+                      setNoShowAsk(null);
                       void act(
                         aah.reportNoShow(m.id, o.userId),
                         `已記錄對方冇出現，對方帳戶會停用 ${BAN_DAYS} 日；佢可以申訴。`,
                       );
                     }}
-                    className="h-9 px-3 rounded-full border border-border text-sm font-semibold"
+                    className={
+                      noShowAsk === o.userId
+                        ? "h-9 px-3 rounded-full bg-red-600 text-white text-xs font-bold max-w-[9rem] leading-tight"
+                        : "h-9 px-3 rounded-full border border-border text-sm font-semibold"
+                    }
                   >
-                    冇出現
+                    {noShowAsk === o.userId ? "確定冇出現？再撳一下" : "對方冇出現"}
                   </button>
                 ) : (
                   <span className="text-[11px] text-muted-foreground max-w-[7rem] leading-tight">

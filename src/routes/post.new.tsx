@@ -366,7 +366,7 @@ function NewPost() {
     : null;
 
   // 一撳發佈：用戶未填價錢時用嘅價（泊車、有面值嘅優惠用建議價，唔會高過參考價；冇面值嘅優惠用免費）
-  // 餐廳排隊飛唔預設免費，要自己填多謝費（或者揀免費）
+  // 餐廳排隊飛唔預設免費，要自己填多謝金（或者揀免費）
   // 只會喺用戶撳發佈掣先用，掣上面寫明係幾多錢
   const quickPrice = useMemo((): number | null => {
     if (!s || !s.hasPrice || free || price !== "") return null;
@@ -1548,8 +1548,11 @@ function ReceiptParts({
           className="h-10 px-4 rounded-full border border-dashed border-[#1E7F52] bg-[#E3F5EC] text-[#1d6b47] inline-flex items-center gap-1.5 text-sm font-bold disabled:opacity-50"
         >
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-          加多張單（另一間舖）一齊計
+          加多張其他舖頭嘅單
         </button>
+      )}
+      {(parts?.length ?? 0) > 1 && (
+        <div className="text-[11px] text-muted-foreground">有啲商場唔收幾張單加埋計，放之前最好問清楚。</div>
       )}
     </div>
   );

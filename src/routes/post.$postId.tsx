@@ -203,11 +203,11 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
         )}
         <div className="flex items-center gap-3 text-xs flex-wrap pt-1">
           <span className="text-muted-foreground">
-            ⏰ {post.scenario === "dining" ? `${fmtClock(post.leaveAt)} 前叫號` : `佢會喺 ${post.mallName} 等到 ${fmtClock(post.leaveAt)}`}（
+            ⏰ {post.scenario === "dining" ? `${fmtClock(post.leaveAt)} 前叫號` : `佢話會喺 ${post.mallName} 等到 ${fmtClock(post.leaveAt)}`}（
             {fmtLeft(post.leaveAt - now)}）
           </span>
           {post.verifiedOnSite && (
-            <span className="text-[#2E9E6A] font-semibold">📍 放單時 GPS 確認佢喺 {post.mallName}</span>
+            <span className="text-[#2E9E6A] font-semibold">📍 放單嗰陣 GPS 顯示佢喺 {post.mallName}</span>
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap pt-1" data-testid="live-chips">
@@ -467,7 +467,7 @@ function PostDetailView({ post }: { post: Post }) {
                   </Chip>
                 ))}
                 <Chip active={pickTime} onClick={() => setPickTime(true)}>
-                  自己揀時間
+                  自己揀入場時間
                 </Chip>
               </div>
               {pickTime && (

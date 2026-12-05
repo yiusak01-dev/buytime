@@ -71,7 +71,7 @@ const sections = (): LegalSection[] => {
           </p>
           <Bullets
             items={[
-              "餐廳排隊飛收嘅錢叫「多謝費」，係對方多謝你讓飛，唔係賣飛。",
+              "餐廳排隊飛收嘅錢叫「多謝金」，係對方多謝你讓飛，唔係賣飛。",
               <>
                 泊車單有參考價，按商場停車場時租計：參考價 ={" "}
                 {factorWord(r.parkingRefRateFactor)} ×
@@ -79,7 +79,7 @@ const sections = (): LegalSection[] => {
                 {multipleWord(r.priceBlockMultiple)}
                 ，就放唔到。我哋未有時租資料嘅商場冇參考價。計法由我哋定，會不時調整。
               </>,
-              "餐廳排隊飛冇參考價，多謝費由你自己定，免費都得；但唔可以炒賣。",
+              "餐廳排隊飛冇參考價，多謝金由你自己定，免費都得；但唔可以炒賣。",
               <>
                 每日上限（香港時間每日 0 點重新計，取消咗都計）：每人每日最多放{" "}
                 {r.limitDiningPerDay} 張餐廳排隊飛；同一間分店最多 {r.limitDiningBranchPerDay}{" "}
