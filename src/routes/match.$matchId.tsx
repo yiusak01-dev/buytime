@@ -533,6 +533,7 @@ function MatchPage() {
               </div>
             )}
             <div>・收錢嗰個：打開自己個收款 app 睇清楚真係收到錢，唔好淨係睇截圖</div>
+            <div>・俾錢有爭議：先睇返自己嘅付款紀錄，唔好重複俾錢；撳右上角旗仔舉報</div>
             <div>・講好 ${m.price} 就係 ${m.price}。臨時要加錢，撳右上角旗仔舉報</div>
           </div>
         )}
@@ -736,9 +737,9 @@ function MatchPage() {
                 )}
                 <button
                   onClick={() => setCancelOpen(true)}
-                  className="h-14 px-4 rounded-2xl border border-border bg-card text-sm font-semibold"
+                  className="h-14 px-4 rounded-2xl border border-border bg-card text-sm font-semibold leading-tight"
                 >
-                  取消
+                  {allArrived ? <>取消<br />今次交收</> : "取消"}
                 </button>
               </div>
             </>
@@ -784,7 +785,7 @@ function MatchPage() {
 
       <ChangeMeetSheet open={changeOpen} onClose={() => setChangeOpen(false)} match={m} />
 
-      <BottomSheet open={cancelOpen} onClose={() => setCancelOpen(false)} title="取消配對">
+      <BottomSheet open={cancelOpen} onClose={() => setCancelOpen(false)} title={allArrived ? "取消今次交收" : "取消配對"}>
         <div className="space-y-2 pb-2">
           {lateIfCancel ? (
             <div className="bg-red-50 text-red-900 rounded-2xl p-4 text-sm space-y-1.5">
@@ -814,7 +815,7 @@ function MatchPage() {
           ) : (
             <p className="text-sm text-muted-foreground">對方未到，而家取消唔會被罰。</p>
           )}
-          {["唔好意思，有急事", "唔好意思，唔要喇", "我要走喇"].map((t) => (
+          {[...(allArrived && m.scenario === "parking" ? ["職員話張單換唔到"] : []), "唔好意思，有急事", "唔好意思，唔要喇", "我要走喇"].map((t) => (
             <button
               key={t}
               onClick={() => {

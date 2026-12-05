@@ -22,7 +22,7 @@ export function ParkingHandover({ mall, compact = false }: { mall?: AahMall | nu
         <li>📍 喺{place}見面，現場一齊換</li>
         <li>🧾 放嘅人（提供單據嗰位）自己將單據同信用卡底單交俾職員，換完攞返</li>
         {!compact && <li>🚗 要嘅人自己報車牌俾職員，換到先俾錢</li>}
-        {!compact && <li>❌ 職員話張單換唔到：唔使俾錢，撳「取消」完結就得</li>}
+        {!compact && <li>❌ 職員話張單換唔到：唔使俾錢，撳「取消今次交收」就得，唔會當你臨時取消</li>}
       </ul>
     </div>
   );
