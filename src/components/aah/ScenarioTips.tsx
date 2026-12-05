@@ -56,11 +56,11 @@ export function ScenarioTips({
       </ul>
       {tips.length > 2 && (
         <button type="button" onClick={() => setOpen((v) => !v)} className="text-xs font-semibold underline inline-flex items-center gap-0.5">
-          {open ? "收埋" : `睇晒 ${tips.length} 項`}
+          {open ? "收埋" : `仲有 ${tips.length - 2} 項注意事項`}
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
       )}
-      <div className="text-[11px] text-amber-800">以上係一般提示，商場同商戶規則隨時會改，以佢哋最新規定為準。平台只係俾大家配對，交收風險要雙方自己衡量。</div>
+      <div className="text-[11px] text-amber-800">商場規則會改，以商場最新公布為準。啱啱好只幫你配對，唔經手錢；有問題撳右上角旗仔舉報。</div>
     </div>
   );
 }

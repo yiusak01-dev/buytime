@@ -287,12 +287,12 @@ function NewPost() {
         const share = Math.round(((minHours * amt) / q.minThreshold) * 10) / 10;
         return {
           ...base,
-          headline: `碎單：差 $${shortBy} 先夠換 ${minHours} 個鐘`,
-          detail: `${mall.name}今日（${q.dayLabel}）要消費滿 $${q.minThreshold}。${
+          headline: `未夠數：仲差 $${shortBy} 先夠 $${q.minThreshold}，換到 ${minHours} 個鐘`,
+          detail: `${mall.name}今日（${q.dayLabel}）要消費滿 $${q.minThreshold} 先換到。要嘅人要有其他今日嘅單加埋先夠數（${
             rule.known
               ? `商場准最多 ${rule.max} 張唔同舖嘅單加埋計`
-              : "未知商場准唔准幾張單加埋計，叫對方去登記處問清楚"
-          }，要嘅人要有其他今日嘅單加埋先換到。會標明「碎單」。`,
+              : "商場收唔收幾張單加埋計，要嘅人最好先問商場"
+          }）。會標明「未夠數」。`,
           fragment: { shortBy, minSpend: q.minThreshold, minHours, share },
         };
       }
@@ -387,7 +387,7 @@ function NewPost() {
     pcRaw && frag
       ? {
           ...pcRaw,
-          basis: `張單佔 $${frag.minSpend} 門檻嘅 ${Math.round((Number(fields.receiptAmount) / frag.minSpend) * 100)}%，按換 ${frag.minHours} 個鐘計`,
+          basis: `按你張單佔 $${frag.minSpend} 嘅比例、換 ${frag.minHours} 個鐘計`,
         }
       : pcRaw;
   const priceBlocked = pc?.level === "blocked";
@@ -451,7 +451,7 @@ function NewPost() {
       if (f.type === "number" && v && !(Number(v) > 0)) return `填啱「${f.label}」`;
     }
     if (s.hasPrice && effPrice == null)
-      return s.id === "dining" ? "填多謝費（可以揀免費）" : "填價錢（可以揀免費）";
+      return s.id === "dining" ? "填多謝金（可以揀免費）" : "填價錢（可以揀免費）";
     if (s.hasPrice && priceNum != null && priceNum > 0 && pay.length === 0) return "揀收款方式";
     if (!leaveAt) return "揀時間";
     return null;
@@ -644,7 +644,7 @@ function NewPost() {
     if (s.id === "parking" && direction === "have" && suggestion?.hours)
       parts.push(`可換 ${suggestion.hours} 個鐘`);
     if (s.id === "parking" && direction === "have" && suggestion?.fragment)
-      parts.push(`碎單・差 $${suggestion.fragment.shortBy}`);
+      parts.push(`未夠數・差 $${suggestion.fragment.shortBy}`);
     if (s.id === "parking" && direction === "want" && fields.hours)
       parts.push(`要 ${fields.hours} 個鐘`);
     if (s.id === "dining" && fields.queueNo)
@@ -1144,12 +1144,12 @@ function NewPost() {
                     direction === "want"
                       ? "你願意俾幾多錢？"
                       : s.id === "dining"
-                        ? "你想收幾多多謝費？"
+                        ? "你想收幾多多謝金？"
                         : "你想收幾多錢？"
                   }
                   hint={
                     s.id === "dining"
-                      ? "多謝費係對方多謝你讓張飛，唔係賣飛；見面時直接俾，唔經平台"
+                      ? "多謝金係對方直接俾你、多謝你讓張飛，唔係賣飛；唔係俾餐廳或者啱啱好"
                       : "見面交收時直接俾，唔經平台"
                   }
                 >
@@ -1170,7 +1170,7 @@ function NewPost() {
                         value={free ? "" : price}
                         disabled={free}
                         onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, "").slice(0, 5))}
-                        placeholder={free ? "免費" : s.id === "dining" ? "多謝費" : "自己填"}
+                        placeholder={free ? "免費" : s.id === "dining" ? "多謝金" : "自己填"}
                         aria-label="價錢"
                         className="flex-1 min-w-0 w-full bg-transparent outline-none text-lg font-bold"
                       />
@@ -1220,8 +1220,7 @@ function NewPost() {
                         </>
                       ) : (
                         <>
-                          參考價 ${pc.ref}（{pc.basis}），超過
-                          {multipleWord(rules.priceBlockMultiple)}就放唔到。
+                          建議收 ${pc.ref}（{pc.basis}）。你可以自己定價；為免有人開高價，最多收 ${pc.cap}。
                         </>
                       )}
                     </div>
@@ -1287,7 +1286,7 @@ function NewPost() {
                     {shownFields.filter((f) => !essentialField(f)).map(renderField)}
 
                     {s.hasPrice && !free && !(price === "" && quickPrice === 0) && (
-                      <Section title="收款方式" hint="下次會自動記住">
+                      <Section title="你收邊種錢" hint="下次會自動記住">
                         <div className="flex flex-wrap gap-2">
                           {PAY_METHODS.map((p) => {
                             const on = pay.includes(p.id);
@@ -1311,7 +1310,7 @@ function NewPost() {
                       title={s.timeQuestion}
                       hint={
                         leaveAt
-                          ? `大約 ${fmtClock(leaveAt)} ${timeWord}，到時個 post 會自動過期`
+                          ? `大約 ${fmtClock(leaveAt)} ${timeWord}，${fmtClock(leaveAt)} 自動落架`
                           : undefined
                       }
                     >
@@ -1358,11 +1357,11 @@ function NewPost() {
                     {s.id !== "groupbuy" && (
                       <label className="flex items-center justify-between gap-3">
                         <div>
-                          <div className="font-semibold text-sm">接受去緊嘅人</div>
+                          <div className="font-semibold text-sm">未到商場嘅人都可以接</div>
                           <div className="text-xs text-muted-foreground">
                             {acceptEnRoute
                               ? "未到商場嘅人都可以接，最多 30 分鐘到。配對咗之後佢喺路上，你無故取消會記一次臨時取消；佢遲到 5 分鐘你可以取消並重新放出"
-                              : "而家只限已經喺商場嘅人接。開咗，未到商場、去緊嘅人都可以接"}
+                              : "而家只俾已經喺商場嘅人接"}
                           </div>
                         </div>
                         <Switch checked={acceptEnRoute} onCheckedChange={setAcceptEnRoute} />
@@ -1373,7 +1372,7 @@ function NewPost() {
                       <div>
                         <div className="font-semibold text-sm">自動配對</div>
                         <div className="text-xs text-muted-foreground">
-                          唔得閒望住部機就開：第一個喺場撳「有興趣」嘅人會即刻配對。放咗之後都可以開／閂
+                          唔得閒望住部機就開：第一個喺商場撳「有興趣」嘅人即刻配對，唔使你揀；之後一樣要約見面、換到先收錢。放咗之後都可以開／閂
                         </div>
                       </div>
                       <Switch checked={autoAccept} onCheckedChange={setAutoAccept} />
@@ -1390,7 +1389,7 @@ function NewPost() {
                 title="放之前要知"
               />
               <p className="text-[11px] text-muted-foreground">
-                發佈即表示你會遵守商場同商戶嘅規則，唔會炒賣。平台只係顯示資訊同配對，唔參與交易，亦唔收任何費用。
+                放出去即係你確認：張單係真，亦會跟商場規則；收費唔可以超過建議價兩倍。啱啱好唔收費、唔經手錢。
               </p>
             </>
           )

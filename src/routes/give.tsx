@@ -87,7 +87,7 @@ function Give() {
   }, [wants, mall, live]);
 
   const ACTIONS: { id: ScenarioId; sub: string; quick: QuickKind; action: string }[] = [
-    { id: "dining", sub: "唔去食，張飛轉俾人", quick: "dining", action: "放出去" },
+    { id: "dining", sub: "唔去食？張飛轉俾人", quick: "dining", action: "放出去" },
     { id: "offer", sub: "用唔晒嘅優惠券", quick: "offer", action: "放出去" },
     { id: "groupbuy", sub: "一個人買唔抵？搵人一齊買", quick: "groupbuy", action: "開夾單" },
   ];

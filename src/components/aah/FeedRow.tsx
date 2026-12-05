@@ -15,7 +15,7 @@ export function rowTitle(p: Post): string {
   switch (p.scenario) {
     case "parking":
       if (p.direction === "want") return `想要 ${f.hours} 個鐘泊車`;
-      if (f.fragment) return `碎單 $${f.receiptAmount}（差 $${f.shortBy} 先夠換）`;
+      if (f.fragment) return `未夠數單 $${f.receiptAmount}（仲差 $${f.shortBy}）`;
       return f.hours ? `可換 ${f.hours} 個鐘泊車` : `單據 $${f.receiptAmount}`;
     case "dining":
       return `${p.shop} 飛號 ${f.queueNo}・${f.partySize} 位`;
@@ -60,7 +60,7 @@ export function FeedRow({
   if (overRef) bits.push("高過參考價");
   if (saving != null && saving > 0) bits.push(`慳 $${saving}`);
   if (post.scenario === "dining" && post.fields.calling)
-    bits.push(`而家叫到 ${post.fields.calling}`);
+    bits.push(`餐廳叫緊 ${post.fields.calling}`);
   if (post.scenario === "groupbuy" && post.needCount) bits.push(`仲要 ${post.needCount} 人`);
   bits.push(`${fmtAgo(post.createdAt, now)}放上嚟`);
   if (otherMall) bits.push(otherMall);

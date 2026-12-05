@@ -23,7 +23,7 @@ type Page = { title: string; sub: string; art: () => ReactNode; bg: string };
 const PAGES: Page[] = [
   {
     title: "喺商場，用唔着嘅唔好嘥",
-    sub: "泊車單、排隊飛、優惠券、夾單，即場交換",
+    sub: "泊車單、排隊飛、優惠券用唔着，轉俾同一個商場嘅人；見面先俾錢",
     bg: "#FFF4EC",
     art: () => (
       <div className="grid grid-cols-2 gap-4">

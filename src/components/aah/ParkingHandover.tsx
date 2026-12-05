@@ -14,14 +14,14 @@ export function ParkingHandover({ mall, compact = false }: { mall?: AahMall | nu
       style={{ background: "#E5EEFC", borderColor: "#C9D9F7", color: "#1F3F86" }}
       data-testid="parking-handover"
     >
-      <div className="text-sm font-black">一齊去換泊車，張單唔使交俾對方</div>
+      <div className="text-sm font-black">點樣交收：一齊去換泊車，張單唔使交俾對方</div>
       <ul className="text-[13px] leading-relaxed space-y-0.5">
         <li>
-          🔍 要嘅人：睇清楚張單係咪<b>{mall?.name ?? "呢個商場"}</b>嘅單、係咪今日，其他商場嘅單喺度換唔到
+          🔍 要嘅人（想用泊車優惠嗰位）：確認張單係咪<b>{mall?.name ?? "呢個商場"}</b>嘅單、係咪今日，第二個商場嘅單喺度換唔到
         </li>
         <li>📍 喺{place}見面，現場一齊換</li>
-        <li>🧾 單據同信用卡底單由放嘅人自己交俾職員，換完攞返</li>
-        {!compact && <li>🚗 要嘅人自己同職員報車牌，換到先俾錢</li>}
+        <li>🧾 放嘅人（提供單據嗰位）自己將單據同信用卡底單交俾職員，換完攞返</li>
+        {!compact && <li>🚗 要嘅人自己報車牌俾職員，換到先俾錢</li>}
       </ul>
     </div>
   );

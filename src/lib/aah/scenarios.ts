@@ -150,7 +150,7 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
         "部分餐廳唔准轉讓飛，或者入座時要核對電話同人數；出 post 前確認轉得。",
         "用手機排隊、綁咗電話號碼嘅飛通常轉唔到。",
         "留意叫號進度，過咗號會作廢。",
-        "收嘅錢叫「多謝費」，係多謝對方，唔係賣飛。啱啱好唔支持炒飛：每日放幾多張有上限，多謝費太高會放唔到。",
+        "收嘅錢叫「多謝金」，係多謝對方，唔係賣飛。啱啱好唔支持炒飛：每日放幾多張有上限，多謝金太高會放唔到。",
       ],
       taker: [
         "人數要同張飛一樣：2 位嘅飛唔啱 4 個人用。",
@@ -279,7 +279,7 @@ export function keyInfo(
         ? `${f.hours ? `可換 ${f.hours} 個鐘` : `消費 $${f.receiptAmount}`}${f.receiptCount && f.receiptCount !== "1 張" ? `・${f.receiptCount}單` : ""}${hasDiningReceipt(f) ? "・有食肆單" : ""}${f.receiptType ? `・${f.receiptType}` : ""}`
         : `要 ${f.hours} 個鐘`;
     case "dining":
-      return `${f.queueNo}・${f.partySize} 位${f.calling ? `・而家叫到 ${f.calling}` : ""}`;
+      return `${f.queueNo}・${f.partySize} 位${f.calling ? `・餐廳叫緊 ${f.calling}` : ""}`;
     case "offer":
       return String(f.title ?? "");
     case "groupbuy":

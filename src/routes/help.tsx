@@ -59,8 +59,8 @@ const sections = (native: boolean): LegalSection[] => {
         <Bullets
           items={[
             "唔可以。啱啱好唔支持炒飛同黃牛。",
-            "餐廳排隊飛收嘅錢叫「多謝費」，係多謝對方讓飛，唔係賣飛。",
-            "餐廳排隊飛冇參考價，多謝費自己定，免費都得。",
+            "餐廳排隊飛收嘅錢叫「多謝金」，係多謝對方讓飛，唔係賣飛。",
+            "餐廳排隊飛冇參考價，多謝金自己定，免費都得。",
             `泊車單有參考價，按商場停車場時租計（${factorWord(r.parkingRefRateFactor)} × 換到幾多個鐘）：高過會提醒；高過參考價${multipleWord(r.priceBlockMultiple)}就放唔到。`,
             `每人每日最多放 ${r.limitDiningPerDay} 張餐廳排隊飛（同一間分店 ${r.limitDiningBranchPerDay} 張）、${r.limitParkingPerDay} 張泊車單。手上同時有幾多張冇問題，淨係限每日放幾多。`,
             "見到有人炒賣、見面先話要加錢，撳旗仔舉報。我哋冇辦法保證完全冇黃牛，但見到就封。",

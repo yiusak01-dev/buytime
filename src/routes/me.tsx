@@ -44,7 +44,7 @@ export const Route = createFileRoute("/me")({
 });
 
 const STATUS_LABEL = {
-  active: "進行中",
+  active: "交收中",
   completed: "已完成",
   cancelled: "已取消",
   noshow: "有人冇出現",
@@ -233,7 +233,7 @@ function MePage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <ScenarioTag scenario={m.scenario} />
-                      <span className="text-[11px] font-bold text-[#E8642A]">配對中</span>
+                      <span className="text-[11px] font-bold text-[#E8642A]">約好見面</span>
                     </div>
                     <div className="font-bold mt-1 truncate">
                       {m.scenario === "parking" ? "泊車單" : m.shop}・{m.meetPlace}{" "}
@@ -339,7 +339,7 @@ function MePage() {
 
         {/* 設定 */}
         <section className="bg-card rounded-2xl p-4 space-y-4">
-          <div className="font-bold">通知</div>
+          <div className="font-bold">通知設定</div>
           <PushSettingRow />
           <div className="flex flex-wrap gap-2">
             {SCENARIO_LIST.map((id) => {
@@ -362,7 +362,7 @@ function MePage() {
             })}
           </div>
           <label className="flex items-center justify-between">
-            <span className="text-sm">到商場時通知我附近有咩</span>
+            <span className="text-sm">到商場時通知我附近有咩着數</span>
             <Switch
               checked={user.notifyOpportunities}
               onCheckedChange={(v) => aah.updateUser({ notifyOpportunities: v })}
@@ -650,7 +650,7 @@ function FeedbackCard({ registered, onRegister }: { registered: boolean; onRegis
         話我哋知
       </div>
       <p className="text-xs text-muted-foreground">
-        邊度唔好用、搵唔到嘢、想加咩，直接講。我哋每個禮拜睇，跟住改 app。
+        邊度唔好用、搵唔到嘢、想加咩，直接講。我哋會逐條睇，用嚟改 app。
       </p>
       {registered ? (
         <>

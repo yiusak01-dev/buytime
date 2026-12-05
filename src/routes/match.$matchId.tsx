@@ -205,9 +205,9 @@ function MatchPage() {
       : [`喺${m.meetPlace}等`, "唔使急，慢慢嚟", "到咗未？", "唔好意思，有急事"]
     : [
         `喺${m.meetPlace}等`,
-        "5 分鐘到",
-        "10 分鐘到",
-        "等我 2 分鐘",
+        "我 5 分鐘到",
+        "我 10 分鐘到",
+        "我遲 2 分鐘",
         "搵唔到你",
         "唔好意思，有急事",
       ];
@@ -394,6 +394,16 @@ function MatchPage() {
             </div>
           ))}
 
+        {/* 去到邊一步：配對咗唔等於交收完，一眼睇到下一步做咩 */}
+        {(m.status === "active" || m.status === "completed") && (
+          <MatchSteps
+            step={
+              m.status === "completed" ? 4 : allArrived ? 3 : allConfirmed ? 2 : 1
+            }
+            parking={m.scenario === "parking"}
+          />
+        )}
+
         {/* 見面地點時間 */}
         <div className="bg-card rounded-2xl p-4 space-y-3 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between">
@@ -419,7 +429,7 @@ function MatchPage() {
                 onClick={() => setWarnOpen(true)}
                 className="flex-1 h-11 rounded-2xl bg-[#1a1a1a] text-white font-bold"
               >
-                OK，就咁
+                OK，就喺度見
               </button>
               <button
                 onClick={() => setChangeOpen(true)}
@@ -450,21 +460,21 @@ function MatchPage() {
             className="bg-card rounded-2xl p-4 shadow-[var(--shadow-card)] space-y-2"
             data-testid="arrival-status"
           >
-            <div className="text-xs font-bold text-muted-foreground">見面</div>
+            <div className="text-xs font-bold text-muted-foreground">到場情況</div>
             {[...others, { userId: user.id, name: "你" }].map((o) => (
               <div key={o.userId} className="flex items-center justify-between text-sm">
                 <span className="font-bold">{o.name}</span>
                 {m.arrived[o.userId] ? (
-                  <span className="text-[12px] font-bold text-[#2E9E6A]">已經到咗</span>
+                  <span className="text-[12px] font-bold text-[#2E9E6A]">已報到</span>
                 ) : (
-                  <span className="text-[12px] text-muted-foreground">未到</span>
+                  <span className="text-[12px] text-muted-foreground">未報到</span>
                 )}
               </div>
             ))}
             <div className="text-[11px] text-muted-foreground leading-snug">
               {allArrived
                 ? `兩位都到咗。交收完成之後撳「交收完成」；冇人撳，${fmtClock(lastArrival + HANDOVER_AUTO_MIN * MIN)} 會自動完成。`
-                : "搵唔到對方？喺下面對話講你喺邊、著咩。"}
+                : `搵唔到對方？喺下面講你喺邊、著咩衫。你撳咗「我到咗」，過咗 ${fmtClock(m.meetAt)} 對方都未報到，呢度會出「冇出現」掣。`}
             </div>
           </div>
         )}
@@ -486,28 +496,37 @@ function MatchPage() {
                   : authorRole(dir) === "giver"
                     ? "taker"
                     : "giver";
+            // 收埋：商場條件同其他注意事項，想睇先撳開（上面「點樣交收」同下面「俾錢」已經講咗重點）
             return (
-              <ScenarioTips
-                scenario={m.scenario}
-                role={role}
-                mall={malls.find((x) => x.id === m.mallId)}
-              />
+              <details className="bg-card rounded-2xl px-4 py-3 group">
+                <summary className="text-sm font-bold cursor-pointer list-none flex items-center justify-between">
+                  {m.mallName} {m.scenario === "parking" ? "換泊車條件" : ""}同注意事項
+                  <span className="text-xs text-muted-foreground group-open:hidden">撳開睇</span>
+                </summary>
+                <div className="pt-2">
+                  <ScenarioTips
+                    scenario={m.scenario}
+                    role={role}
+                    mall={malls.find((x) => x.id === m.mallId)}
+                  />
+                </div>
+              </details>
             );
           })()}
 
         {/* 交收提示 */}
         {m.price != null && m.price > 0 && (
           <div className="bg-card rounded-2xl p-4 text-sm space-y-1.5">
-            <div className="font-bold">交收提示</div>
-            <div>・見面先俾錢，唔好預先轉數</div>
+            <div className="font-bold">俾錢</div>
+            <div>・{m.scenario === "parking" ? "換到泊車先俾錢" : "見面先俾錢"}，唔好預先轉數</div>
             {m.payMethods.some((p) => p !== "cash") && (
               <div>
-                ・用 {payLabel(m.payMethods.filter((p) => p !== "cash"))} 就掃對方 QR
+                ・用 {payLabel(m.payMethods.filter((p) => p !== "cash"))}：要嘅人掃放嘅人個收款 QR
                 code，唔使交換電話
               </div>
             )}
-            <div>・收錢嗰位要睇自己電話嘅收款通知，唔好只睇對方截圖</div>
-            <div>・講好嘅價就係呢個價。見面先話要加錢，可以撳右上角旗仔舉報「炒飛、私下加價」</div>
+            <div>・收錢嗰個：打開自己個收款 app 睇清楚真係收到錢，唔好淨係睇截圖</div>
+            <div>・講好 ${m.price} 就係 ${m.price}。臨時要加錢，撳右上角旗仔舉報</div>
           </div>
         )}
         {m.scenario === "groupbuy" && (
@@ -874,5 +893,36 @@ function ChangeMeetSheet({
         <p className="text-[11px] text-muted-foreground">改咗之後，對方要再確認一次。</p>
       </div>
     </BottomSheet>
+  );
+}
+
+/** 交收進度：① 已配對 ② 約好見面 ③ 兩個都到 ④ 完成；下面一句講而家要做咩 */
+function MatchSteps({ step, parking }: { step: number; parking: boolean }) {
+  const labels = ["已配對", "約好見面", "雙方報到", "完成"];
+  const next = [
+    "確認喺邊度、幾點見，撳「OK，就喺度見」",
+    "去見面地點，到咗撳「我到咗」",
+    parking ? "一齊去換泊車，換到先俾錢；搞掂撳「交收完成」" : "見面交收，搞掂撳「交收完成」",
+    "交收完成，多謝晒！",
+  ][step - 1];
+  return (
+    <div className="bg-card rounded-2xl px-4 py-3 space-y-2" data-testid="match-steps">
+      <div className="flex items-center gap-1">
+        {labels.map((l, i) => (
+          <div key={l} className="flex-1 flex flex-col items-center gap-1">
+            <div
+              className={cn(
+                "h-1.5 w-full rounded-full",
+                i < step ? "bg-[#2E9E6A]" : "bg-muted",
+              )}
+            />
+            <span className={cn("text-[11px]", i + 1 === step ? "font-black" : "text-muted-foreground")}>
+              {l}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="text-sm font-bold">{step < 4 ? `下一步：${next}` : next}</div>
+    </div>
   );
 }

@@ -121,7 +121,7 @@ function detailLine(p: Post): string {
             f.receiptAmount
               ? `單據 $${f.receiptAmount}${f.receiptSplit ? `（${f.receiptSplit}）` : ""}`
               : "",
-            f.fragment ? "碎單（要加埋其他單）" : "",
+            f.fragment ? "未夠數（要加埋其他單）" : "",
             f.receiptShop ? `${f.receiptShop}單` : "",
             f.receiptDate ? "今日單據（影相讀到）" : "",
             f.receiptCount && f.receiptCount !== "1 張" && !f.receiptSplit ? `${f.receiptCount}單` : "",
@@ -131,7 +131,7 @@ function detailLine(p: Post): string {
             .join("・")
         : "";
     case "dining":
-      return f.calling ? `而家叫到 ${f.calling}` : "";
+      return f.calling ? `餐廳叫緊 ${f.calling}` : "";
     case "offer":
       return "";
     case "groupbuy":
@@ -191,18 +191,23 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
           </div>
         )}
         {saving != null && saving > 0 && (
-          <div className="text-2xl font-black text-[#2E9E6A]">慳 ${saving}</div>
+          <div className="text-2xl font-black text-[#2E9E6A]">大約慳 ${saving}</div>
         )}
         {post.payMethods.length > 0 && post.price != null && post.price > 0 && (
-          <div className="text-sm text-muted-foreground">點俾錢：{payLabel(post.payMethods)}</div>
+          <div className="text-sm text-muted-foreground">佢收：{payLabel(post.payMethods)}</div>
+        )}
+        {post.scenario === "dining" && (post.price ?? 0) > 0 && (
+          <div className="text-xs text-muted-foreground">
+            多謝金 ${post.price} 係直接俾放飛嗰位，多謝佢讓位；唔係俾餐廳或者啱啱好。
+          </div>
         )}
         <div className="flex items-center gap-3 text-xs flex-wrap pt-1">
           <span className="text-muted-foreground">
-            ⏰ {fmtClock(post.leaveAt)} 前{post.scenario === "dining" ? "叫號" : "喺度"}（
+            ⏰ {post.scenario === "dining" ? `${fmtClock(post.leaveAt)} 前叫號` : `佢會喺 ${post.mallName} 等到 ${fmtClock(post.leaveAt)}`}（
             {fmtLeft(post.leaveAt - now)}）
           </span>
           {post.verifiedOnSite && (
-            <span className="text-[#2E9E6A] font-semibold">📍 佢已確認喺商場</span>
+            <span className="text-[#2E9E6A] font-semibold">📍 放單時 GPS 確認佢喺 {post.mallName}</span>
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap pt-1" data-testid="live-chips">
@@ -210,7 +215,7 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
             <LiveDot />
             {fmtAgo(post.createdAt, now)}放上嚟
           </span>
-          {post.viewCount > 0 && (
+          {post.viewCount >= 3 && (
             <span className="h-7 px-2.5 rounded-full bg-background text-xs font-bold inline-flex items-center">
               {post.viewCount} 人睇過
             </span>
@@ -418,7 +423,7 @@ function PostDetailView({ post }: { post: Post }) {
             {post.direction === "want"
               ? `${post.authorName} 想要呢樣嘢。你有就撳「有興趣」，喺商場見面交收，你收返錢。`
               : post.scenario === "parking"
-                ? `${post.authorName} 用唔着呢張單據，你啱用就撳「有興趣」，喺商場一齊去換泊車，換到先俾錢。`
+                ? `${post.authorName} 用唔着呢張單，想轉俾人。你啱用就撳「有興趣」，喺商場一齊去換泊車，換到先俾錢。`
                 : `${post.authorName} 用唔着，你啱用就撳「${post.scenario === "groupbuy" ? "我夾" : "有興趣"}」，喺商場見面，一手交錢一手交貨。`}
           </div>
         )}
@@ -437,7 +442,7 @@ function PostDetailView({ post }: { post: Post }) {
             className="text-sm rounded-2xl px-4 py-3 bg-amber-50 text-amber-900 border border-amber-200 space-y-1"
           >
             <div>
-              <b>碎單：呢張單自己一張換唔到泊車。</b>
+              <b>未夠數：呢張單自己一張換唔到泊車。</b>
               {`${post.mallName}今日要消費滿 $${minSpend} 先換到，呢張單 $${String(post.fields.receiptAmount)}，差 $${Math.max(0, Math.ceil(minSpend - Number(post.fields.receiptAmount ?? 0)))}。`}
             </div>
             <div>
@@ -445,7 +450,7 @@ function PostDetailView({ post }: { post: Post }) {
                 ? "呢個商場資料顯示唔准幾張單加埋計，可能換唔到。"
                 : stack.known
                   ? `商場准最多 ${stack.max} 張唔同舖嘅單加埋計${stack.minEach ? `（每張最少 $${stack.minEach}）` : ""}：你有今日另一間舖嘅單加埋就換到。`
-                  : "未知商場准唔准幾張單加埋計，接之前去登記處問清楚。"}
+                  : "未知商場收唔收幾張單加埋計，接之前問清楚商場。"}
             </div>
           </div>
         )}
@@ -454,11 +459,11 @@ function PostDetailView({ post }: { post: Post }) {
           post.scenario === "parking" &&
           post.direction === "have" && (
             <div className="bg-card rounded-2xl p-4 space-y-2">
-              <div className="text-sm font-bold">你幾點入停車場？揀咗就計到你慳幾多</div>
+              <div className="text-sm font-bold">你幾點入咗停車場？我哋幫你計大約慳幾多</div>
               <div className="flex gap-2 flex-wrap">
                 {[1, 2, 3].map((h) => (
                   <Chip key={h} onClick={() => setEntry(hoursAgo(h))}>
-                    大約 {h} 個鐘前
+                    {h} 個鐘前入
                   </Chip>
                 ))}
                 <Chip active={pickTime} onClick={() => setPickTime(true)}>
@@ -515,9 +520,11 @@ function PostDetailView({ post }: { post: Post }) {
           mall={mall}
           title="接之前要知"
         />
-        <div className="text-xs bg-card rounded-xl px-3 py-2.5 text-muted-foreground">
-          💡 {s.handoverHint}。{post.price ? "見面交收時先俾錢，唔好預先轉數。" : ""}
-        </div>
+        {post.scenario !== "parking" && (
+          <div className="text-xs bg-card rounded-xl px-3 py-2.5 text-muted-foreground">
+            💡 {s.handoverHint}。{post.price ? "見面交收時先俾錢，唔好預先轉數。" : ""}
+          </div>
+        )}
 
         {/* 開通知提示放喺對話上面：捲落去睇對話時一齊見到 */}
         {mine?.status === "pending" && (
@@ -717,6 +724,11 @@ function PostDetailView({ post }: { post: Post }) {
               >
                 你仲喺唔喺附近？
               </button>
+              {!mine && !post.autoAccept && (
+                <div className="text-[11px] text-muted-foreground text-center">
+                  撳咗未算成交：對方揀你先配對，見面{post.scenario === "parking" ? "換到" : "交收"}先俾錢
+                </div>
+              )}
               <button
                 onClick={() => send(joinWord)}
                 disabled={!!mine}
@@ -725,7 +737,7 @@ function PostDetailView({ post }: { post: Post }) {
                 {mine
                   ? "已經話咗有興趣"
                   : post.price != null && post.price > 0
-                    ? `${joinWord}（照原價 $${post.price}）`
+                    ? `${joinWord}（$${post.price}）`
                     : joinWord}
               </button>
             </>
@@ -736,7 +748,7 @@ function PostDetailView({ post }: { post: Post }) {
       <RegisterSheet
         open={regOpen}
         onClose={() => setRegOpen(false)}
-        reason={`登記咗先撳得「${joinWord}」`}
+        reason={`登記咗就撳得「${joinWord}」`}
         onDone={() => {
           setRegOpen(false);
           if (pending) void doExpress(pending.text, pending.offer, pending.opts);
@@ -1000,9 +1012,15 @@ function MyPostView({ post }: { post: Post }) {
               </div>
             )}
             {pending.length === 0 ? (
-              <div className="bg-card rounded-2xl p-5 text-center text-sm text-muted-foreground">
-                未有人，有人撳「有興趣」會即刻通知你。
-                {acceptsEnRoute(post) ? "未到商場、去緊嘅人都可以撳。" : ""}
+              <div className="bg-card rounded-2xl p-5 text-sm space-y-1.5" data-testid="posted-next">
+                <div className="font-black text-base">放好喇！{post.mallName} 嘅人睇到</div>
+                <div className="text-muted-foreground">
+                  有人撳「有興趣」會即刻通知你，{post.autoAccept ? "第一個喺場嘅人會自動配對" : "你揀邊個就同邊個配對"}；配對之後約見面，{post.scenario === "parking" ? "換到泊車" : "交收"}先收錢。
+                </div>
+                <div className="text-muted-foreground">
+                  未配對之前可以隨時落架；{fmtClock(post.leaveAt)} 會自動落架。
+                  {acceptsEnRoute(post) ? "未到商場、去緊嘅人都可以撳。" : ""}
+                </div>
               </div>
             ) : (
               pending.map((it) => (
@@ -1119,10 +1137,10 @@ function MyPostView({ post }: { post: Post }) {
               </button>
             )}
             <button
-              onClick={() => act(aah.cancelPost(post.id), "已取消 post")}
+              onClick={() => act(aah.cancelPost(post.id), "已落架")}
               className="w-full h-11 rounded-2xl text-sm text-destructive font-semibold"
             >
-              取消呢個 post
+              落架（唔放喇）
             </button>
             {mode === "local" && (
               <details className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-sm">

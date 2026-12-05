@@ -323,7 +323,7 @@ function ColdStart({ where }: { where: string }) {
           <NotifyButton />
         </div>
       </div>
-      <div className="text-sm font-black pt-1">已經有人喺度配對成功</div>
+      <div className="text-sm font-black pt-1">最近有人成功交收</div>
       <div className="bg-card/70 rounded-3xl px-3.5 py-1.5 border border-dashed border-border">
         {EXAMPLES.map((e) => (
           <div

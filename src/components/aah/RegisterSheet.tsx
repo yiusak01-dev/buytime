@@ -143,7 +143,7 @@ export function RegisterSheet({
                 <Lock className="w-5 h-5" />
               </span>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                免費，30 秒搞掂。對方只會見到你個暱稱，唔會見到電話同 email。
+                免費，入 email 同改個暱稱就得。對方只會見到你個暱稱，唔會見到電話同 email。
               </p>
             </div>
             <div className="flex gap-2">
@@ -251,7 +251,7 @@ export function RegisterSheet({
                   <Lock className="w-5 h-5" />
                 </span>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  免費，30 秒搞掂。對方只會見到你個暱稱，唔會見到你個 email。
+                  免費，入 email 同改個暱稱就得。對方只會見到你個暱稱，唔會見到電話同 email。
                 </p>
               </div>
             )}
