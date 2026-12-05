@@ -263,7 +263,7 @@ export function AahAppealsTab() {
         <Seg value={filter} onChange={setFilter} options={[["pending", "待處理"], ["done", "已處理"]]} />
       </Toolbar>
       <p className="text-xs text-muted-foreground mb-3">
-        冇出現由系統自動停用 30 日（對方撳咗「我到咗」、GPS 核實、被告冇到）。呢度只處理被停用嘅人喺 48 小時內提交嘅申訴。
+        冇出現由系統分級處理（對方撳咗「我到咗」、GPS 核實、被告冇到）：30 日內第 1 次提醒，第 2 次暫停配對 1 日，第 3 次 7 日，之後 30 日；臨時取消同遲到亦會自動暫停。呢度處理被記錄嘅人喺 48 小時內提交嘅申訴。
       </p>
       <StateBox loading={loading} error={error} empty={!!data && data.appeals.length === 0} />
       <div className="space-y-3">
@@ -286,7 +286,7 @@ export function AahAppealsTab() {
                     <LazyMatch
                       matchId={r.match_id}
                       extra={[
-                        { at: r.created_at, text: `${nameOf(data.profiles, r.reporter_id)} 報告對方冇出現 → 系統停用 30 日`, tone: "bad" },
+                        { at: r.created_at, text: `${nameOf(data.profiles, r.reporter_id)} 報告對方冇出現 → 系統分級處理`, tone: "bad" },
                         { at: a.created_at, text: "提交申訴" },
                       ]}
                     />
@@ -426,7 +426,7 @@ export function AahReportsTab() {
               />
             ) : (
               <div className="text-xs text-muted-foreground">
-                {r.kind === "noshow" ? (r.status === "open" ? "系統已停用；如有申訴喺「申訴」處理" : r.status === "dismissed" ? "申訴成功，已撤銷" : "維持停用") : r.status === "upheld" ? "已處理：成立" : "已處理：唔成立"}
+                {r.kind === "noshow" ? (r.status === "open" ? "系統已分級處理；如有申訴喺「申訴」處理" : r.status === "dismissed" ? "申訴成功，已撤銷" : "維持停用") : r.status === "upheld" ? "已處理：成立" : "已處理：唔成立"}
               </div>
             )}
           </div>

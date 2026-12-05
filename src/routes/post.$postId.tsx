@@ -593,7 +593,7 @@ function PostDetailView({ post }: { post: Post }) {
             </div>
           ) : banned ? (
             <div className="text-center text-sm bg-card rounded-2xl p-4">
-              你嘅帳戶停用緊，暫時唔可以接 post。
+              你暫停緊配對，暫時唔可以接 post。
               <Link to="/me" className="underline font-semibold">
                 申訴
               </Link>
@@ -649,7 +649,7 @@ function PostDetailView({ post }: { post: Post }) {
               </div>
               <div className="text-xs text-muted-foreground">
                 去到商場會自動話對方知你到咗。過咗 {fmtClock(mine.etaAt + LATE_GRACE_MIN * 60000)}{" "}
-                都未到，對方可以取消，會記你一次臨時取消。
+                都未到，對方可以取消，會記你一次遲到。
               </div>
             </div>
           ) : !inRange && enRouteOk && !mine ? (
@@ -675,8 +675,8 @@ function PostDetailView({ post }: { post: Post }) {
                     ))}
                   </div>
                   <div className="text-[11px] text-amber-800">
-                    配對咗之後中途唔嚟，或者過咗講好時間 5 分鐘都未到，會記一次臨時取消（30
-                    日內兩次停用一個月）。出 post 嘅人喺你去緊時無故取消，佢都會被記。
+                    配對咗之後中途唔嚟會記一次臨時取消；過咗講好時間 5 分鐘都未到會記一次遲到。偶然一次只係提醒，30
+                    日內多次會暫停配對。出 post 嘅人喺你去緊時無故取消，佢都會被記。
                   </div>
                   <button
                     disabled={eta == null}

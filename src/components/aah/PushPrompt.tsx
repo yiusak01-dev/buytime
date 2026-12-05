@@ -80,7 +80,7 @@ export function PushPrompt({ reason, onShown }: { reason: string; onShown?: () =
   );
 }
 
-/** 「我的配對」設定入面嘅推送開關 */
+/** 「我的」設定入面嘅推送開關 */
 export function PushSettingRow() {
   const mode = useAahMode();
   const { user } = useAahState();

@@ -203,7 +203,7 @@ export function AahRuntime() {
       map.set(m.id, m.status);
       if (!first && before === "active" && m.status === "noshow" && m.participants.some((p) => p.userId === user.id) && !m.arrived[user.id]) {
         toast.error("對方報告你冇出現", {
-          description: "帳戶停用 30 日；有誤會可以喺 48 小時內申訴",
+          description: "第一次只係提醒；30 日內再有會暫停配對。有誤會可以喺 48 小時內申訴",
           action: { label: "申訴", onClick: () => navigate({ to: "/me" }) },
           duration: 20000,
         });
@@ -310,7 +310,7 @@ export function AahRuntime() {
     }
     if (wasBanned.current === true && banned && user.appeal?.status === "rejected" && !toasted.current.has("appeal-rejected")) {
       toasted.current.add("appeal-rejected");
-      toast("申訴審核咗", { description: "維持停用，到期會自動恢復", duration: 12000 });
+      toast("申訴審核咗", { description: "維持紀錄；有暫停嘅話到期會自動恢復", duration: 12000 });
     }
     if (user.registered) wasBanned.current = banned;
   }, [user.bannedUntil, user.appeal?.status, user.registered]);

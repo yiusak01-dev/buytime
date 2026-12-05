@@ -165,6 +165,12 @@ export type User = {
   lateCancels30d?: number;
   /** 示範模式：臨時取消時間紀錄 */
   lateCancelLog?: number[];
+  /** 示範模式：被報冇出現時間紀錄 */
+  noShowLog?: number[];
+  /** 最近一次被報冇出現／被系統暫停（未處理）嘅時間：48 小時內可以申訴 */
+  penaltyAt?: number;
+  /** 嗰次紀錄嘅原因（系統暫停會寫明，例如「30 日內第 2 次臨時取消…」）；冇就係對方報冇出現 */
+  penaltyNote?: string;
 };
 
 export type AahMall = {

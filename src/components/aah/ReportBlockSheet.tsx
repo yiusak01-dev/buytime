@@ -89,7 +89,7 @@ export function ReportBlockSheet({
         >
           <Ban className="w-4 h-4" /> 淨係封鎖，唔舉報
         </button>
-        <p className="text-[11px] text-muted-foreground text-center">可以喺「我的配對」→「封鎖名單」解除封鎖</p>
+        <p className="text-[11px] text-muted-foreground text-center">可以喺「我的」→「封鎖名單」解除封鎖</p>
       </div>
     </BottomSheet>
   );

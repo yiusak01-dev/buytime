@@ -116,7 +116,7 @@ export function createRemote(host: Host) {
         if (!error) clearPending();
       } else clearPending();
     }
-    const [{ data: prof }, { data: appeal }, { data: vouchers }, { count: lateCount }] = await Promise.all([
+    const [{ data: prof }, { data: appeal }, { data: vouchers }, { count: lateCount }, { data: penalty }] = await Promise.all([
       sb().from("aah_profiles").select("*").eq("id", me).maybeSingle(),
       sb().from("aah_appeals").select("text, status, created_at").eq("user_id", me).order("created_at", { ascending: false }).limit(1),
       sb().from("aah_voucher_requests").select("status, created_at").eq("user_id", me).eq("status", "pending"),
@@ -126,6 +126,16 @@ export function createRemote(host: Host) {
         .eq("user_id", me)
         .eq("reason", "late_cancel")
         .gt("created_at", new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString()),
+      // 最近 48 小時被報冇出現／被系統暫停（未處理）：可以申訴
+      sb()
+        .from("aah_reports")
+        .select("created_at, note")
+        .eq("accused_id", me)
+        .eq("kind", "noshow")
+        .eq("status", "open")
+        .gt("created_at", new Date(Date.now() - 48 * 3600 * 1000).toISOString())
+        .order("created_at", { ascending: false })
+        .limit(1),
     ]);
     if (prof) {
       user = {
@@ -152,6 +162,8 @@ export function createRemote(host: Host) {
         appeal: appeal?.[0] ? { text: appeal[0].text, at: Date.parse(appeal[0].created_at), status: appeal[0].status } : undefined,
         voucherRequests: (vouchers ?? []).map((v: any) => ({ at: Date.parse(v.created_at), status: "pending" as const })),
         lateCancels30d: lateCount ?? 0,
+        penaltyAt: penalty?.[0] ? Date.parse(penalty[0].created_at) : undefined,
+        penaltyNote: penalty?.[0]?.note ?? undefined,
       };
     }
     return user;
@@ -638,7 +650,7 @@ export function createRemote(host: Host) {
       return matchId ?? undefined;
     },
 
-    /** 去緊嘅人過咗講好時間 5 分鐘都未到：取消、記佢一次臨時取消、重新放出 post */
+    /** 去緊嘅人過咗講好時間 5 分鐘都未到：取消、記佢一次遲到、重新放出 post */
     async releaseLate(matchId: string): Promise<"open" | "expired"> {
       const r = await rpc("aah_release_late", { p_match: matchId });
       scheduleRefresh();
@@ -875,7 +887,7 @@ export function aahErrorText(e: unknown): string {
     [/objectionable/, "內容有唔適合嘅字眼，改一改再試"],
     [/blocked/, "你哋其中一方封鎖咗對方，唔可以再互動"],
     [/bad kind|bad user|bad post/, "舉報唔到，請再試"],
-    [/banned/, "你嘅帳戶停用緊，可以喺「我的配對」申訴"],
+    [/banned/, "你暫停緊配對，可以喺「我的」申訴"],
     [/not registered/, "要先註冊"],
     [/post closed/, "呢個 post 已經結束"],
     [/own post/, "唔可以接自己嘅 post"],

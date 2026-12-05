@@ -1,3 +1,4 @@
+import { pauseDays, pauseMs } from "./penalty";
 import { toast } from "sonner";
 import { useEffect, useSyncExternalStore } from "react";
 import type { AahMall, Interest, Match, Message, Outfit, Post, User } from "./types";
@@ -758,14 +759,15 @@ const local = {
     if (late) {
       const log = [...(state.user.lateCancelLog ?? []), now].filter((t) => now - t < 30 * DAY);
       const ded = Math.min(30, state.user.points);
-      const banned = log.length >= 2;
+      const days = pauseDays(log.length);
+      const banned = days > 0;
       msgs.push(
         sysMsg(
           `${displayName(state.user)} ${otherWaiting ? "喺對方到咗之後取消" : m.enRouteUser === me ? "中途取消" : "喺對方去緊嘅時候取消"}，記一次臨時取消。`,
         ),
       );
       if (banned)
-        msgs.push(sysMsg(`${displayName(state.user)} 30 日內第二次臨時取消，帳戶停用一個月。`));
+        msgs.push(sysMsg(`${displayName(state.user)} 30 日內第 ${log.length} 次臨時取消，暫停配對 ${days} 日。`));
       set({
         ...state,
         user: {
@@ -773,7 +775,14 @@ const local = {
           points: state.user.points - ded,
           lateCancelLog: log,
           lateCancels30d: log.length,
-          ...(banned ? { bannedUntil: now + BAN_DAYS * DAY, noShows: state.user.noShows + 1 } : {}),
+          ...(banned
+            ? {
+                bannedUntil: Math.max(state.user.bannedUntil ?? 0, now + pauseMs(days)),
+                noShows: state.user.noShows + 1,
+                penaltyAt: now,
+                penaltyNote: `30 日內第 ${log.length} 次臨時取消（系統自動暫停配對 ${days} 日）`,
+              }
+            : {}),
         },
       });
     } else {
@@ -855,7 +864,7 @@ const local = {
           text: "你過咗講好嘅時間都未到，我取消咗，個 post 重新放出",
           at: Date.now(),
         },
-        sysMsg(`${lateName} 過咗講好嘅時間 5 分鐘都未到，記一次臨時取消。`),
+        sysMsg(`${lateName} 過咗講好嘅時間 5 分鐘都未到，記一次遲到。`),
       ],
     }));
     const p = state.posts.find((x) => x.id === m.postId);
@@ -886,11 +895,15 @@ const local = {
     return status;
   },
 
-  /** 有人冇出現。accusedId 係我自己就停用一個月 */
+  /** 有人冇出現。第一次只係提醒，之後逐級暫停配對（同伺服器一樣） */
   reportNoShow(matchId: string, accusedId: string) {
     // 同雲端一樣：只罰確認咗見面嘅人
     const target = state.matches.find((x) => x.id === matchId);
     if (target && !target.confirmedBy.includes(accusedId)) throw new Error("accused not confirmed");
+    const now = Date.now();
+    const mine = accusedId === state.user.id;
+    const log = mine ? [...(state.user.noShowLog ?? []), now].filter((t) => now - t < 30 * DAY) : [];
+    const days = mine ? pauseDays(log.length) : 0;
     patchMatch(matchId, (m) => ({
       ...m,
       status: "noshow",
@@ -898,9 +911,11 @@ const local = {
       messages: [
         ...m.messages,
         sysMsg(
-          accusedId === state.user.id
-            ? "對方報告你冇出現，帳戶停用一個月。可以喺 48 小時內申訴。"
-            : "已記錄對方冇出現，對方帳戶會停用一個月。",
+          mine
+            ? days > 0
+              ? `對方報告你冇出現（30 日內第 ${log.length} 次），暫停配對 ${days} 日。有誤會可以喺 48 小時內申訴。`
+              : "對方報告你冇出現。第一次只係提醒；有誤會可以喺 48 小時內申訴。"
+            : "已記錄對方冇出現。第一次只係提醒；佢有誤會可以申訴。",
         ),
       ],
     }));
@@ -910,7 +925,10 @@ const local = {
         user: {
           ...state.user,
           noShows: state.user.noShows + 1,
-          bannedUntil: Date.now() + BAN_DAYS * DAY,
+          noShowLog: log,
+          penaltyAt: now,
+          penaltyNote: undefined,
+          ...(days > 0 ? { bannedUntil: Math.max(state.user.bannedUntil ?? 0, now + pauseMs(days)) } : {}),
           points: Math.max(0, state.user.points - POINTS.noShowPenalty),
         },
       });

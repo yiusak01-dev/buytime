@@ -461,7 +461,7 @@ function NewPost() {
     if (!s || !scenario || missing || !leaveAt || submitting) return;
     const me = aah.get().user;
     if (isBanned(me)) {
-      toast.error("你嘅帳戶停用緊，暫時唔可以出 post", { description: "可以喺「我的配對」申訴" });
+      toast.error("你暫停緊配對，暫時唔可以出 post", { description: "可以喺「我的」申訴" });
       return;
     }
     if (!me.registered) {
@@ -1360,7 +1360,7 @@ function NewPost() {
                           <div className="font-semibold text-sm">未到商場嘅人都可以接</div>
                           <div className="text-xs text-muted-foreground">
                             {acceptEnRoute
-                              ? "未到商場嘅人都可以接，最多 30 分鐘到。配對咗之後佢喺路上，你無故取消會記一次臨時取消；佢遲到 5 分鐘你可以取消並重新放出"
+                              ? "未到商場嘅人都可以接，最多 30 分鐘到。配對咗之後佢喺路上，你無故取消會記一次臨時取消；佢遲到 5 分鐘你可以取消並重新放出（記佢一次遲到）"
                               : "而家只俾已經喺商場嘅人接"}
                           </div>
                         </div>

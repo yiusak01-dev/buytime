@@ -31,7 +31,6 @@ import {
   useAahState,
   isBanned,
   DAY,
-  BAN_DAYS,
 } from "@/lib/aah/store";
 import { useAahMalls } from "@/lib/aah/malls";
 import { useCurrentMall, useNow, fmtClock, fmtAgo } from "@/lib/aah/geo";
@@ -121,10 +120,13 @@ function MePage() {
   ].sort((x, y) => y.at - x.at);
 
   const banned = isBanned(user, now);
-  const banStart = user.bannedUntil ? user.bannedUntil - BAN_DAYS * DAY : 0;
-  // 只計今次停用之後提交嘅申訴（舊嘅申訴唔應該擋住今次）
-  const appeal = user.appeal && user.appeal.at >= banStart - 60000 ? user.appeal : undefined;
-  const canAppeal = banned && now - banStart < 2 * DAY && !appeal;
+  // 最近一次紀錄（對方報冇出現／系統暫停）：48 小時內可以申訴
+  const penaltyAt = user.penaltyAt ?? 0;
+  // 只計今次紀錄之後提交嘅申訴（舊嘅申訴唔應該擋住今次）
+  const appeal = user.appeal && penaltyAt && user.appeal.at >= penaltyAt - 60000 ? user.appeal : undefined;
+  const recentRecord = !!penaltyAt && now - penaltyAt < 2 * DAY;
+  const canAppeal = recentRecord && !appeal;
+  const showPenalty = banned || recentRecord || (!!appeal && appeal.status === "pending");
   const mode = useAahMode();
 
   return (
@@ -165,21 +167,22 @@ function MePage() {
       </header>
 
       <div className="px-4 pt-2 pb-10 space-y-5">
-        {/* 停用 + 申訴 */}
-        {banned && (
+        {/* 暫停配對／冇出現紀錄 + 申訴 */}
+        {showPenalty && (
           <div className="bg-red-50 border border-red-200 rounded-2xl p-4 space-y-3">
             <div className="font-black text-red-900 flex items-center gap-1.5">
               <ShieldAlert className="w-5 h-5" />
-              帳戶停用中
+              {banned ? "暫停配對中" : "有一次冇出現紀錄"}
             </div>
             <div className="text-sm text-red-900">
-              因為有一次冇出現，帳戶停用到 {new Date(user.bannedUntil!).toLocaleDateString("zh-HK")}
-              。期間可以睇，但唔可以出 post、接 post 同傾偈。
+              {banned
+                ? `${user.penaltyNote ? user.penaltyNote.replace(/（.*）$/, "") : "對方報告你冇出現"}，暫停配對到 ${new Date(user.bannedUntil!).toLocaleString("zh-HK", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}。期間照樣睇得，但唔可以出 post、接 post 同傾偈。`
+                : "對方報告你冇出現。第一次只係提醒，唔會暫停；30 日內再有就會暫停配對。"}
             </div>
             {appeal ? (
               <div className="text-sm bg-white rounded-xl p-3">
                 {appeal.status === "rejected"
-                  ? "申訴審核咗，維持停用。"
+                  ? "申訴審核咗，維持紀錄。"
                   : `申訴已提交（${fmtAgo(appeal.at, now)}），人手審核緊。`}
               </div>
             ) : canAppeal ? (

@@ -12,7 +12,6 @@ import {
   useAahMode,
   useAahState,
   CHAT_CLOSE_AFTER_MIN,
-  BAN_DAYS,
   HANDOVER_AUTO_MIN,
 } from "@/lib/aah/store";
 import { geoStore } from "@/lib/aah/geo";
@@ -21,6 +20,7 @@ import { useDocVisible } from "@/lib/aah/visible";
 import { done } from "@/lib/aah/notify";
 import { useCurrentMall, useNow, fmtClock, fmtLeft } from "@/lib/aah/geo";
 import { LATE_GRACE_MIN, CANCEL_GRACE_MIN, cancelIsLate } from "@/lib/aah/enroute";
+import { PENALTY_RULE, pauseDays } from "@/lib/aah/penalty";
 import { SCENARIOS, payLabel, authorRole } from "@/lib/aah/scenarios";
 import { ReportBlockSheet } from "@/components/aah/ReportBlockSheet";
 import { rowTitle } from "@/components/aah/FeedRow";
@@ -317,7 +317,7 @@ function MatchPage() {
           user.appeal?.status === "approved" ? (
             <div className="bg-[#E3F5EC] text-[#1d6b47] rounded-2xl p-4 space-y-1">
               <div className="font-black">申訴成功</div>
-              <div className="text-sm">已經撤銷呢次冇出現，帳戶已經恢復。</div>
+              <div className="text-sm">已經撤銷呢次冇出現紀錄。</div>
             </div>
           ) : !m.arrived[user.id] ? (
             // 報告人一定撳咗「我到咗」，所以未到嘅就係被報告嘅人
@@ -325,8 +325,8 @@ function MatchPage() {
               <div className="font-black text-red-900">對方報告你冇出現</div>
               <div className="text-sm text-red-900">
                 {user.bannedUntil && user.bannedUntil > now
-                  ? `帳戶停用到 ${new Date(user.bannedUntil).toLocaleDateString("zh-HK")}。`
-                  : ""}
+                  ? `暫停配對到 ${new Date(user.bannedUntil).toLocaleString("zh-HK", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}。`
+                  : "第一次只係提醒，唔會暫停。"}
                 如果有誤會（例如電話冇電、停車場收唔到 GPS），可以喺 48 小時內申訴。
               </div>
               <Link
@@ -352,7 +352,7 @@ function MatchPage() {
               <div className="text-sm">
                 {now < m.etaAt ? `${fmtLeft(m.etaAt - now)}。` : "已經過咗講好嘅時間。"}
                 到咗見面地點撳「我到咗」。過咗 {fmtClock(graceEnd)}{" "}
-                都未到，對方可以取消，會記你一次臨時取消。
+                都未到，對方可以取消，會記你一次遲到（唔當取消）。
               </div>
             </div>
           ) : (
@@ -373,7 +373,7 @@ function MatchPage() {
                 ) : releaseAsk ? (
                   <div className="space-y-2">
                     <div className="text-xs">
-                      確定？會記 {enRouteName} 一次臨時取消，之前有興趣嘅人會收到通知。
+                      確定？會記 {enRouteName} 一次遲到，個 post 重新放出，之前有興趣嘅人可以再睇。
                     </div>
                     <div className="flex gap-2">
                       <button
@@ -573,7 +573,7 @@ function MatchPage() {
                       setNoShowAsk(null);
                       void act(
                         aah.reportNoShow(m.id, o.userId),
-                        `已記錄對方冇出現，對方帳戶會停用 ${BAN_DAYS} 日；佢可以申訴。`,
+                        "已記錄對方冇出現；佢有誤會可以申訴。",
                       );
                     }}
                     className={
@@ -753,22 +753,21 @@ function MatchPage() {
           <div className="bg-red-50 text-red-900 rounded-2xl p-4 text-sm space-y-2">
             <div className="font-black flex items-center gap-1.5">
               <AlertTriangle className="w-4 h-4" />
-              冇出現會被停用一個月
+              約好就盡量準時到
             </div>
-            <div>
-              確認之後，如果你最後冇出現，對方報告並經 GPS 核實，你嘅帳戶會停用 {BAN_DAYS} 日。
-            </div>
+            <div>真係去唔到，記得喺對話講聲或者撳「取消」。</div>
+            <div>無故冇出現：{PENALTY_RULE}</div>
             {m.enRouteUser ? (
               <div>
                 配對咗 {CANCEL_GRACE_MIN}{" "}
-                分鐘之後，去緊嘅人仲喺路上，邊個無故取消都會記一次臨時取消；遲到 {LATE_GRACE_MIN}{" "}
-                分鐘都一樣。
+                分鐘之後，去緊嘅人仲喺路上，邊個無故取消都會記一次臨時取消；去緊嘅人遲到 {LATE_GRACE_MIN}{" "}
+                分鐘，對方可以取消，記一次遲到。
               </div>
             ) : (
               <div>有急事？喺約定時間（{fmtClock(m.meetAt)}）之前撳「取消」，唔會被罰。</div>
             )}
             <div>
-              覺得被誤會（例如電話冇電、停車場收唔到 GPS），可以喺 48 小時內喺「我的配對」申訴。
+              覺得被誤會（例如電話冇電、停車場收唔到 GPS），可以喺 48 小時內喺「我的」申訴。
             </div>
           </div>
           <button
@@ -797,15 +796,14 @@ function MatchPage() {
                     ? "對方喺度等緊你"
                     : `對方已經出發咗 ${enRouteMins} 分鐘`}
               </div>
-              <div>而家取消會記一次「臨時取消」；30 日內兩次會停用帳戶。</div>
+              <div>而家取消會記一次「臨時取消」。第一次只係提醒，30 日內再有會暫停配對。</div>
               <div>真係有急事，可以先喺對話同對方講聲，俾個面對方。</div>
               {(user.lateCancels30d ?? 0) >= 1 ? (
                 <div className="font-bold">
-                  你 30 日內已經有 {user.lateCancels30d} 次臨時取消，今次取消帳戶會停用一個月。
+                  你 30 日內已經有 {user.lateCancels30d} 次臨時取消，今次取消會暫停配對{" "}
+                  {pauseDays((user.lateCancels30d ?? 0) + 1)} 日。
                 </div>
-              ) : (
-                <div>30 日內第二次臨時取消，帳戶會停用一個月。</div>
-              )}
+              ) : null}
             </div>
           ) : m.enRouteUser && !m.arrived[m.enRouteUser] ? (
             <p className="text-sm text-muted-foreground">
@@ -824,7 +822,7 @@ function MatchPage() {
                 void aah.cancelMatch(m.id, t).then(
                   () =>
                     late
-                      ? toast("已取消，記咗一次臨時取消", { description: "30 日內兩次會停用帳戶" })
+                      ? toast("已取消，記咗一次臨時取消", { description: "第一次只係提醒；30 日內再有會暫停配對" })
                       : toast("已取消配對"),
                   (e) => toast.error(aahErrorText(e)),
                 );
