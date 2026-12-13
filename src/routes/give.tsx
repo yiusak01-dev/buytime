@@ -4,17 +4,15 @@ import { Camera } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { TabHeader } from "@/components/aah/TabHeader";
 import { LiveBanner } from "@/components/aah/LiveBanner";
-import { FeedRow, rowTitle } from "@/components/aah/FeedRow";
+import { rowTitle } from "@/components/aah/FeedRow";
 import { CatIcon, LiveDot } from "@/components/aah/CatIcon";
 import { CatGroup } from "@/components/aah/Group";
 import { priceLabel } from "@/components/aah/PostCard";
-import { useQuickInterest } from "@/components/aah/useQuickInterest";
 import { useAahState } from "@/lib/aah/store";
 import { setPendingPhoto } from "@/lib/aah/pendingPhoto";
 import { useAahMalls } from "@/lib/aah/malls";
 import { fmtAgo, fmtLeft, useNow, useViewMall } from "@/lib/aah/geo";
-import { useLivePeople } from "@/lib/aah/live";
-import { CAT_STYLE, PARKING_EXPLAIN, VERBS } from "@/lib/aah/theme";
+import { PARKING_EXPLAIN, VERBS } from "@/lib/aah/theme";
 import type { Post, ScenarioId } from "@/lib/aah/types";
 import type { QuickKind } from "./post.new";
 
@@ -39,10 +37,7 @@ function Give() {
   const { malls } = useAahMalls();
   const view = useViewMall(malls);
   const now = useNow(15000);
-  const live = useLivePeople();
-  const { interest, sheet } = useQuickInterest();
   const mall = view.mall;
-  const mallById = useMemo(() => new Map(malls.map((m) => [m.id, m])), [malls]);
 
   const mine = useMemo(
     () =>
@@ -58,61 +53,12 @@ function Give() {
         : [],
     [posts, user.id, user.registered, now],
   );
-  // 有人話要：你有就撳「我有」
-  const wants = useMemo(
-    () =>
-      posts
-        .filter(
-          (p) =>
-            p.status === "open" &&
-            p.leaveAt > now &&
-            p.direction === "want" &&
-            p.authorId !== user.id &&
-            (!mall || p.mallId === mall.id),
-        )
-        .sort((a, b) => b.createdAt - a.createdAt),
-    [posts, now, user.id, mall],
-  );
-
-  const demand = useMemo(() => {
-    const where = mall?.name ?? "全港";
-    if (wants.length) {
-      const by = new Map<ScenarioId, number>();
-      for (const p of wants) by.set(p.scenario, (by.get(p.scenario) ?? 0) + 1);
-      const [top] = [...by.entries()].sort((a, b) => b[1] - a[1]);
-      return `${where} 而家 ${wants.length} 個人想要${by.size === 1 ? CAT_STYLE[top[0]].name : "嘢"}`;
-    }
-    const n = live.at(mall?.id) ?? (mall ? null : live.total);
-    return n ? `${where} 而家 ${n} 人用緊` : null;
-  }, [wants, mall, live]);
-
   const ACTIONS: { id: ScenarioId; sub: string; quick: QuickKind; action: string }[] = [
     { id: "dining", sub: "唔去食？張飛轉俾人", quick: "dining", action: "放出去" },
     { id: "offer", sub: "用唔晒嘅優惠券", quick: "offer", action: "放出去" },
     { id: "groupbuy", sub: "一個人買唔抵？搵人一齊買", quick: "groupbuy", action: "開夾單" },
   ];
 
-  const wantRows = (id: ScenarioId) => {
-    const list = wants.filter((p) => p.scenario === id).slice(0, 20);
-    if (!list.length) return null;
-    return (
-      <div className="pt-1">
-        <div className="text-xs font-black text-muted-foreground pt-1">有人想要</div>
-        {list.map((p) => (
-          <FeedRow
-            key={p.id}
-            post={p}
-            mall={mallById.get(p.mallId)}
-            now={now}
-            meId={user.id}
-            verb="give"
-            onAct={interest}
-            hideIcon
-          />
-        ))}
-      </div>
-    );
-  };
   const mineRows = (id: ScenarioId) => {
     const list = mine.filter((p) => p.scenario === id);
     if (!list.length) return null;
@@ -131,16 +77,6 @@ function Give() {
       <TabHeader active="give" />
       <div className="px-4 space-y-3">
         <LiveBanner />
-        {demand && (
-          <span
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-card text-[13px] font-bold"
-            data-testid="give-demand"
-          >
-            <LiveDot />
-            {demand}
-          </span>
-        )}
-
         <CatGroup tone="give" scenario="parking">
           {/* 泊車單：一撳就開相機，影完自動讀總數 */}
           <label
@@ -169,7 +105,6 @@ function Give() {
               }}
             />
           </label>
-          {wantRows("parking")}
           {mineRows("parking")}
         </CatGroup>
 
@@ -188,12 +123,10 @@ function Give() {
                 {a.action}
               </span>
             </Link>
-            {wantRows(a.id)}
             {mineRows(a.id)}
           </CatGroup>
         ))}
       </div>
-      {sheet}
     </AppLayout>
   );
 }

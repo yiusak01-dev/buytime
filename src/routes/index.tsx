@@ -267,8 +267,6 @@ function EmptyHere({ mallName }: { mallName: string }) {
 
 /** 連結指定咗類別，但呢個商場冇：講一句，俾個下一步 */
 const ASK_FOR: Partial<Record<ScenarioId, { label: string; quick: QuickKind }>> = {
-  parking: { label: "話人知你要泊車", quick: "want" },
-  offer: { label: "話人知你想要咩優惠券", quick: "offerwant" },
   groupbuy: { label: "自己開個夾單", quick: "groupbuy" },
 };
 
