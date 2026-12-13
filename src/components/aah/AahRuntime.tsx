@@ -203,7 +203,10 @@ export function AahRuntime() {
       map.set(m.id, m.status);
       if (!first && before === "active" && m.status === "noshow" && m.participants.some((p) => p.userId === user.id) && !m.arrived[user.id]) {
         toast.error("對方報告你冇出現", {
-          description: "第一次只係提醒；30 日內再有會暫停配對。有誤會可以喺 48 小時內申訴",
+          description:
+            user.bannedUntil && user.bannedUntil > Date.now()
+              ? "已經暫停配對，詳情睇「我的」。有誤會可以喺 48 小時內申訴"
+              : "30 日內第一次只係提醒，唔扣分。有誤會可以喺 48 小時內申訴",
           action: { label: "申訴", onClick: () => navigate({ to: "/me" }) },
           duration: 20000,
         });

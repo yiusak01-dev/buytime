@@ -417,11 +417,23 @@ function MatchPage() {
             iConfirmed={iConfirmed}
             iArrived={iArrived}
             pastMeet={pastMeet}
+            groupLeft={groupLeft}
           />
         )}
 
+        {/* 多人夾單未齊人：唔出見面、報到、冇出現，淨係講人數，可以喺下面傾 */}
+        {active && groupLeft > 0 && (
+          <div className="bg-card rounded-2xl p-4 text-sm font-bold shadow-[var(--shadow-card)]" data-testid="group-waiting">
+            未齊人：仲欠 {groupLeft} 人。齊人先約見面，而家可以喺下面傾。
+          </div>
+        )}
         {/* 見面地點時間 */}
-        <div className="bg-card rounded-2xl p-4 space-y-3 shadow-[var(--shadow-card)]">
+        <div
+          className={cn(
+            "bg-card rounded-2xl p-4 space-y-3 shadow-[var(--shadow-card)]",
+            active && groupLeft > 0 && "hidden",
+          )}
+        >
           <div className="flex items-center justify-between">
             <div className="text-xs font-bold text-muted-foreground">見面</div>
             {allConfirmed ? (
@@ -439,12 +451,7 @@ function MatchPage() {
             {fmtClock(m.meetAt)}
             {pastMeet && active ? "（已經過咗約定時間）" : ""}
           </div>
-          {active && groupLeft > 0 && (
-            <div className="rounded-2xl bg-muted px-3 py-2 text-sm font-bold" data-testid="group-waiting">
-              未齊人：仲欠 {groupLeft} 人。齊人先約見面，而家可以喺下面傾。
-            </div>
-          )}
-          {active && groupLeft === 0 && !iConfirmed && pastMeet && (
+          {active && groupLeft === 0 && !allConfirmed && pastMeet && (
             // 約好嘅時間已經過咗：唔俾確認舊時間（費事一確認就即刻被報冇出現），揀個新時間
             <div className="space-y-2" data-testid="meet-expired">
               <div className="text-sm font-bold text-[#B3261E]">原定時間已經過咗，重新約個時間</div>
@@ -593,8 +600,8 @@ function MatchPage() {
           <div ref={bottomRef} className="scroll-mb-52" />
         </div>
 
-        {/* 見面：邊個到咗（認人靠對話講） */}
-        {active && (
+        {/* 見面：邊個到咗（認人靠對話講）；夾單未齊人唔使報到 */}
+        {active && groupLeft === 0 && (
           <div
             className="bg-card rounded-2xl p-4 shadow-[var(--shadow-card)] space-y-2"
             data-testid="arrival-status"
@@ -870,7 +877,13 @@ function MatchPage() {
               {iAmEnRoute ? "你" : "對方"}喺路上時取消就會記一次臨時取消。
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">對方未到，而家取消唔會被罰。</p>
+            <p className="text-sm text-muted-foreground">
+              {allArrived
+                ? "兩位都到咗，今次交收唔成功（例如換唔到）可以取消，唔會被罰。"
+                : now < m.meetAt
+                  ? "仲未到約定時間，而家取消唔會被罰。"
+                  : "對方未到，而家取消唔會被罰。"}
+            </p>
           )}
           {[...(allArrived && m.scenario === "parking" ? ["職員話張單換唔到"] : []), "唔好意思，有急事要走", "唔好意思，唔需要喇", "唔好意思，等唔到要走"].map((t) => (
             <button
@@ -977,20 +990,23 @@ function MatchSteps({
   iConfirmed,
   iArrived,
   pastMeet,
+  groupLeft = 0,
 }: {
   step: number;
   parking: boolean;
   iConfirmed: boolean;
   iArrived: boolean;
   pastMeet: boolean;
+  groupLeft?: number;
 }) {
   const labels = ["已配對", "約好見面", "雙方報到", "完成"];
   // 下一步跟真實狀態講，唔好叫人撳一粒已經冇咗嘅掣
   const next = [
-    iConfirmed
-      ? "你已經確認，等對方覆就得"
-      : pastMeet
-        ? "原定時間過咗，揀個新時間"
+    // 過咗時間又未全部確認：一定要重新約（就算自己已經確認咗）
+    pastMeet
+      ? "原定時間過咗，揀個新時間"
+      : iConfirmed
+        ? "你已經確認，等對方覆就得"
         : "睇清楚喺邊度、幾點見，啱就撳「OK，就喺度見」；全部人都撳咗先算約好",
     iArrived ? "已經話咗對方知你到咗，等佢到" : "去見面地點，到咗撳「我到咗」",
     parking ? "一齊去換泊車，換到先俾錢；搞掂撳「交收完成」" : "見面交收，搞掂撳「交收完成」",
@@ -1013,7 +1029,7 @@ function MatchSteps({
           </div>
         ))}
       </div>
-      <div className="text-sm font-bold">{step < 4 ? `下一步：${next}` : next}</div>
+      <div className="text-sm font-bold">{groupLeft > 0 ? `未齊人：仲欠 ${groupLeft} 人，齊人先約見面` : step < 4 ? `下一步：${next}` : next}</div>
     </div>
   );
 }

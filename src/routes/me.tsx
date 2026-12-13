@@ -179,7 +179,7 @@ function MePage() {
             </div>
             <div className="text-sm text-red-900">
               {banned
-                ? `${user.penaltyNote ? user.penaltyNote.replace(/（.*）$/, "") : "對方報告你冇出現"}，暫停配對到 ${new Date(user.bannedUntil!).toLocaleString("zh-HK", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}。期間照樣睇得，但唔可以出 post、接 post 同傾偈。`
+                ? `${user.penaltyNote ? user.penaltyNote.replace(/（.*）$/, "") : "對方報告你冇出現"}，暫停配對到 ${new Date(user.bannedUntil!).toLocaleString("zh-HK", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}。期間照樣睇得、進行中嘅對話照樣傾得，只係唔可以放嘢同撳有興趣。`
                 : "對方報告你冇出現。第一次只係提醒，唔會暫停；30 日內再有就會暫停配對。"}
             </div>
             {appeal ? (
@@ -241,6 +241,9 @@ function MePage() {
                       <ScenarioTag scenario={m.scenario} />
                       <span className="text-xs font-bold text-[#E8642A]">
                         {(() => {
+                          const gp = m.scenario === "groupbuy" ? posts.find((x) => x.id === m.postId) : undefined;
+                          if (gp?.needCount && m.participants.length < gp.needCount + 1)
+                            return `未齊人・仲欠 ${gp.needCount + 1 - m.participants.length} 人`;
                           const ids = m.participants.map((x) => x.userId);
                           const allArrived = ids.every((id) => m.arrived[id]);
                           const allConfirmed = ids.every((id) => m.confirmedBy.includes(id));
