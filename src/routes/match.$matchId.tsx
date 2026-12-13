@@ -135,6 +135,9 @@ function MatchPage() {
   const active = m.status === "active";
   const iConfirmed = m.confirmedBy.includes(user.id);
   const allConfirmed = m.participants.every((p) => m.confirmedBy.includes(p.userId));
+  // 多人夾單未齊人：可以傾偈，但未開始約見面／報到／冇出現計時
+  const groupPost = m.scenario === "groupbuy" ? posts.find((p) => p.id === m.postId) : undefined;
+  const groupLeft = groupPost?.needCount ? Math.max(0, groupPost.needCount + 1 - m.participants.length) : 0;
   const iArrived = !!m.arrived[user.id];
   const pastMeet = now > m.meetAt;
   const chatClosed = !active && now - (m.endedAt ?? now) > CHAT_CLOSE_AFTER_MIN * MIN;
@@ -436,7 +439,12 @@ function MatchPage() {
             {fmtClock(m.meetAt)}
             {pastMeet && active ? "（已經過咗約定時間）" : ""}
           </div>
-          {active && !iConfirmed && pastMeet && (
+          {active && groupLeft > 0 && (
+            <div className="rounded-2xl bg-muted px-3 py-2 text-sm font-bold" data-testid="group-waiting">
+              未齊人：仲欠 {groupLeft} 人。齊人先約見面，而家可以喺下面傾。
+            </div>
+          )}
+          {active && groupLeft === 0 && !iConfirmed && pastMeet && (
             // 約好嘅時間已經過咗：唔俾確認舊時間（費事一確認就即刻被報冇出現），揀個新時間
             <div className="space-y-2" data-testid="meet-expired">
               <div className="text-sm font-bold text-[#B3261E]">原定時間已經過咗，重新約個時間</div>
@@ -460,7 +468,7 @@ function MatchPage() {
               </button>
             </div>
           )}
-          {active && !iConfirmed && !pastMeet && (
+          {active && groupLeft === 0 && !iConfirmed && !pastMeet && (
             <div className="flex gap-2">
               <button
                 onClick={() => setWarnOpen(true)}
@@ -775,7 +783,7 @@ function MatchPage() {
                 ) : (
                   <button
                     onClick={arrive}
-                    disabled={iArrived}
+                    disabled={iArrived || groupLeft > 0}
                     // 黃色只俾「而家最重要嗰一步」：未約好見面之前，主角係上面「OK，就喺度見」
                     className={cn(
                       "flex-1 h-14 rounded-2xl font-black text-base disabled:opacity-60",
@@ -983,7 +991,7 @@ function MatchSteps({
       ? "你已經確認，等對方覆就得"
       : pastMeet
         ? "原定時間過咗，揀個新時間"
-        : "睇清楚喺邊度、幾點見，啱就撳「OK，就喺度見」；兩個都撳咗先算約好",
+        : "睇清楚喺邊度、幾點見，啱就撳「OK，就喺度見」；全部人都撳咗先算約好",
     iArrived ? "已經話咗對方知你到咗，等佢到" : "去見面地點，到咗撳「我到咗」",
     parking ? "一齊去換泊車，換到先俾錢；搞掂撳「交收完成」" : "見面交收，搞掂撳「交收完成」",
     "交收完成，多謝晒！",

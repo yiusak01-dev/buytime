@@ -143,7 +143,7 @@ export function RegisterSheet({
                 <Lock className="w-5 h-5" />
               </span>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                免費，入 email 同改個暱稱就得。對方只會見到你個暱稱，唔會見到電話同 email。
+                免費，填 email、密碼同暱稱就得。其他用戶睇唔到你嘅 email 同電話。要年滿 18 歲（未滿要家長同意）。
               </p>
             </div>
             <div className="flex gap-2">
@@ -251,7 +251,7 @@ export function RegisterSheet({
                   <Lock className="w-5 h-5" />
                 </span>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  免費，入 email 同改個暱稱就得。對方只會見到你個暱稱，唔會見到電話同 email。
+                  免費，填 email、密碼同暱稱就得。其他用戶睇唔到你嘅 email 同電話。要年滿 18 歲（未滿要家長同意）。
                 </p>
               </div>
             )}
@@ -454,12 +454,12 @@ export function RegisterSheet({
 
 function Terms() {
   return (
-    <p className="text-xs text-muted-foreground text-center">
-      繼續即表示同意
+    <p className="text-sm text-muted-foreground text-center">
+      登記即表示你同意
       <Link to="/terms" className="underline mx-0.5">
         服務條款
       </Link>
-      同
+      ，並已閱讀
       <Link to="/privacy" className="underline mx-0.5">
         私隱政策
       </Link>

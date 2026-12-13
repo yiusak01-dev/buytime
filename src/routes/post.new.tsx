@@ -391,7 +391,11 @@ function NewPost() {
           basis: `按你張單佔 $${frag.minSpend} 嘅比例、換 ${frag.minHours} 個鐘計`,
         }
       : pcRaw;
-  const priceBlocked = pc?.level === "blocked";
+  // 現金券有面值：收費唔可以高過面值（反炒賣；折扣券冇面值就唔限）
+  const faceCap =
+    s?.id === "offer" && direction === "have" && Number(fields.faceValue) > 0 ? Number(fields.faceValue) : null;
+  const overFace = faceCap != null && effPrice != null && effPrice > faceCap;
+  const priceBlocked = pc?.level === "blocked" || overFace;
 
   // 每日上限：一入嚟就講，唔使填完先知
   // 影單據讀到日期唔係今日：唔俾放（商場一般只收即日單據）；要再影過先解除
@@ -487,6 +491,10 @@ function NewPost() {
       toast.error("張單唔係今日，放唔到", {
         description: "商場一般只收即日單據。讀錯咗就再影清楚啲。",
       });
+      return;
+    }
+    if (overFace) {
+      toast.error(`收費唔可以高過張券面值 $${faceCap}`);
       return;
     }
     if (priceBlocked && pc) {
@@ -665,7 +673,9 @@ function NewPost() {
         ? "張單唔係今日，放唔到"
         : fragBlocked
           ? "呢張單換唔到泊車，放唔到"
-          : priceBlocked && pc
+          : overFace
+            ? `唔可以高過面值 $${faceCap}`
+            : priceBlocked && pc
             ? `價錢太高：最多 $${pc.cap}`
             : missing
               ? `仲要${missing}`

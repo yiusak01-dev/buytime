@@ -355,7 +355,11 @@ const local = {
     ];
     set({
       ...state,
-      posts: [...posts, ...state.posts.filter((p) => !(p.demo && p.mallId === mall.id))],
+      // 封鎖咗嘅人：重新整示範 post 都唔好再出返嚟
+      posts: [
+        ...posts.filter((p) => !readLocalBlocks().some((b) => b.userId === p.authorId)),
+        ...state.posts.filter((p) => !(p.demo && p.mallId === mall.id)),
+      ],
     });
   },
 
@@ -431,6 +435,7 @@ const local = {
     const me = state.user;
     const p = state.posts.find((x) => x.id === postId);
     if (!p || p.status !== "open") return;
+    if (readLocalBlocks().some((b) => b.userId === p.authorId)) throw new Error("blocked");
     const enRoute = opts.etaMin != null;
     if (enRoute) {
       if (p.scenario === "groupbuy" || p.acceptEnRoute === false)
@@ -769,7 +774,8 @@ const local = {
     const msgs = [{ id: uid("msg"), from: me, text: reason, at: now }];
     if (late) {
       const log = [...(state.user.lateCancelLog ?? []), now].filter((t) => now - t < 30 * DAY);
-      const ded = Math.min(30, state.user.points);
+      // 第一次只係提醒，唔扣分（同伺服器一樣）
+      const ded = log.length >= 2 ? Math.min(30, state.user.points) : 0;
       const days = pauseDays(log.length);
       const banned = days > 0;
       msgs.push(
@@ -940,7 +946,7 @@ const local = {
           penaltyAt: now,
           penaltyNote: undefined,
           ...(days > 0 ? { bannedUntil: Math.max(state.user.bannedUntil ?? 0, now + pauseMs(days)) } : {}),
-          points: Math.max(0, state.user.points - POINTS.noShowPenalty),
+          points: log.length >= 2 ? Math.max(0, state.user.points - POINTS.noShowPenalty) : state.user.points,
         },
       });
     }
@@ -1004,7 +1010,8 @@ const local = {
     const p = state.posts.find((x) => x.id === postId);
     if (!p) return;
     const used = new Set(p.interests.map((i) => i.userId));
-    const person = DEMO_PEOPLE.find((d) => !used.has(d.id));
+    const blocked = new Set(readLocalBlocks().map((b) => b.userId));
+    const person = DEMO_PEOPLE.find((d) => !used.has(d.id) && !blocked.has(d.id));
     if (!person) return;
     const it: Interest = {
       userId: person.id,
@@ -1553,7 +1560,10 @@ function localBlock(userId: string) {
   }
   state = {
     ...state,
-    posts: state.posts.filter((p) => !(p.authorId === userId && p.status === "open")),
+    posts: state.posts
+      .filter((p) => !(p.authorId === userId && p.status === "open"))
+      // 對方喺我 post 嘅有興趣都清走
+      .map((p) => ({ ...p, interests: p.interests.filter((i) => !(i.userId === userId && i.status === "pending")) })),
   };
   listeners.forEach((l) => l());
 }

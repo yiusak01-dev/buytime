@@ -23,7 +23,11 @@ export function TabHeader({ active }: { active: Verb }) {
   const [regOpen, setRegOpen] = useState(false);
   const navigate = useNavigate();
   const replay = useRouterState({
-    select: (s) => new URLSearchParams(s.location.searchStr).get("how") === "1",
+    // TanStack 會將 search 值 JSON 化（how="1" 變 %221%22），用解析咗嘅值先準
+    select: (s) => {
+      const v = (s.location.search as { how?: unknown }).how;
+      return v === "1" || v === 1;
+    },
   });
   const [howSeen, setHowSeen] = useState(readHowSeen);
   const showHow = replay || (!howSeen && !user.onboarded);

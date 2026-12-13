@@ -136,7 +136,15 @@ function detailLine(p: Post): string {
     case "offer":
       return "";
     case "groupbuy":
-      return [f.note ? String(f.note) : "", p.needCount ? `仲要 ${p.needCount} 人` : ""]
+      return [
+        f.note ? String(f.note) : "",
+        p.needCount
+          ? (() => {
+              const left = Math.max(0, p.needCount - p.interests.filter((i) => i.status === "accepted").length);
+              return left > 0 ? `仲要 ${left} 人` : "人齊";
+            })()
+          : "",
+      ]
         .filter(Boolean)
         .join("・");
   }
@@ -764,7 +772,8 @@ function PostDetailView({ post }: { post: Post }) {
                 onClick={() => send("你仲喺唔喺附近？")}
                 className="self-start h-9 px-3 rounded-full border border-border bg-card text-sm font-semibold"
               >
-                你仲喺唔喺附近？
+                {/* 撳呢個都會當有興趣：講明，費事以為淨係問下 */}
+                有興趣，問佢仲喺唔喺度
               </button>
               {!mine && !post.autoAccept && (
                 <div className="text-xs text-muted-foreground text-center">

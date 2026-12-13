@@ -17,7 +17,9 @@ const MIN = 60000;
  *  - 去緊嘅配對：配對咗 2 分鐘之後，去緊嘅人仲未到（邊個取消都算）
  */
 export function cancelIsLate(m: Match, me: string, now: number): boolean {
-  const otherArrived = !m.arrived[me] && m.participants.some((p) => p.userId !== me && m.arrived[p.userId]);
+  // 約定時間之前取消唔罰（對方早到都唔計），同條款講法一致
+  const otherArrived =
+    now >= m.meetAt && !m.arrived[me] && m.participants.some((p) => p.userId !== me && m.arrived[p.userId]);
   const enRoute = !!m.enRouteUser && now > m.createdAt + CANCEL_GRACE_MIN * MIN && !m.arrived[m.enRouteUser];
   return otherArrived || enRoute;
 }

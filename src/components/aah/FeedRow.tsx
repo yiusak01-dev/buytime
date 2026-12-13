@@ -61,7 +61,11 @@ export function FeedRow({
   if (saving != null && saving > 0) bits.push(`${post.scenario === "parking" ? "最多慳" : "慳"} $${saving}`);
   if (post.scenario === "dining" && post.fields.calling)
     bits.push(`餐廳叫緊 ${post.fields.calling}`);
-  if (post.scenario === "groupbuy" && post.needCount) bits.push(`仲要 ${post.needCount} 人`);
+  if (post.scenario === "groupbuy" && post.needCount) {
+    // 同詳情頁一樣：扣咗已經加入嘅人先講仲要幾多個
+    const left = Math.max(0, post.needCount - post.interests.filter((i) => i.status === "accepted").length);
+    if (left > 0) bits.push(`仲要 ${left} 人`);
+  }
   bits.push(`${fmtAgo(post.createdAt, now)}放上嚟`);
   if (otherMall) bits.push(otherMall);
 
