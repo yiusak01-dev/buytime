@@ -89,7 +89,7 @@ export function ReportBlockSheet({
         >
           <Ban className="w-4 h-4" /> 淨係封鎖，唔舉報
         </button>
-        <p className="text-[11px] text-muted-foreground text-center">可以喺「我的」→「封鎖名單」解除封鎖</p>
+        <p className="text-xs text-muted-foreground text-center">可以喺「我的」→「封鎖名單」解除封鎖</p>
       </div>
     </BottomSheet>
   );
@@ -142,7 +142,7 @@ export function BlockListSheet({ open, onClose }: { open: boolean; onClose: () =
             </div>
           ))
         )}
-        <p className="text-[11px] text-muted-foreground">封鎖咗嘅人唔會見到你嘅 post，亦唔可以同你互動；你都唔會見到佢嘅 post。</p>
+        <p className="text-xs text-muted-foreground">封鎖咗嘅人唔會見到你嘅 post，亦唔可以同你互動；你都唔會見到佢嘅 post。</p>
       </div>
     </BottomSheet>
   );

@@ -37,7 +37,7 @@ export function ScenarioTag({ scenario, direction, className }: { scenario: Scen
   const s = SCENARIOS[scenario];
   return (
     <span
-      className={cn("inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full", className)}
+      className={cn("inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full", className)}
       style={{ background: s.soft, color: s.color }}
     >
       {s.emoji} {s.label}

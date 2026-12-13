@@ -24,7 +24,7 @@ export function notify(title: string, opts: { body?: string; onOpen?: () => void
         {opts.onOpen && <ChevronRight className="w-4 h-4 shrink-0 opacity-70" />}
       </button>
     ),
-    { id: "live", duration: opts.duration ?? 6000 },
+    { id: "live", duration: opts.duration ?? 3500 },
   );
 }
 

@@ -187,7 +187,7 @@ export function RegisterSheet({
               </span>
             </button>
             {mode === "local" && (
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                 <DemoBadge /> 示範版唔會真係寄 SMS，驗證碼打任何 6 個數字都得。
               </p>
             )}
@@ -282,7 +282,7 @@ export function RegisterSheet({
             />
             {nickErr && <p className="text-xs text-destructive -mt-1">{nickErr}</p>}
             {mode === "local" && (
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                 <DemoBadge /> 示範版唔會真係建立帳戶。
               </p>
             )}
@@ -386,7 +386,7 @@ export function RegisterSheet({
               {nickname}
               」做暱稱。
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               搵唔到就睇吓垃圾郵件。連結有時限，過咗期就再寄一次。
             </p>
             {err && <p className="text-xs text-destructive">{err}</p>}
@@ -451,7 +451,7 @@ export function RegisterSheet({
 
 function Terms() {
   return (
-    <p className="text-[11px] text-muted-foreground text-center">
+    <p className="text-xs text-muted-foreground text-center">
       繼續即表示同意
       <Link to="/terms" className="underline mx-0.5">
         服務條款

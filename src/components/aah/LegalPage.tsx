@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 
 export type LegalSection = { title: string; body: ReactNode; /** 錨點，例如 privacy#delete-account */ id?: string };
@@ -19,8 +19,8 @@ export function LegalPage({ title, version, intro, sections }: { title: string; 
   return (
     <div className="min-h-screen bg-background pb-16">
       <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-md px-4 pt-4 pb-3 border-b border-border/60 flex items-center gap-2">
-        <button onClick={back} className="w-9 h-9 -ml-2 grid place-items-center rounded-full hover:bg-accent" aria-label="返回">
-          <ChevronLeft className="w-5 h-5" />
+        <button onClick={back} className="w-11 h-11 -ml-3 grid place-items-center rounded-full hover:bg-accent" aria-label="返回">
+          <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
           <h1 className="text-xl font-bold leading-tight">{title}</h1>
@@ -35,7 +35,7 @@ export function LegalPage({ title, version, intro, sections }: { title: string; 
             <div className="text-sm text-muted-foreground leading-relaxed space-y-2">{s.body}</div>
           </section>
         ))}
-        <p className="text-center text-[11px] text-muted-foreground pt-2">
+        <p className="text-center text-xs text-muted-foreground pt-2">
           啱啱好 BuyTime · 有問題請電郵 <a href="mailto:support@buytime.hk" className="underline">support@buytime.hk</a>
         </p>
       </main>

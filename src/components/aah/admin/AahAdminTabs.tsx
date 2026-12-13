@@ -190,14 +190,14 @@ function MatchTimeline({ bundle, extra }: { bundle: MatchBundle; extra: { at: st
         {events.map((e, i) => (
           <li key={i} className="ml-3">
             <span className={cn("absolute -left-[5px] w-2.5 h-2.5 rounded-full mt-1", e.tone === "bad" ? "bg-red-500" : e.tone === "good" ? "bg-[#2E9E6A]" : "bg-muted-foreground")} />
-            <div className="text-[11px] text-muted-foreground">{fmt(e.at)}</div>
+            <div className="text-xs text-muted-foreground">{fmt(e.at)}</div>
             <div className="text-sm">{e.text}</div>
           </li>
         ))}
       </ol>
       {notArrived.length > 0 && <div className="text-xs text-red-700">冇撳「我到咗」：{notArrived.join("、")}</div>}
       <div className="rounded-lg bg-accent/50 p-2 space-y-1 max-h-60 overflow-y-auto">
-        <div className="text-[11px] font-bold text-muted-foreground">對話紀錄（{messages.length}）</div>
+        <div className="text-xs font-bold text-muted-foreground">對話紀錄（{messages.length}）</div>
         {messages.length === 0 && <div className="text-xs text-muted-foreground">冇訊息</div>}
         {messages.map((m: any) => (
           <div key={m.id} className="text-xs">
@@ -273,7 +273,7 @@ export function AahAppealsTab() {
             <div key={a.id} className="bg-card rounded-xl p-4 space-y-3 shadow-[var(--shadow-card)]">
               <div className="flex items-center justify-between">
                 <div className="text-xs text-muted-foreground">申訴・{fmt(a.created_at)}</div>
-                <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full", a.status === "pending" ? "bg-amber-100 text-amber-800" : a.status === "approved" ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground")}>
+                <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", a.status === "pending" ? "bg-amber-100 text-amber-800" : a.status === "approved" ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground")}>
                   {a.status === "pending" ? "待處理" : a.status === "approved" ? "已撤銷" : "維持停用"}
                 </span>
               </div>
@@ -687,7 +687,7 @@ export function AahSettingsTab() {
                   <label key={it.key} className="flex items-start justify-between gap-3">
                     <span className="text-sm">
                       {it.label}
-                      {it.hint && <span className="block text-[11px] text-muted-foreground">{it.hint}</span>}
+                      {it.hint && <span className="block text-xs text-muted-foreground">{it.hint}</span>}
                     </span>
                     <input
                       type="checkbox"
@@ -701,7 +701,7 @@ export function AahSettingsTab() {
                   <label key={it.key} className="block space-y-1">
                     <span className="text-sm">
                       {it.label}
-                      {it.hint && <span className="block text-[11px] text-muted-foreground">{it.hint}</span>}
+                      {it.hint && <span className="block text-xs text-muted-foreground">{it.hint}</span>}
                     </span>
                     <span className="flex items-center gap-2">
                       {it.unit?.endsWith("$") && <span className="text-xs text-muted-foreground shrink-0">{it.unit}</span>}

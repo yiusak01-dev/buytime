@@ -65,6 +65,7 @@ import { readAmountsFromImage, fmtAmount } from "@/lib/aah/ocr";
 import { takePendingPhoto } from "@/lib/aah/pendingPhoto";
 import { GIVE_CATS } from "@/lib/aah/copy";
 import type { Direction, PayMethod, ScenarioId } from "@/lib/aah/types";
+import { BottomBar } from "@/components/aah/BottomBar";
 import { cn } from "@/lib/utils";
 
 /** 直接入去某個場景（例如「搵」唔到時「話人知你要泊車」），用最常見嘅預設，填少啲就發得 */
@@ -847,7 +848,7 @@ function NewPost() {
         <button
           onClick={() => (scenario && !quick ? setScenario(null) : navigate({ to: "/" }))}
           aria-label="返回"
-          className="w-9 h-9 grid place-items-center rounded-full hover:bg-accent"
+          className="w-11 h-11 -ml-2 grid place-items-center rounded-full hover:bg-accent"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -855,7 +856,7 @@ function NewPost() {
           <div className="font-black text-lg leading-tight">
             {wantMode && scenario ? "話人知你要" : "放出去"}
           </div>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="text-xs text-muted-foreground">
             {mall
               ? `📍 ${mall.name}${current.test ? "（測試位置）" : ""}`
               : "未喺商場：可以先睇吓點放"}
@@ -863,7 +864,7 @@ function NewPost() {
         </div>
       </header>
 
-      <div className="px-4 pt-4 pb-32 space-y-6">
+      <div className="px-4 pt-4 pb-4 space-y-6">
         {!scenario ? (
           <div className="space-y-3">
             <h1 className="text-xl font-black">放咩出去？</h1>
@@ -881,7 +882,7 @@ function NewPost() {
                   {SCENARIOS[id].emoji}
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[11px] font-bold opacity-90">
+                  <span className="block text-xs font-bold opacity-90">
                     {GIVE_CATS[id].name}
                   </span>
                   <span className="block font-black text-lg leading-snug">
@@ -1005,7 +1006,7 @@ function NewPost() {
                   )}
                   {ocrNote && <div className="text-xs text-muted-foreground mt-1.5">{ocrNote}</div>}
                   {s.id === "offer" && direction === "have" && (
-                    <div className="text-[11px] text-muted-foreground mt-1.5">
+                    <div className="text-xs text-muted-foreground mt-1.5">
                       張相只係喺你部電話讀面值，唔會上傳俾人睇。唔好喺備注寫兌換碼。
                     </div>
                   )}
@@ -1353,7 +1354,7 @@ function NewPost() {
                         className="w-full px-4 py-3 rounded-2xl border border-border bg-background outline-none resize-none text-[15px]"
                       />
                       {remark.length > 0 && (
-                        <div className="text-[11px] text-muted-foreground text-right">
+                        <div className="text-xs text-muted-foreground text-right">
                           {remark.length}/{REMARK_MAX}
                         </div>
                       )}
@@ -1386,14 +1387,14 @@ function NewPost() {
                 )}
               </div>
 
-              {s.id === "parking" && <ParkingHandover mall={mall} />}
+              {s.id === "parking" && <ParkingHandover collapsible mall={mall} />}
               <ScenarioTips
                 scenario={s.id}
                 role={authorRole(direction)}
                 mall={mall}
                 title="放之前要知"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {s.id === "groupbuy"
                   ? "放出去即係你確認：會跟舖頭同商場規則。啱啱好唔收費、唔經手錢。"
                   : direction === "want"
@@ -1408,16 +1409,10 @@ function NewPost() {
       </div>
 
       {scenario && (
-        <div className="fixed bottom-0 inset-x-0 z-30">
-          <div className="max-w-lg mx-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 bg-gradient-to-t from-background via-background to-transparent">
+        <BottomBar>
             {summary && (
-              <div className="flex justify-center pb-2">
-                <div
-                  data-testid="publish-summary"
-                  className="max-w-full truncate bg-card border border-border rounded-full px-3 py-1 text-xs font-semibold text-[#1a1a1a]/75 shadow-sm"
-                >
-                  {summary}
-                </div>
+              <div data-testid="publish-summary" className="truncate text-center text-xs font-semibold text-muted-foreground">
+                {summary}
               </div>
             )}
             <button
@@ -1430,12 +1425,11 @@ function NewPost() {
                 receiptBlocked ||
                 fragBlocked
               }
-              className="w-full h-14 rounded-2xl bg-[#F5C518] text-[#1a1a1a] font-black text-base shadow-lg disabled:opacity-50"
+              className="w-full h-14 rounded-2xl bg-[#F5C518] text-[#1a1a1a] font-black text-base shadow-lg disabled:bg-[#E9E4DE] disabled:text-[#5f5a55] disabled:shadow-none"
             >
               {submitLabel}
             </button>
-          </div>
-        </div>
+        </BottomBar>
       )}
 
       <RegisterSheet
@@ -1563,7 +1557,7 @@ function ReceiptParts({
         </button>
       )}
       {(parts?.length ?? 0) > 1 && (
-        <div className="text-[11px] text-muted-foreground">有啲商場唔收幾張單加埋計，放之前最好問清楚。</div>
+        <div className="text-xs text-muted-foreground">有啲商場唔收幾張單加埋計，放之前最好問清楚。</div>
       )}
     </div>
   );

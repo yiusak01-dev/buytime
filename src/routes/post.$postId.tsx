@@ -48,6 +48,7 @@ import { ParkingHandover } from "@/components/aah/ParkingHandover";
 import { postPriceCheck, CONTACT_RE, CONTACT_WARNING } from "@/lib/aah/rules";
 import { buyerParkingSaving, quoteParkingReceipt } from "@/lib/aah/pricing";
 import type { Post } from "@/lib/aah/types";
+import { BottomBar } from "@/components/aah/BottomBar";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/post/$postId")({
@@ -93,7 +94,7 @@ function TopBar({ title, onReport }: { title: string; onReport?: () => void }) {
       <button
         onClick={() => (window.history.length > 1 ? window.history.back() : navigate({ to: "/" }))}
         aria-label="返回"
-        className="w-9 h-9 grid place-items-center rounded-full hover:bg-accent"
+        className="w-11 h-11 -ml-2 grid place-items-center rounded-full hover:bg-accent"
       >
         <ArrowLeft className="w-5 h-5" />
       </button>
@@ -193,7 +194,19 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
           </div>
         )}
         {saving != null && saving > 0 && (
-          <div className="text-2xl font-black text-[#2E9E6A]">大約慳 ${saving}</div>
+          // 價錢同慳幾多並排：慳幾多最大，但唔會誤會係價錢
+          <div className="grid grid-cols-2 gap-2 pt-1" data-testid="price-saving">
+            <div className="rounded-xl bg-muted/50 px-3 py-2">
+              <div className="text-xs text-muted-foreground">
+                {(post.direction === "want") !== mine ? "佢俾" : "你俾"}
+              </div>
+              <div className="text-xl font-black">{post.price ? `$${post.price}` : "免費"}</div>
+            </div>
+            <div className="rounded-xl bg-[#E7F5EE] px-3 py-2">
+              <div className="text-xs text-[#1F6B47]">大約慳</div>
+              <div className="text-2xl font-black text-[#2E9E6A]">${saving}</div>
+            </div>
+          </div>
         )}
         {post.payMethods.length > 0 && post.price != null && post.price > 0 && (
           <div className="text-sm text-muted-foreground">
@@ -212,7 +225,7 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
             {fmtLeft(post.leaveAt - now)}）
           </span>
           {post.verifiedOnSite && (
-            <span className="text-[#2E9E6A] font-semibold">📍 放上嚟嗰陣 GPS 顯示{mine ? "你" : "佢"}喺 {post.mallName}</span>
+            <span className="text-muted-foreground">📍 放上嚟嗰陣 GPS 顯示{mine ? "你" : "佢"}喺 {post.mallName}</span>
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap pt-1" data-testid="live-chips">
@@ -418,7 +431,7 @@ function PostDetailView({ post }: { post: Post }) {
         postId={post.id}
         onBlocked={() => navigate({ to: "/", replace: true })}
       />
-      <div className="px-4 pt-4 pb-40 space-y-4">
+      <div className="px-4 pt-4 pb-4 space-y-4">
         <PostSummary post={post} now={now} />
         <FairPriceNote post={post} who="buyer" />
 
@@ -516,7 +529,7 @@ function PostDetailView({ post }: { post: Post }) {
           </div>
         )}
 
-        {post.scenario === "parking" && <ParkingHandover mall={mall} />}
+        {post.scenario === "parking" && <ParkingHandover collapsible mall={mall} />}
         <ScenarioTips
           scenario={post.scenario}
           role={
@@ -595,8 +608,7 @@ function PostDetailView({ post }: { post: Post }) {
       </div>
 
       {/* 底部動作 */}
-      <div className="fixed bottom-0 inset-x-0 z-30">
-        <div className="max-w-lg mx-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-background via-background to-transparent space-y-2">
+      <BottomBar>
           {!open ? (
             <div className="text-center text-sm font-semibold bg-card rounded-2xl py-4">
               {post.status === "matched" ? "已經俾咗人" : "呢個 post 已經結束"}
@@ -691,7 +703,7 @@ function PostDetailView({ post }: { post: Post }) {
                       </Chip>
                     ))}
                   </div>
-                  <div className="text-[11px] text-amber-800">
+                  <div className="text-xs text-amber-800">
                     配對咗之後中途唔嚟會記一次臨時取消；過咗講好時間 5 分鐘都未到會記一次遲到。偶然一次只係提醒，30
                     日內多次會暫停配對。出 post 嘅人喺你去緊時無故取消，佢都會被記。
                   </div>
@@ -731,7 +743,7 @@ function PostDetailView({ post }: { post: Post }) {
           ) : (
             <>
               {post.autoAccept && post.price != null && post.price > 0 && !mine && (
-                <div className="text-[11px] text-muted-foreground text-center">
+                <div className="text-xs text-muted-foreground text-center">
                   對方開咗自動配對：撳「有興趣」就即刻配對。
                 </div>
               )}
@@ -742,7 +754,7 @@ function PostDetailView({ post }: { post: Post }) {
                 你仲喺唔喺附近？
               </button>
               {!mine && !post.autoAccept && (
-                <div className="text-[11px] text-muted-foreground text-center">
+                <div className="text-xs text-muted-foreground text-center">
                   {post.scenario === "groupbuy"
                     ? "撳咗未算成交：對方揀你先配對，之後約見面一齊去買"
                     : post.direction === "want"
@@ -765,8 +777,7 @@ function PostDetailView({ post }: { post: Post }) {
               </button>
             </>
           )}
-        </div>
-      </div>
+      </BottomBar>
 
       <RegisterSheet
         open={regOpen}
@@ -901,12 +912,12 @@ function MyPostView({ post }: { post: Post }) {
               </div>
             </div>
             {mode === "remote" ? (
-              <div className="text-[11px] opacity-70">
+              <div className="text-xs opacity-70">
                 而家喺 {post.mallName}、有訂閱呢類嘅用戶。佢哋開 app 就會見到
                 {pinEnabled ? "；置頂可以即刻推送通知俾佢哋" : ""}。
               </div>
             ) : (
-              <div className="text-[11px] opacity-70 flex items-center gap-1.5">
+              <div className="text-xs opacity-70 flex items-center gap-1.5">
                 <DemoBadge /> 示範數字；正式版顯示真實推送人數。
               </div>
             )}
@@ -1003,7 +1014,7 @@ function MyPostView({ post }: { post: Post }) {
 
         <PostSummary post={post} now={now} />
         <FairPriceNote post={post} who="seller" />
-        {post.scenario === "parking" && <ParkingHandover mall={mall} compact />}
+        {post.scenario === "parking" && <ParkingHandover collapsible mall={mall} compact />}
 
         {/* 有興趣名單 */}
         {post.status === "open" && (
@@ -1029,7 +1040,7 @@ function MyPostView({ post }: { post: Post }) {
               />
             </label>
             {pending.length > 1 && (
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 已喺場嘅排前；去緊嘅按邊個快到排。⭐
                 係系統建議（穩陣交收為主，唔睇價錢），最後由你揀。
               </div>
@@ -1071,7 +1082,7 @@ function MyPostView({ post }: { post: Post }) {
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1.5 flex-wrap mt-1 text-[11px]">
+                      <div className="flex items-center gap-1.5 flex-wrap mt-1 text-xs">
                         {it.enRoute ? (
                           <span className="font-semibold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-full">
                             去緊・約 {it.etaAt ? fmtClock(it.etaAt) : "?"} 到
@@ -1297,7 +1308,7 @@ function PinSheet({
               {pinIsFree(mode) ? "免費置頂 15 分鐘" : "置頂 15 分鐘"}
             </button>
             {pinIsFree(mode) && (
-              <p className="text-[11px] text-muted-foreground text-center">
+              <p className="text-xs text-muted-foreground text-center">
                 現階段置頂免費，每人每日最多 3 次。
               </p>
             )}

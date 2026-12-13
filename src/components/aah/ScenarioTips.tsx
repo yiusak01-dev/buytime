@@ -43,7 +43,7 @@ export function ScenarioTips({
           {extra != null && <div className="font-semibold">有食肆（餐廳）單額外多換 {extra} 個鐘：幾張單加埋夠數（一般最多 2 張），其中一張係食肆單都得。</div>}
           {diningTier && <div className="font-semibold">最高嗰級要其中一張係食肆（餐飲）單：幾張單加埋夠數，入面有一張食肆單就得。</div>}
           {mall!.stacking && !mall!.stacking.includes("待確認") && <div>拼單：{mall!.stacking}</div>}
-          <div className="text-[11px] text-amber-800 mt-0.5">以商場最新公布為準</div>
+          <div className="text-xs text-amber-800 mt-0.5">以商場最新公布為準</div>
         </div>
       )}
       <ul className="space-y-1.5 text-[13px] leading-relaxed">
@@ -60,7 +60,7 @@ export function ScenarioTips({
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
       )}
-      <div className="text-[11px] text-amber-800">商場規則會改，以商場最新公布為準。啱啱好只幫你配對，唔經手錢；有問題撳右上角旗仔舉報。</div>
+      <div className="text-xs text-amber-800">商場規則會改，以商場最新公布為準。啱啱好只幫你配對，唔經手錢；有問題撳右上角旗仔舉報。</div>
     </div>
   );
 }

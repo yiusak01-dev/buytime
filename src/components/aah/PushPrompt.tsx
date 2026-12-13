@@ -103,7 +103,7 @@ export function PushSettingRow() {
     <label className="flex items-center justify-between gap-3">
       <span>
         <span className="text-sm block">推送通知</span>
-        <span className="text-[11px] text-muted-foreground block leading-snug">{hint}</span>
+        <span className="text-xs text-muted-foreground block leading-snug">{hint}</span>
       </span>
       <Switch
         checked={p.on}

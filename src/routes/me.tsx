@@ -235,7 +235,7 @@ function MePage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <ScenarioTag scenario={m.scenario} />
-                      <span className="text-[11px] font-bold text-[#E8642A]">約好見面</span>
+                      <span className="text-xs font-bold text-[#E8642A]">約好見面</span>
                     </div>
                     <div className="font-bold mt-1 truncate">
                       {m.scenario === "parking" ? "泊車單" : m.shop}・{m.meetPlace}{" "}
@@ -263,7 +263,7 @@ function MePage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <ScenarioTag scenario={p.scenario} direction={p.direction} />
-                      <span className="text-[11px] text-muted-foreground">等緊有人接</span>
+                      <span className="text-xs text-muted-foreground">等緊有人接</span>
                     </div>
                     <div className="font-bold mt-1 truncate">
                       {p.scenario === "parking" ? rowTitle(p) : p.shop}・{p.mallName}
@@ -296,7 +296,7 @@ function MePage() {
                 return (
                   <div key={h.key}>
                     {newDay && (
-                      <div className="px-4 pt-2.5 pb-1 text-[11px] font-bold text-muted-foreground bg-background/60">
+                      <div className="px-4 pt-2.5 pb-1 text-xs font-bold text-muted-foreground bg-background/60">
                         {day}
                       </div>
                     )}
@@ -308,14 +308,14 @@ function MePage() {
                       <span className="text-base shrink-0">{h.emoji}</span>
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-semibold truncate">{h.title}</div>
-                        <div className="text-[11px] text-muted-foreground truncate">
+                        <div className="text-xs text-muted-foreground truncate">
                           {fmtClock(h.at)}・{h.mall}
                           {h.rated ? (h.rated === "up" ? "・👍" : "・👎") : ""}
                         </div>
                       </div>
                       <span
                         className={cn(
-                          "text-[11px] shrink-0 px-2 py-0.5 rounded-full",
+                          "text-xs shrink-0 px-2 py-0.5 rounded-full",
                           h.status === "completed"
                             ? "bg-[#E3F5EC] text-[#1d6b47]"
                             : "bg-muted text-muted-foreground",
@@ -373,7 +373,7 @@ function MePage() {
           <label className="flex items-center justify-between">
             <span className="text-sm">
               推廣通知（商戶消息、廣告）
-              <span className="block text-[11px] text-muted-foreground">
+              <span className="block text-xs text-muted-foreground">
                 預設唔開；開咗先會收，隨時可以熄
               </span>
             </span>
@@ -394,7 +394,7 @@ function MePage() {
               <Ban className="w-4 h-4 text-muted-foreground" />
               <span className="flex-1">
                 <span className="text-sm block">封鎖名單</span>
-                <span className="text-[11px] text-muted-foreground block">
+                <span className="text-xs text-muted-foreground block">
                   喺 post 或者配對畫面撳旗仔，可以舉報或者封鎖用戶
                 </span>
               </span>

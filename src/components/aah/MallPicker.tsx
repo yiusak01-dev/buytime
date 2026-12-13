@@ -83,7 +83,7 @@ export function MallPicker({
                     <button key={m.id} onClick={() => onPick(m)} className="w-full py-3 flex items-center justify-between gap-3 text-left">
                       <div className="min-w-0">
                         <div className="font-semibold text-sm truncate">{m.name}</div>
-                        <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 flex-wrap">
+                        <div className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
                           {m.district && <span>{m.district}</span>}
                           {n > 0 && <span className="font-bold text-[#E8642A]">🔥 而家 {n} 樣等緊人接</span>}
                           {t && <span>{t}</span>}

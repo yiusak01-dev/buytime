@@ -67,7 +67,7 @@ function Welcome() {
           <button onClick={start} disabled={busy} className="w-full py-4 rounded-2xl bg-[#1a1a1a] text-white font-black text-base disabled:opacity-60">
             開始用
           </button>
-          <p className="text-[11px] text-muted-foreground text-center">
+          <p className="text-xs text-muted-foreground text-center">
             會問你攞定位，用嚟搵附近商場；對方只會見到你喺邊個商場。唔俾都可以先睇。
           </p>
         </div>

@@ -192,7 +192,7 @@ function Home() {
           </div>
         )}
         {mode === "local" && !isOffline() && (
-          <div className="flex items-center gap-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          <div className="flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
             <DemoBadge />
             <span>
               示範模式：post 同配對只存喺呢部電話，其他人睇唔到。
@@ -206,7 +206,7 @@ function Home() {
           </div>
         )}
         {mode === "remote" && isSample && (
-          <div className="flex items-center gap-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          <div className="flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
             <DemoBadge />
             <span>讀唔到商場資料，暫時用緊示範商場。</span>
           </div>
@@ -336,7 +336,7 @@ function ColdStart({ where }: { where: string }) {
               <span className="block font-black text-[15px]">{e.title}</span>
               <span className="block text-xs text-muted-foreground">{e.sub}</span>
             </span>
-            <span className="text-[11px] font-bold bg-[#E3F5EA] text-[#16774A] px-2 py-0.5 rounded-full shrink-0">
+            <span className="text-xs font-bold bg-[#E3F5EA] text-[#16774A] px-2 py-0.5 rounded-full shrink-0">
               配對成功
             </span>
           </div>
