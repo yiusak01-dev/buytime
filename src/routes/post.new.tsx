@@ -653,7 +653,7 @@ function NewPost() {
     if (s.id === "groupbuy") parts.push(`${fields.deal}・搵 ${needCount} 個人`);
     if (s.hasPrice)
       parts.push(effPrice && effPrice > 0 ? `$${effPrice}・${payLabel(effPay)}` : "免費");
-    parts.push(`有效至 ${fmtClock(leaveAt)}`);
+    parts.push(s.id === "dining" ? `預計 ${fmtClock(leaveAt)} 前叫號` : `有效至 ${fmtClock(leaveAt)}`);
     return parts.join("・");
   }, [s, missing, leaveAt, direction, suggestion, fields, needCount, effPrice, effPay]);
 
@@ -683,7 +683,7 @@ function NewPost() {
       parts.push(`${fields.receiptCount ?? "1 張"}${fields.receiptType ?? ""}`);
     if (s.id === "groupbuy") parts.push(`搵 ${needCount} 個人`);
     if (s.hasPrice && effPrice && effPrice > 0) parts.push(payLabel(effPay));
-    if (leaveAt) parts.push(`有效至 ${fmtClock(leaveAt)}`);
+    if (leaveAt) parts.push(s.id === "dining" ? `預計 ${fmtClock(leaveAt)} 前叫號（可以改）` : `有效至 ${fmtClock(leaveAt)}`);
     if (s.id !== "groupbuy") parts.push(acceptEnRoute ? "去緊嘅人都接" : "只限喺場嘅人");
     if (autoAccept) parts.push("自動配對");
     return parts.join("・");
@@ -846,7 +846,14 @@ function NewPost() {
       />
       <header className="sticky top-0 z-30 bg-background/95 backdrop-blur px-4 pt-4 pb-3 flex items-center gap-3 border-b border-border/60">
         <button
-          onClick={() => (scenario && !quick ? setScenario(null) : navigate({ to: "/" }))}
+          onClick={() =>
+            scenario && !quick
+              ? setScenario(null)
+              : // 由「放」入嚟就返「放」，唔好彈去「搵」
+                window.history.length > 1
+                ? window.history.back()
+                : navigate({ to: "/give" })
+          }
           aria-label="返回"
           className="w-11 h-11 -ml-2 grid place-items-center rounded-full hover:bg-accent"
         >

@@ -892,6 +892,7 @@ export function aahErrorText(e: unknown): string {
     [/blocked/, "你哋其中一方封鎖咗對方，唔可以再互動"],
     [/bad kind|bad user|bad post/, "舉報唔到，請再試"],
     [/banned/, "你暫停緊配對，可以喺「我的」申訴"],
+    [/meet time passed/, "約好嘅時間已經過咗，改個新時間先"],
     [/nothing to withdraw/, "對方已經揀咗，收唔返；可以喺交收頁取消"],
     [/not registered/, "要先註冊"],
     [/post closed/, "呢個 post 已經結束"],

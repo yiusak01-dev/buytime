@@ -58,7 +58,7 @@ export function FeedRow({
   const pcLevel = postPriceCheck(post, getRules(), mall, now)?.level;
   const overRef = pcLevel !== undefined && pcLevel !== "ok";
   if (overRef) bits.push("高過參考價");
-  if (saving != null && saving > 0) bits.push(`慳 $${saving}`);
+  if (saving != null && saving > 0) bits.push(`${post.scenario === "parking" ? "最多慳" : "慳"} $${saving}`);
   if (post.scenario === "dining" && post.fields.calling)
     bits.push(`餐廳叫緊 ${post.fields.calling}`);
   if (post.scenario === "groupbuy" && post.needCount) bits.push(`仲要 ${post.needCount} 人`);

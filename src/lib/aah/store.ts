@@ -652,6 +652,8 @@ const local = {
 
   confirmMeet(matchId: string) {
     const me = state.user.id;
+    const cur = state.matches.find((x) => x.id === matchId);
+    if (cur && cur.meetAt < Date.now() - 60000) throw new Error("meet time passed");
     patchMatch(matchId, (m) => ({
       ...m,
       confirmedBy: m.confirmedBy.includes(me) ? m.confirmedBy : [...m.confirmedBy, me],

@@ -210,6 +210,8 @@ function MatchPage() {
     : [
         `喺${m.meetPlace}等`,
         "我 5 分鐘到",
+        "你喺幾樓？",
+        "附近有咩舖頭？",
         "我 10 分鐘到",
         "我遲 2 分鐘",
         "搵唔到你",
@@ -409,6 +411,9 @@ function MatchPage() {
               m.status === "completed" ? 4 : allArrived ? 3 : allConfirmed ? 2 : 1
             }
             parking={m.scenario === "parking"}
+            iConfirmed={iConfirmed}
+            iArrived={iArrived}
+            pastMeet={pastMeet}
           />
         )}
 
@@ -431,11 +436,35 @@ function MatchPage() {
             {fmtClock(m.meetAt)}
             {pastMeet && active ? "（已經過咗約定時間）" : ""}
           </div>
-          {active && !iConfirmed && (
+          {active && !iConfirmed && pastMeet && (
+            // 約好嘅時間已經過咗：唔俾確認舊時間（費事一確認就即刻被報冇出現），揀個新時間
+            <div className="space-y-2" data-testid="meet-expired">
+              <div className="text-sm font-bold text-[#B3261E]">原定時間已經過咗，重新約個時間</div>
+              <div className="flex gap-2">
+                {[5, 10, 15].map((mins) => (
+                  <button
+                    key={mins}
+                    onClick={() =>
+                      aah
+                        .changeMeet(m.id, m.meetPlace, Date.now() + mins * MIN)
+                        .catch((e) => toast.error(aahErrorText(e)))
+                    }
+                    className="flex-1 h-11 rounded-2xl bg-[#F5C518] text-[#1a1a1a] font-bold"
+                  >
+                    {mins} 分鐘後
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => setChangeOpen(true)} className="text-xs underline text-muted-foreground">
+                改地點／自己揀時間
+              </button>
+            </div>
+          )}
+          {active && !iConfirmed && !pastMeet && (
             <div className="flex gap-2">
               <button
                 onClick={() => setWarnOpen(true)}
-                className="flex-1 h-11 rounded-2xl bg-[#1a1a1a] text-white font-bold"
+                className="flex-1 h-11 rounded-2xl bg-[#F5C518] text-[#1a1a1a] font-bold"
               >
                 OK，就喺度見
               </button>
@@ -747,7 +776,13 @@ function MatchPage() {
                   <button
                     onClick={arrive}
                     disabled={iArrived}
-                    className="flex-1 h-14 rounded-2xl bg-[#F5C518] text-[#1a1a1a] font-black text-base shadow-lg disabled:opacity-60"
+                    // 黃色只俾「而家最重要嗰一步」：未約好見面之前，主角係上面「OK，就喺度見」
+                    className={cn(
+                      "flex-1 h-14 rounded-2xl font-black text-base disabled:opacity-60",
+                      allConfirmed
+                        ? "bg-[#F5C518] text-[#1a1a1a] shadow-lg"
+                        : "bg-card border border-border text-[#1a1a1a]",
+                    )}
                   >
                     {iArrived ? "已撳我到咗，等緊對方" : "我到咗"}
                   </button>
@@ -928,11 +963,28 @@ function ChangeMeetSheet({
 }
 
 /** 交收進度：① 已配對 ② 約好見面 ③ 兩個都到 ④ 完成；下面一句講而家要做咩 */
-function MatchSteps({ step, parking }: { step: number; parking: boolean }) {
+function MatchSteps({
+  step,
+  parking,
+  iConfirmed,
+  iArrived,
+  pastMeet,
+}: {
+  step: number;
+  parking: boolean;
+  iConfirmed: boolean;
+  iArrived: boolean;
+  pastMeet: boolean;
+}) {
   const labels = ["已配對", "約好見面", "雙方報到", "完成"];
+  // 下一步跟真實狀態講，唔好叫人撳一粒已經冇咗嘅掣
   const next = [
-    "睇清楚喺邊度、幾點見，啱就撳「OK，就喺度見」；兩個都撳咗先算約好",
-    "去見面地點，到咗撳「我到咗」",
+    iConfirmed
+      ? "你已經確認，等對方覆就得"
+      : pastMeet
+        ? "原定時間過咗，揀個新時間"
+        : "睇清楚喺邊度、幾點見，啱就撳「OK，就喺度見」；兩個都撳咗先算約好",
+    iArrived ? "已經話咗對方知你到咗，等佢到" : "去見面地點，到咗撳「我到咗」",
     parking ? "一齊去換泊車，換到先俾錢；搞掂撳「交收完成」" : "見面交收，搞掂撳「交收完成」",
     "交收完成，多謝晒！",
   ][step - 1];

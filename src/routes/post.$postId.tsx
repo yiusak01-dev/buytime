@@ -504,7 +504,17 @@ function PostDetailView({ post }: { post: Post }) {
             </div>
           )}
         {parkingCalc && (
-          <div className="bg-[#E3F5EC] text-[#1d6b47] rounded-2xl p-4 text-sm space-y-1">
+          <div
+            className={cn(
+              "rounded-2xl p-4 text-sm space-y-1",
+              // 慳到：綠；打和：灰；蝕：橙紅，唔好用綠色令人以為係好消息
+              !post.price || parkingCalc.saving > post.price
+                ? "bg-[#E3F5EC] text-[#1d6b47]"
+                : parkingCalc.saving === post.price
+                  ? "bg-muted text-foreground"
+                  : "bg-[#FDECE6] text-[#9A3412]",
+            )}
+          >
             <div>
               你 {entry} 入場，而家計 {parkingCalc.parked} 個鐘，按今日（{parkingCalc.dayLabel}
               ）收費要俾 ${parkingCalc.fee}。{fmtClock(parkingCalc.nextChargeAt)} 之後出場會計多一個鐘。
@@ -514,7 +524,7 @@ function PostDetailView({ post }: { post: Post }) {
               {post.price
                 ? parkingCalc.saving > post.price
                   ? `，扣埋 $${post.price} 淨慳 $${parkingCalc.saving - post.price}`
-                  : `，扣埋 $${post.price} 今次唔抵（${parkingCalc.saving === post.price ? "啱啱打和" : `蝕 $${post.price - parkingCalc.saving}`}）；泊耐啲先抵`
+                  : `，扣埋 $${post.price} 今次唔抵（${parkingCalc.saving === post.price ? "啱啱打和" : `蝕 $${post.price - parkingCalc.saving}`}）；如果本身打算泊耐啲，可以撳「改入場時間」再計`
                 : ""}
             </div>
             {parkingCalc.payAfter > 0 && (
@@ -1140,7 +1150,7 @@ function MyPostView({ post }: { post: Post }) {
                   <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => accept(it.userId, post.price ?? undefined)}
-                      className="h-10 px-3 rounded-full bg-[#1a1a1a] text-white text-sm font-bold"
+                      className="h-10 px-3 rounded-full bg-[#F5C518] text-[#1a1a1a] text-sm font-black"
                     >
                       {post.scenario === "groupbuy" ? "好呀，一齊夾" : "揀佢，約見面"}
                     </button>
