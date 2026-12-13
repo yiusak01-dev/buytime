@@ -1007,7 +1007,7 @@ function NewPost() {
                   {ocrNote && <div className="text-xs text-muted-foreground mt-1.5">{ocrNote}</div>}
                   {s.id === "offer" && direction === "have" && (
                     <div className="text-xs text-muted-foreground mt-1.5">
-                      張相只係喺你部電話讀面值，唔會上傳俾人睇。唔好喺備注寫兌換碼。
+                      張相只係喺你部電話讀面值，唔會上傳俾人睇。唔好喺備註寫兌換碼。
                     </div>
                   )}
                   {s.id === "parking" && receiptCheck && (
@@ -1344,13 +1344,13 @@ function NewPost() {
                       )}
                     </Section>
 
-                    <Section title="備注（可以唔填）" hint="所有人都睇到；唔好寫電話或者個人資料">
+                    <Section title="備註（可以唔填）" hint="所有人都睇到；唔好寫電話或者個人資料">
                       <textarea
                         value={remark}
                         onChange={(e) => setRemark(e.target.value.slice(0, REMARK_MAX))}
                         rows={2}
                         placeholder={REMARK_PLACEHOLDER[s.id]}
-                        aria-label="備注"
+                        aria-label="備註"
                         className="w-full px-4 py-3 rounded-2xl border border-border bg-background outline-none resize-none text-[15px]"
                       />
                       {remark.length > 0 && (

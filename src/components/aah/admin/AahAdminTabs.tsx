@@ -351,7 +351,7 @@ export function AahReportsTab() {
   }, [filter]);
 
   async function removePost(reportId: string, postId: string) {
-    if (!window.confirm("移除呢個 post？會收埋 post 同清走備注，並通知發 post 嘅人。")) return;
+    if (!window.confirm("移除呢個 post？會收埋 post 同清走備註，並通知發 post 嘅人。")) return;
     setBusy(reportId);
     const { error: e } = await sb().rpc("aah_admin_remove_post", { p_post: postId, p_note: null });
     setBusy(null);
@@ -396,7 +396,7 @@ export function AahReportsTab() {
                 <div className="text-sm border border-border rounded-lg p-3 space-y-1">
                   <div className="font-semibold">被舉報嘅 post：{p.shop}・{p.mall_name}（{p.status}）</div>
                   {p.fields?.deal && <div>優惠：{String(p.fields.deal)}</div>}
-                  {p.fields?.remark && <div>備注：{String(p.fields.remark)}</div>}
+                  {p.fields?.remark && <div>備註：{String(p.fields.remark)}</div>}
                   {!removed && (
                     <button
                       disabled={busy === r.id}

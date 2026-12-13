@@ -120,7 +120,7 @@ function detailLine(p: Post): string {
       return p.direction === "have"
         ? [
             f.receiptAmount
-              ? `單據 $${f.receiptAmount}${f.receiptSplit ? `（${f.receiptSplit}）` : ""}`
+              ? `單據消費 $${f.receiptAmount}${f.receiptSplit ? `（${f.receiptSplit}）` : ""}`
               : "",
             f.fragment ? "未夠數（要加埋其他單）" : "",
             f.receiptShop ? `${f.receiptShop}單` : "",
@@ -189,7 +189,7 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
         {detailLine(post) && <div className="text-[15px]">{detailLine(post)}</div>}
         {post.fields.remark && (
           <div className="text-sm bg-muted/60 rounded-xl px-3 py-2 whitespace-pre-wrap break-words">
-            <span className="font-semibold">備注：</span>
+            <span className="font-semibold">備註：</span>
             {String(post.fields.remark)}
           </div>
         )}
@@ -203,7 +203,7 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
               <div className="text-xl font-black">{post.price ? `$${post.price}` : "免費"}</div>
             </div>
             <div className="rounded-xl bg-[#E7F5EE] px-3 py-2">
-              <div className="text-xs text-[#1F6B47]">大約慳</div>
+              <div className="text-xs text-[#1F6B47]">{post.scenario === "parking" ? "最多慳" : "大約慳"}</div>
               <div className="text-2xl font-black text-[#2E9E6A]">${saving}</div>
             </div>
           </div>
@@ -221,7 +221,7 @@ function PostSummary({ post, now }: { post: Post; now: number }) {
         )}
         <div className="flex items-center gap-3 text-xs flex-wrap pt-1">
           <span className="text-muted-foreground">
-            ⏰ {post.scenario === "dining" ? `${fmtClock(post.leaveAt)} 前叫號` : `${mine ? "你" : "佢話"}會喺 ${post.mallName} 等到 ${fmtClock(post.leaveAt)}`}（
+            ⏰ {post.scenario === "dining" ? `${mine ? "你" : "佢"}估 ${fmtClock(post.leaveAt)} 前叫到號` : `${mine ? "你" : "佢話"}會喺 ${post.mallName} 等到 ${fmtClock(post.leaveAt)}`}（
             {fmtLeft(post.leaveAt - now)}）
           </span>
           {post.verifiedOnSite && (
@@ -406,8 +406,9 @@ function PostDetailView({ post }: { post: Post }) {
     if (ts > now) ts -= 24 * 3600 * 1000;
     return buyerParkingSaving(mall, offeredHours, ts, now);
   }, [post, mall, entry, now, offeredHours, cantRedeem]);
+  // 「N 個鐘前入」：入場時間取下一分鐘，等而家計啱 N 個鐘（唔好因為秒數多咗計多一個鐘）
   const hoursAgo = (h: number) => {
-    const d = new Date(now - h * 3600000 + 8 * 3600 * 1000);
+    const d = new Date(now - h * 3600000 + 60000 + 8 * 3600 * 1000);
     return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   };
 
@@ -505,13 +506,15 @@ function PostDetailView({ post }: { post: Post }) {
         {parkingCalc && (
           <div className="bg-[#E3F5EC] text-[#1d6b47] rounded-2xl p-4 text-sm space-y-1">
             <div>
-              你 {entry} 入場，泊咗 {parkingCalc.parked} 個鐘，按今日（{parkingCalc.dayLabel}
-              ）收費要俾 ${parkingCalc.fee}。
+              你 {entry} 入場，而家計 {parkingCalc.parked} 個鐘，按今日（{parkingCalc.dayLabel}
+              ）收費要俾 ${parkingCalc.fee}。{fmtClock(parkingCalc.nextChargeAt)} 之後出場會計多一個鐘。
             </div>
             <div className="font-black text-base">
               用呢張單據慳 ${parkingCalc.saving}
               {post.price
-                ? `，扣埋 $${post.price} 淨慳 $${Math.max(0, parkingCalc.saving - post.price)}`
+                ? parkingCalc.saving > post.price
+                  ? `，扣埋 $${post.price} 淨慳 $${parkingCalc.saving - post.price}`
+                  : `，扣埋 $${post.price} 今次唔抵（${parkingCalc.saving === post.price ? "啱啱打和" : `蝕 $${post.price - parkingCalc.saving}`}）；泊耐啲先抵`
                 : ""}
             </div>
             {parkingCalc.payAfter > 0 && (
@@ -889,7 +892,7 @@ function MyPostView({ post }: { post: Post }) {
         {post.status === "open" ? (
           <div className="bg-[#1a1a1a] text-white rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="font-black text-lg">等緊有人接</div>
+              <div className="font-black text-lg">{pending.length ? `${pending.length} 個人有興趣，等你揀` : "等緊有人接"}</div>
               <div className="text-xs flex items-center gap-1 opacity-80">
                 <Clock className="w-3.5 h-3.5" />
                 {fmtLeft(post.leaveAt - now)}
@@ -1012,9 +1015,6 @@ function MyPostView({ post }: { post: Post }) {
           </div>
         )}
 
-        <PostSummary post={post} now={now} />
-        <FairPriceNote post={post} who="seller" />
-        {post.scenario === "parking" && <ParkingHandover collapsible mall={mall} compact />}
 
         {/* 有興趣名單 */}
         {post.status === "open" && (
@@ -1156,6 +1156,11 @@ function MyPostView({ post }: { post: Post }) {
             )}
           </section>
         )}
+
+        {/* 自己放咗嘅資料：擺喺有興趣名單下面，有人有興趣第一屏就見到 */}
+        <PostSummary post={post} now={now} />
+        <FairPriceNote post={post} who="seller" />
+        {post.scenario === "parking" && <ParkingHandover collapsible mall={mall} compact />}
 
         {post.status === "open" && (
           <PushPrompt reason="有人撳「有興趣」會即刻通知你，閂咗 app 都收到。" />

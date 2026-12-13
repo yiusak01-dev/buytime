@@ -279,7 +279,7 @@ function DisputesTab({ adminId }: { adminId: string }) {
               {confirm.outcome === "refund" ? "確認退款買家？" : "確認放款賣家？"}
             </h3>
             <p className="text-xs text-muted-foreground mb-4">此操作會即時更新交易狀態並寫入 audit log，無法撤銷。</p>
-            <label className="text-xs font-semibold mb-1 block">備注（選填）</label>
+            <label className="text-xs font-semibold mb-1 block">備註（選填）</label>
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}

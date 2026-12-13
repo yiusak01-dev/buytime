@@ -34,8 +34,15 @@ export function ReportBlockSheet({
 }) {
   const [who, setWho] = useState<string | null>(targets[0]?.userId ?? null);
   const [busy, setBusy] = useState(false);
+  // 揀原因唔會即刻送出：先揀、可以補充、再確認（費事撳錯即刻封鎖人）
+  const [reason, setReason] = useState<(typeof REASONS)[number] | null>(null);
+  const [extra, setExtra] = useState("");
   useEffect(() => {
-    if (open) setWho(targets[0]?.userId ?? null);
+    if (open) {
+      setWho(targets[0]?.userId ?? null);
+      setReason(null);
+      setExtra("");
+    }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const target = targets.find((t) => t.userId === who) ?? targets[0];
@@ -73,15 +80,46 @@ export function ReportBlockSheet({
           <button
             key={r.kind}
             disabled={busy || !target}
-            onClick={() =>
-              target &&
-              run(aah.report({ accusedId: target.userId, kind: r.kind, note: r.label, matchId, postId }), "已舉報並封鎖，我哋會人手跟進")
+            onClick={() => setReason(r)}
+            aria-pressed={reason?.kind === r.kind}
+            className={
+              reason?.kind === r.kind
+                ? "w-full min-h-12 py-2 rounded-2xl border-2 border-[#1a1a1a] bg-card font-bold text-left px-4"
+                : "w-full min-h-12 py-2 rounded-2xl border border-border font-semibold text-left px-4 disabled:opacity-50"
             }
-            className="w-full h-12 rounded-2xl border border-border font-semibold text-left px-4 disabled:opacity-50"
           >
             {r.label}
           </button>
         ))}
+        {reason && target && (
+          <div className="space-y-2" data-testid="report-confirm">
+            <textarea
+              value={extra}
+              onChange={(e) => setExtra(e.target.value.slice(0, 200))}
+              rows={2}
+              placeholder={reason.kind === "other" ? "講多少少發生咩事（必填）" : "補充（可以唔填）"}
+              className="w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm outline-none"
+            />
+            <button
+              disabled={busy || (reason.kind === "other" && !extra.trim())}
+              onClick={() =>
+                run(
+                  aah.report({
+                    accusedId: target.userId,
+                    kind: reason.kind,
+                    note: extra.trim() ? `${reason.label}：${extra.trim()}` : reason.label,
+                    matchId,
+                    postId,
+                  }),
+                  "已舉報並封鎖，我哋會人手跟進",
+                )
+              }
+              className="w-full h-12 rounded-2xl bg-[#B3261E] text-white font-bold disabled:bg-[#E9E4DE] disabled:text-[#5f5a55]"
+            >
+              確認舉報，同時封鎖「{target.name}」
+            </button>
+          </div>
+        )}
         <button
           disabled={busy || !target}
           onClick={() => target && run(aah.blockUser(target.userId), `已封鎖「${target.name}」`)}

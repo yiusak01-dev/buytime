@@ -295,7 +295,8 @@ export function RegisterSheet({
                   if (r === "confirm") {
                     setSentAt(Date.now());
                     setStep("checkEmail");
-                  } else setStep("prefs");
+                  } else if (reason) finish(); // 同下面一樣：為咗撳掣先登記就唔彈問卷
+                  else setStep("prefs");
                 })
               }
               className={primary}
@@ -432,7 +433,9 @@ export function RegisterSheet({
               onClick={() =>
                 run(async () => {
                   await aah.completeRegistration(phoneOk ? fullPhone : null, nickname.trim());
-                  setStep("prefs");
+                  // 為咗撳某個掣先登記（例如「有興趣」）：唔好再彈問卷阻住，直接做返嗰件事
+                  if (reason) finish();
+                  else setStep("prefs");
                 })
               }
               className={primary}

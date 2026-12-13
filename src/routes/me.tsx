@@ -1,3 +1,4 @@
+import { POINTS } from "@/lib/aah/points";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
@@ -147,6 +148,9 @@ function MePage() {
             </div>
             <div className="text-right">
               <div className="text-sm font-bold">成功交收 {user.completed} 次</div>
+              <div className="text-xs opacity-70" data-testid="points">
+                積分 {user.points}（{POINTS.pinCost} 分換一次置頂）
+              </div>
             </div>
           </div>
         ) : (
@@ -235,7 +239,17 @@ function MePage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <ScenarioTag scenario={m.scenario} />
-                      <span className="text-xs font-bold text-[#E8642A]">約好見面</span>
+                      <span className="text-xs font-bold text-[#E8642A]">
+                        {(() => {
+                          const ids = m.participants.map((x) => x.userId);
+                          const allArrived = ids.every((id) => m.arrived[id]);
+                          const allConfirmed = ids.every((id) => m.confirmedBy.includes(id));
+                          if (allArrived) return "雙方已到";
+                          if (allConfirmed) return "約好見面";
+                          if (m.confirmedBy.includes(user.id)) return "等對方確認";
+                          return "已配對・未約好";
+                        })()}
+                      </span>
                     </div>
                     <div className="font-bold mt-1 truncate">
                       {m.scenario === "parking" ? "泊車單" : m.shop}・{m.meetPlace}{" "}

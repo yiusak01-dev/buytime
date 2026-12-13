@@ -151,7 +151,9 @@ export function buyerParkingSaving(mall: AahMall, hoursOffered: number, entryTs:
   const fee = parked * rate;
   const saving = Math.min(hoursOffered, parked) * perHour;
   // 用收據之後仲要俾停車場幾多（例如領展換到嘅鐘數每個鐘 $5，加埋超出嘅鐘數正價）
-  return { parked, fee, saving, payAfter: fee - saving, dayLabel: day.label, rate };
+  // 過咗呢個時間就計多一個鐘
+  const nextChargeAt = entryTs + parked * 3600000;
+  return { parked, fee, saving, payAfter: fee - saving, dayLabel: day.label, rate, nextChargeAt };
 }
 
 /** 優惠券：建議唔好超過面值一半 */

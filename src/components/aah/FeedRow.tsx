@@ -16,7 +16,7 @@ export function rowTitle(p: Post): string {
     case "parking":
       if (p.direction === "want") return `想要 ${f.hours} 個鐘泊車`;
       if (f.fragment) return `未夠數單 $${f.receiptAmount}（仲差 $${f.shortBy}）`;
-      return f.hours ? `可換 ${f.hours} 個鐘泊車` : `單據 $${f.receiptAmount}`;
+      return f.hours ? `可換 ${f.hours} 個鐘泊車` : `單據消費 $${f.receiptAmount}`;
     case "dining":
       return `${p.shop} 飛號 ${f.queueNo}・${f.partySize} 位`;
     case "offer":

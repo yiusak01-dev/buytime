@@ -105,6 +105,15 @@ function Give() {
               }}
             />
           </label>
+          {/* 冇相（例如電子單、張單唔喺手）都放得：自己入金額 */}
+          <Link
+            to="/post/new"
+            search={{ quick: "receipt" }}
+            className="block text-right text-sm font-semibold underline underline-offset-2 text-muted-foreground pb-1"
+            data-testid="give-manual"
+          >
+            冇相？自己輸入金額
+          </Link>
           {mineRows("parking")}
         </CatGroup>
 
