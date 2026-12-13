@@ -421,12 +421,6 @@ function MatchPage() {
           />
         )}
 
-        {/* 多人夾單未齊人：唔出見面、報到、冇出現，淨係講人數，可以喺下面傾 */}
-        {active && groupLeft > 0 && (
-          <div className="bg-card rounded-2xl p-4 text-sm font-bold shadow-[var(--shadow-card)]" data-testid="group-waiting">
-            未齊人：仲欠 {groupLeft} 人。齊人先約見面，而家可以喺下面傾。
-          </div>
-        )}
         {/* 見面地點時間 */}
         <div
           className={cn(
@@ -551,7 +545,7 @@ function MatchPage() {
             ))}
           </div>
         )}
-        {active && pastMeet && !iArrived && now - m.meetAt > 10 * MIN && (
+        {active && allConfirmed && groupLeft === 0 && pastMeet && !iArrived && now - m.meetAt > 10 * MIN && (
           <div className="text-xs bg-amber-50 text-amber-900 rounded-xl px-3 py-2">
             你仲未撳「我到咗」。如果已經見咗面，記得撳。
           </div>
@@ -562,7 +556,10 @@ function MatchPage() {
           <div className="text-xs font-bold text-muted-foreground px-1">
             同 {others.map((o) => o.name).join("、")} 嘅對話
           </div>
-          {m.messages.map((msg) =>
+          {m.messages
+            // 夾單未齊人：「配對成功！確認見面…」嗰句未啱用，齊人先顯示
+            .filter((msg) => !(groupLeft > 0 && msg.from === "system" && msg.text.startsWith("配對成功")))
+            .map((msg) =>
             msg.from === "system" ? (
               <div key={msg.id} className="text-center text-xs text-muted-foreground px-6">
                 {msg.text}
@@ -787,10 +784,15 @@ function MatchPage() {
                   >
                     {confirmDone ? (m.scenario === "groupbuy" ? "買完？再撳一下確認" : (m.price ?? 0) > 0 ? "攞到嘢、俾咗錢？再撳一下確認" : "攞到嘢？再撳一下確認") : "交收完成"}
                   </button>
+                ) : groupLeft > 0 ? (
+                  // 夾單未齊人：唔使報到，淨係講等緊人
+                  <div className="flex-1 h-14 rounded-2xl bg-muted grid place-items-center text-sm font-bold text-muted-foreground">
+                    等緊人齊（仲欠 {groupLeft} 人）
+                  </div>
                 ) : (
                   <button
                     onClick={arrive}
-                    disabled={iArrived || groupLeft > 0}
+                    disabled={iArrived}
                     // 黃色只俾「而家最重要嗰一步」：未約好見面之前，主角係上面「OK，就喺度見」
                     className={cn(
                       "flex-1 h-14 rounded-2xl font-black text-base disabled:opacity-60",

@@ -255,8 +255,14 @@ function MePage() {
                       </span>
                     </div>
                     <div className="font-bold mt-1 truncate">
-                      {m.scenario === "parking" ? "泊車單" : m.shop}・{m.meetPlace}{" "}
-                      {fmtClock(m.meetAt)}
+                      {m.scenario === "parking" ? "泊車單" : m.shop}
+                      {/* 夾單未齊人仲未約見面，唔好顯示預設地點時間 */}
+                      {(() => {
+                        const gp = m.scenario === "groupbuy" ? posts.find((x) => x.id === m.postId) : undefined;
+                        return gp?.needCount && m.participants.length < gp.needCount + 1
+                          ? ""
+                          : `・${m.meetPlace} ${fmtClock(m.meetAt)}`;
+                      })()}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       同{" "}
