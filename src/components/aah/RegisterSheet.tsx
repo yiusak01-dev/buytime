@@ -361,7 +361,9 @@ export function RegisterSheet({
                 onClick={() =>
                   run(async () => {
                     await aah.resetPassword(email.trim());
-                    toast.success("已經寄出重設密碼嘅 email");
+                    toast.success("如果呢個 email 登記過，好快會收到重設密碼嘅 email", {
+                      description: "收唔到就睇下垃圾郵件，或者可能未登記過，可以用 email 登記",
+                    });
                   })
                 }
                 className="w-full text-xs text-muted-foreground underline disabled:opacity-40"
