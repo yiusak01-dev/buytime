@@ -11,7 +11,7 @@ import { useAahState } from "@/lib/aah/store";
 import { normalizeCond } from "@/lib/aah/pricing";
 import { calcParkingHours } from "@/lib/parking-rules";
 import { readTiers, writeTiers, type EditTier } from "@/lib/aah/parkingEdit";
-import { fetchLive, type Notice, type Pause } from "@/lib/aah/live";
+import { fetchLive, type Notice, type Pause } from "@/lib/aah/notices";
 import type { AahMall, ScenarioId } from "@/lib/aah/types";
 
 /**

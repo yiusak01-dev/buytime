@@ -1,4 +1,4 @@
-import { pauseFor, useLive } from "@/lib/aah/live";
+import { pauseFor, useLive } from "@/lib/aah/notices";
 import { shortMall } from "./Tix";
 import { CAT_STYLE } from "@/lib/aah/theme";
 

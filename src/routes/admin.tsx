@@ -18,7 +18,7 @@ import { refreshAdminInbox, useAdminInbox } from "@/lib/aah/adminInbox";
 import { AahAppealsTab, AahReportsTab, AahSettingsTab, AahSuspiciousTab, AahMallStatsTab, AahFeedbackTab } from "@/components/aah/admin/AahAdminTabs";
 
 import { OPS_TOAST, LogTab, MallCondTab, NoticeTab, PauseTab, PostsTab, UsersOpsTab, pauseName } from "@/components/aah/admin/AdminOps";
-import { useLive } from "@/lib/aah/live";
+import { useLive } from "@/lib/aah/notices";
 
 export const Route = createFileRoute("/admin")({
   component: AdminPanel,
