@@ -217,8 +217,9 @@ export const CONTACT_WARNING = "交換聯絡資料有機會令個人資料外洩
 
 /** 對方呢句有冇危險信號：有就喺訊息下面即刻提一句（唔使伺服器，亦唔會記低內容） */
 export function dangerHint(text: string, scenario?: string): string | null {
-  if (/先.{0,6}(過數|轉數|轉錢|入數|俾錢|付款|轉\s*\$?\d)|轉咗未|轉數快.{0,6}先|訂金|按金|轉.{0,6}留位/.test(text)) return "唔好預先過數。見面攞到先俾錢";
-  if (/後樓梯|樓梯間|天台|廁所|後巷|屋企|車入面|車上|僻靜/.test(text) || (scenario !== "parking" && /停車場|車場/.test(text))) return "淨係喺多人嘅地方見。唔妥可以取消，唔會罰";
+  const late = /(攞到|換到|見面|見到|用得|到咗).{0,3}先/.test(text);
+  if (!late && /先.{0,6}(過數|轉數|轉錢|入數|俾錢|付款|轉\s*\$?\d)|轉咗未|(fps|payme|過數|轉數|俾錢|入數).{0,4}(住先|先啦|先呀)|轉數快.{0,6}先|訂金|按金|轉.{0,6}留位/i.test(text)) return "唔好預先過數。見面攞到先俾錢";
+  if (/後樓梯|走火|消防通道|樓梯間|天台|廁所|後巷|屋企|車入面|車上|僻靜/.test(text) || (scenario !== "parking" && /停車場|車場/.test(text))) return "淨係喺多人嘅地方見。唔妥可以取消，唔會罰";
   if (/加價|改收|要收\s*\$?\d|加到\s*\$?\d|加多\s*\$?\d/.test(text)) return "約定價冇變。唔使俾多，可以取消兼舉報";
   if (CONTACT_RE.test(text)) return "唔使俾電話，喺 app 傾就得";
   return null;
