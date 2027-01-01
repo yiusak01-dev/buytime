@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { LOGO_SRC } from "./BrandMark";
+import { HowStory, markHowSeen } from "./HowStory";
+import type { ScenarioId } from "@/lib/aah/types";
 import { aah } from "@/lib/aah/store";
 import { geoStore } from "@/lib/aah/geo";
 
@@ -12,57 +15,18 @@ export function readHowSeen(): boolean {
   }
 }
 
-const STEPS = [
-  {
-    label: "搵到",
-    art: (
-      <svg viewBox="0 0 116 112" className="h-full max-h-[132px] w-auto" aria-hidden="true">
-        <path d="M22 8h72v88l-9-7-9 7-9-7-9 7-9-7-9 7-9-7-9 7z" fill="#094E3C" />
-        <path d="M36 26h44M36 38h28" stroke="#FEE64E" strokeWidth="6" strokeLinecap="round" />
-        <circle cx="80" cy="70" r="21" fill="#FFFFFF" stroke="#FDB801" strokeWidth="8" />
-        <path d="M95 86l13 14" stroke="#FDB801" strokeWidth="10" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    label: "見面",
-    art: (
-      <svg viewBox="0 0 116 112" className="h-full max-h-[132px] w-auto" aria-hidden="true">
-        <path d="M8 92h100" stroke="#DDE9E2" strokeWidth="10" strokeLinecap="round" />
-        <circle cx="24" cy="48" r="13" fill="#FDB801" />
-        <path d="M8 90c0-32 32-32 32 0z" fill="#FDB801" />
-        <circle cx="92" cy="48" r="13" fill="#094E3C" />
-        <path d="M76 90c0-32 32-32 32 0z" fill="#094E3C" />
-        <path d="M58 62c-12-15-17-22-17-31a17 17 0 0 1 34 0c0 9-5 16-17 31z" fill="#E2573B" />
-        <circle cx="58" cy="31" r="7" fill="#FFFFFF" />
-      </svg>
-    ),
-  },
-  {
-    label: "換到\n先俾錢",
-    art: (
-      <svg viewBox="0 0 116 112" className="h-full max-h-[132px] w-auto" aria-hidden="true">
-        <circle cx="38" cy="46" r="28" fill="#094E3C" />
-        <path
-          d="M25 47l10 10 17-20"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="82" cy="74" r="27" fill="#FDB801" />
-        <text x="82" y="85" textAnchor="middle" fontSize="32" fontWeight="800" fill="#094E3C">
-          $
-        </text>
-      </svg>
-    ),
-  },
+const KINDS: [ScenarioId, string][] = [
+  ["parking", "泊車單"],
+  ["dining", "排隊飛"],
+  ["offer", "優惠券"],
+  ["groupbuy", "夾單"],
 ];
 
-/** 第一次開 app：一頁三幅圖，即刻用得；跟住問定位 */
+/** 第一次開 app：一頁三格漫畫，即刻用得；跟住問定位 */
 export function Onboarding({ onDone }: { onDone: () => void }) {
+  const [kind, setKind] = useState<ScenarioId>("parking");
   function finish() {
+    markHowSeen(kind);
     try {
       localStorage.setItem(HOW_KEY, "1");
     } catch {
@@ -81,26 +45,28 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       data-testid="onboarding"
       className="fixed inset-0 z-[90] bg-[#FEE64E] text-[#10352A]"
     >
-      <div className="max-w-lg mx-auto h-full flex flex-col gap-4 px-6 pt-[max(calc(env(safe-area-inset-top)+12px),28px)] pb-[max(env(safe-area-inset-bottom),20px)]">
-        <div className="flex items-center gap-4">
-          <img src={LOGO_SRC} alt="啱啱好" className="w-20 shrink-0" />
-          <h1 className="text-[30px] font-black leading-[1.15]">
-            唔好嘥，
-            <br />
-            轉俾啱用嘅人
-          </h1>
+      <div className="max-w-lg mx-auto h-full flex flex-col gap-2.5 px-5 pt-[max(calc(env(safe-area-inset-top)+12px),28px)] pb-[max(env(safe-area-inset-bottom),20px)]">
+        <div className="flex items-center gap-3">
+          <img src={LOGO_SRC} alt="啱啱好" className="w-14 shrink-0" />
+          <h1 className="text-[24px] font-black leading-[1.15]">唔好嘥，轉俾啱用嘅人</h1>
         </div>
-        <div className="flex-1 min-h-0 flex flex-col gap-3">
-          {STEPS.map((s) => (
-            <div
-              key={s.label}
-              className="flex-1 min-h-0 bg-white rounded-[26px] flex items-center gap-4 px-5 py-3"
+        <div className="grid grid-cols-4 gap-1.5 shrink-0">
+          {KINDS.map(([id, n]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={kind === id}
+              onClick={() => {
+                markHowSeen(kind);
+                setKind(id);
+              }}
+              className={`h-11 rounded-full text-[15px] font-black ${kind === id ? "bg-[#094E3C] text-white" : "bg-white"}`}
             >
-              <span className="w-[150px] h-full grid place-items-center shrink-0">{s.art}</span>
-              <span className="text-[28px] font-black leading-tight whitespace-pre-line">{s.label}</span>
-            </div>
+              {n}
+            </button>
           ))}
         </div>
+        <HowStory id={kind} role="give" fit />
         <button
           type="button"
           onClick={finish}

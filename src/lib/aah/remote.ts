@@ -612,6 +612,12 @@ export function createRemote(host: Host) {
       scheduleRefresh();
     },
 
+    /** 排隊飛：改叫到幾號，預計叫號只可以改早 */
+    async updateCalling(id: string, calling: string, mins?: number) {
+      await rpc("aah_update_calling", { p_post: id, p_calling: calling, p_mins: mins ?? null });
+      scheduleRefresh();
+    },
+
     async extendPost(id: string, minutes: number) {
       const p = host.get().posts.find((x) => x.id === id);
       const leave = Math.max(p?.leaveAt ?? Date.now(), Date.now()) + minutes * 60000;

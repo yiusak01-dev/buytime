@@ -331,7 +331,7 @@ export function AahRuntime() {
         // 喺 post 頁面嘅話嗰版會自己跳去配對
         if (!onMatch && pathname !== `/post/${m.postId}`) {
           void buzz();
-          notify("配對成功！撳入去確認見面地點", {
+          notify("揀咗人喇！入去確認時間", {
             body: `${m.shop}・${m.mallName}`,
             onOpen: () => navigate({ to: "/match/$matchId", params: { matchId: m.id } }),
             duration: 10000,

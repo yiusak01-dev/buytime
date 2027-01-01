@@ -413,6 +413,18 @@ const local = {
       interests: p.leaveAt <= Date.now() ? p.interests.filter((i) => i.status !== "pending") : p.interests,
       status: p.status === "expired" ? "open" : p.status,
       leaveAt: Math.max(p.leaveAt, Date.now()) + minutes * MIN,
+      // 夾單：見面時間一齊推後
+      fields: p.fields.meetAt
+        ? { ...p.fields, meetAt: Number(p.fields.meetAt) + Math.max(p.leaveAt, Date.now()) + minutes * MIN - p.leaveAt }
+        : p.fields,
+    }));
+  },
+
+  updateCalling(id: string, calling: string, mins?: number) {
+    patchPost(id, (p) => ({
+      ...p,
+      fields: calling.trim() ? { ...p.fields, calling: calling.trim().slice(0, 10) } : p.fields,
+      leaveAt: mins ? Math.min(p.leaveAt, Date.now() + mins * MIN) : p.leaveAt,
     }));
   },
 
@@ -538,7 +550,11 @@ const local = {
     if (!it) return;
     const scen = SCENARIOS[p.scenario];
     const now = Date.now();
-    const price = agreedPrice ?? it.offer ?? p.price;
+    const price = p.price == null ? null : (agreedPrice ?? it.offer ?? p.price);
+    // 放單嗰陣講好幾時見（夾單）就跟返；冇就預 10 分鐘（泊車 5 分鐘）
+    const set0 = Number(p.fields.meetAt ?? 0);
+    const agreed = set0 > now + 2 * MIN ? set0 : null;
+    const fallback = Math.max(Math.min(now + (p.scenario === "parking" ? 5 : 10) * MIN, p.leaveAt), now + 3 * MIN);
 
     let match = p.matchId ? state.matches.find((m) => m.id === p.matchId) : undefined;
     if (match && p.scenario === "groupbuy") {
@@ -575,15 +591,15 @@ const local = {
         meetAt:
           it.enRoute && it.etaAt
             ? Math.min(Math.max(it.etaAt, now + 5 * MIN), p.leaveAt)
-            : Math.min(now + 5 * MIN, p.leaveAt),
-        confirmedBy: [],
+            : (agreed ?? fallback),
+        confirmedBy: agreed && p.scenario === "groupbuy" && (p.needCount ?? 1) === 1 ? [p.authorId] : [],
         arrived: {},
         outfits: {},
         messages: [
           sysMsg(
             it.enRoute
               ? `配對成功！${it.name} 去緊，講咗 ${fmtHm(Math.min(Math.max(it.etaAt ?? now, now + 5 * MIN), p.leaveAt))} 前到。確認見面地點，到咗撳「我到咗」。`
-              : "配對成功！確認見面地點同時間，到咗撳「我到咗」。",
+              : "揀咗人喇！雙方確認時間地點先算約好，到咗撳「我到咗」。",
           ),
         ],
         status: "active",
@@ -599,6 +615,7 @@ const local = {
 
     const joined = (state.matches.find((m) => m.id === match!.id)?.participants.length ?? 2) - 1;
     const full = p.scenario !== "groupbuy" || joined >= (p.needCount ?? 1);
+    if (full && p.scenario === "groupbuy" && match.meetAt < now + 3 * MIN) patchMatch(match.id, (x) => ({ ...x, meetAt: now + 10 * MIN }));
     patchPost(postId, (x) => ({
       ...x,
       matchId: match!.id,
@@ -1336,6 +1353,9 @@ export const aah = {
   },
   async extendPost(id: string, minutes: number) {
     return isRemote() ? R().extendPost(id, minutes) : local.extendPost(id, minutes);
+  },
+  async updateCalling(id: string, calling: string, mins?: number) {
+    return isRemote() ? R().updateCalling(id, calling, mins) : local.updateCalling(id, calling, mins);
   },
   async expirePost(id: string) {
     return isRemote() ? R().expirePost(id) : local.expirePost(id);

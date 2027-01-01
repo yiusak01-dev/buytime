@@ -71,6 +71,8 @@ function MePage() {
   const myOpenPosts = posts.filter(
     (p) => p.authorId === user.id && p.status === "open" && p.leaveAt > now,
   );
+  // 已經約咗人嗰單，淨係顯示嗰張配對卡，唔好出兩張
+  const shownPosts = myOpenPosts.filter((p) => !activeMatches.some((m) => m.postId === p.id));
   const pastMatches = myMatches.filter((m) => m.status !== "active");
   const nickBlock = nextNickAt
     ? `暱稱 30 日只可以改一次，${new Date(nextNickAt).toLocaleDateString("zh-HK")} 之後先改得。`
@@ -97,6 +99,7 @@ function MePage() {
         status: m.status as string,
         label: STATUS_LABEL[m.status],
         rated: m.rated,
+        price: m.price as number | null | undefined,
       };
     }),
     ...myOldPosts.map((p) => ({
@@ -110,6 +113,7 @@ function MePage() {
       status: p.status as string,
       label: p.status === "expired" ? "已過期" : "已取消",
       rated: undefined as Match["rated"] | undefined,
+      price: undefined as number | null | undefined,
     })),
   ].sort((x, y) => y.at - x.at);
 
@@ -220,7 +224,7 @@ function MePage() {
         )}
 
         {/* 進行中 */}
-        {(activeMatches.length > 0 || myOpenPosts.length > 0) && (
+        {(activeMatches.length > 0 || shownPosts.length > 0) && (
           <section className="space-y-2">
             <h2 className="text-[20px] font-black px-1">進行中</h2>
             <>
@@ -278,7 +282,7 @@ function MePage() {
                   <ChevronRight className="w-5 h-5 text-muted-foreground" />
                 </Link>
               ))}
-              {myOpenPosts.map((p) => (
+              {shownPosts.map((p) => (
                 <Link
                   key={p.id}
                   to="/post/$postId"
@@ -388,6 +392,7 @@ function MePage() {
                         <div className="text-sm font-semibold truncate">{h.title}</div>
                         <div className="text-xs text-muted-foreground truncate">
                           {fmtClock(h.at)}・{h.mall}
+                          {h.price != null ? `・約定 ${h.price > 0 ? `$${h.price}` : "免費"}` : ""}
                           {h.rated ? (h.rated === "up" ? "・👍" : "・👎") : ""}
                         </div>
                       </div>

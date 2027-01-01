@@ -1,5 +1,9 @@
 import type { Post } from "@/lib/aah/types";
 
+/** 優惠寫法：「滿額減」寫返銀碼 */
+export const dealText = (f: Post["fields"]): string =>
+  f.deal === "滿額減" && f.need && f.off ? `滿 $${f.need} 減 $${f.off}` : String(f.deal ?? "");
+
 /** 一行嘅標題：一眼睇到係咩 */
 export function rowTitle(p: Post): string {
   const f = p.fields;
@@ -13,6 +17,6 @@ export function rowTitle(p: Post): string {
     case "offer":
       return `${p.shop} ${f.title ?? ""}`.trim();
     case "groupbuy":
-      return `${p.shop} ${f.deal ?? ""}`.trim();
+      return `${p.shop} ${dealText(f)}`.trim();
   }
 }

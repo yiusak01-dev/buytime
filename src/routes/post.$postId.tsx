@@ -6,6 +6,10 @@ import { AppLayout } from "@/components/AppLayout";
 import { PushPrompt } from "@/components/aah/PushPrompt";
 import { BottomSheet, Chip, DemoBadge } from "@/components/aah/ui";
 import { RegisterSheet } from "@/components/aah/RegisterSheet";
+import { GroupCard } from "@/components/aah/GroupCard";
+import { Money } from "@/components/aah/GroupForm";
+import { HowFirst, PathBar, StepPics } from "@/components/aah/HowStory";
+import { dealSaving, meetAtOf, splitOf } from "@/lib/aah/split";
 import { rowTitle } from "@/components/aah/FeedRow";
 import { priceLabel } from "@/components/aah/PostCard";
 import { ChatRow, ChatSheet } from "@/components/aah/ChatSheet";
@@ -14,11 +18,9 @@ import {
   FactRow,
   Fold,
   Radar,
-  StepStrip,
   TicketHero,
   groupLeft,
   shortMall,
-  stepsFor,
 } from "@/components/aah/Tix";
 import {
   aah,
@@ -114,9 +116,9 @@ function TopBar({ title, onReport }: { title?: string; onReport?: () => void }) 
         <button
           onClick={onReport}
           aria-label="舉報或封鎖"
-          className="w-[46px] h-[46px] grid place-items-center rounded-full bg-card"
+          className="h-[46px] px-4 inline-flex items-center gap-1.5 rounded-full bg-card text-[15px] font-bold"
         >
-          <Flag className="w-5 h-5" />
+          <Flag className="w-5 h-5" /> 舉報
         </button>
       )}
     </header>
@@ -231,6 +233,8 @@ function PostDetailView({ post }: { post: Post }) {
   } | null>(null);
   const [entry, setEntry] = useState("");
   const [reEntry, setReEntry] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
+  const [myPrice, setMyPrice] = useState("");
   const [pickTime, setPickTime] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const geo = useGeo();
@@ -377,6 +381,13 @@ function PostDetailView({ post }: { post: Post }) {
     send(t);
   }
 
+  // 夾單：講明平分而又計到數，就要填自己嗰件幾錢，應承之前已經知俾幾多
+  const group = post.scenario === "groupbuy";
+  const needPrice = group && post.fields.split === "half" && (post.needCount ?? 1) === 1 && dealSaving(post.fields, 100, 100) != null;
+  const joiner = needPrice && Number(myPrice) > 0 ? Number(myPrice) : null;
+  const short = group ? splitOf(post, joiner, false).short : 0;
+  const role = group || authorRole(post.direction) === "giver" ? "take" : "give";
+
   const joinWord = post.scenario === "groupbuy" ? "我夾" : "有興趣";
 
   const report = (
@@ -410,12 +421,13 @@ function PostDetailView({ post }: { post: Post }) {
             <button
               onClick={() => setReportOpen(true)}
               aria-label="舉報或封鎖"
-              className="w-[46px] h-[46px] grid place-items-center rounded-full bg-[#1C6350]"
+              className="h-[46px] px-4 inline-flex items-center gap-1.5 rounded-full bg-[#1C6350] text-[15px] font-bold"
             >
-              <Flag className="w-5 h-5" />
+              <Flag className="w-5 h-5" /> 舉報
             </button>
           </div>
           <h1 className="text-[30px] font-black mt-3">等 {post.authorName} 揀你</h1>
+          <div className="text-[18px] font-black text-[#FEE64E]">未約好，唔好出發住</div>
           <div className="text-[17px] text-[#CFE3DA] mt-1" data-testid="queue">
             {queue && queue.total > 1
               ? queue.ahead === 0
@@ -425,14 +437,22 @@ function PostDetailView({ post }: { post: Post }) {
                 ? "佢睇咗喇"
                 : "有消息即刻通知你"}
           </div>
-          <div className="py-6">
-            <Radar who={post.authorName} />
-          </div>
-          <div className="text-[17px] font-bold">
-            {rowTitle(post)}
-            {priceLabel(post) ? `・${priceLabel(post)}` : ""}
-          </div>
-          <div className="text-[15px] text-[#CFE3DA] mt-1">等到 {fmtClock(post.leaveAt)}</div>
+          {group ? (
+            <div className="w-full mt-4">
+              <GroupCard post={post} joiner={mine.offer} amAuthor={false} other={post.authorName} />
+            </div>
+          ) : (
+            <>
+              <div className="py-6">
+                <Radar who={post.authorName} />
+              </div>
+              <div className="text-[17px] font-bold">
+                {rowTitle(post)}
+                {priceLabel(post) ? `・${priceLabel(post)}` : ""}
+              </div>
+            </>
+          )}
+          <div className="text-[15px] text-[#CFE3DA] mt-1">佢最遲 {fmtClock(post.leaveAt)} 揀，之後自動取消</div>
           {!inRange && mine.enRoute && mine.etaAt && (
             <div className="text-[15px] text-[#FEE64E] mt-1">
               你話咗 {fmtClock(mine.etaAt)} 前到 {mallShort}
@@ -488,14 +508,33 @@ function PostDetailView({ post }: { post: Post }) {
     <AppLayout hideNav>
       <TopBar onReport={() => setReportOpen(true)} />
       {report}
+      <HowFirst key={howOpen ? "open" : "auto"} id={post.scenario} role={role} force={howOpen} onClose={() => setHowOpen(false)} />
       <div className="px-5 pt-1 pb-4 space-y-4">
-        <TicketHero post={post} mall={mall} now={now} />
-        <FactRow
+        {group ? (
+          <div className="bg-[#094E3C] text-white rounded-[28px] p-5 space-y-4">
+            <PathBar step={0} dark />
+            <div>
+              <h1 className="text-[27px] font-black leading-tight">{post.authorName} 搵人夾</h1>
+              <div className="text-[17px] font-bold">{fmtClock(post.leaveAt)} 截止搵人</div>
+            </div>
+          </div>
+        ) : (
+          <TicketHero post={post} mall={mall} now={now} />
+        )}
+        {group && <GroupCard post={post} joiner={joiner} amAuthor={false} other={post.authorName} />}
+        {needPrice && open && !mine && (
+          <div className="bg-card rounded-[26px] p-4 space-y-3" data-testid="my-item-price">
+            <div className="text-[20px] font-black">你買嗰件幾錢？</div>
+            <Money label="" value={myPrice} onChange={setMyPrice} ph={short > 0 ? String(short) : "500"} />
+            {short > 0 && <div className="text-[16px] font-bold">仲差 ${short} 先夠數</div>}
+          </div>
+        )}
+        {!group && <FactRow
           place={`${mallShort}${post.scenario === "parking" ? " 停車場" : ""}`}
-          until={`${fmtClock(post.leaveAt)} 前`}
+          until={post.scenario === "dining" ? `約 ${fmtClock(post.leaveAt)} 叫號` : `${fmtClock(post.leaveAt)} 落架`}
           pay={post.price ? payLabel(post.payMethods).replace(/／/g, "/") || undefined : undefined}
-        />
-        <StepStrip steps={stepsFor(post)} />
+        />}
+        {!group && <StepPics scenario={post.scenario} price={post.price} role={role} onOpen={() => setHowOpen(true)} />}
         <FairPriceNote post={post} who="buyer" />
 
         {post.scenario === "parking" &&
@@ -699,8 +738,8 @@ function PostDetailView({ post }: { post: Post }) {
         ) : (
           <>
             <button
-              onClick={() => send(joinWord)}
-              disabled={!!mine}
+              onClick={() => send(joinWord, joiner ?? undefined)}
+              disabled={!!mine || (needPrice && !joiner) || short > 0}
               className="w-full h-[60px] rounded-full bg-[#FDB801] text-[#10352A] font-black text-[21px] disabled:opacity-60 active:scale-[0.98] transition-transform"
             >
               {mine
@@ -708,12 +747,16 @@ function PostDetailView({ post }: { post: Post }) {
                 : post.price != null && post.price > 0
                   ? `${joinWord}・$${post.price}`
                   : post.scenario === "groupbuy"
-                    ? joinWord
+                    ? needPrice && !joiner
+                      ? "填咗你嗰件幾錢先"
+                      : short > 0
+                        ? `仲差 $${short}，夾唔到`
+                        : "我想夾"
                     : `${joinWord}・免費`}
             </button>
             {!mine && (
               <div className="text-[15px] text-muted-foreground text-center">
-                {post.autoAccept ? "一撳就即刻配對" : `${post.authorName} 揀你先配對`}
+                {post.autoAccept ? "一撳就即刻配對，之後再約實" : "撳咗未算約好，隨時收返，唔會罰"}
               </div>
             )}
           </>
@@ -742,10 +785,15 @@ function MyPostView({ post }: { post: Post }) {
   const { malls } = useAahMalls();
   const now = useNow(5000);
   const [pinOpen, setPinOpen] = useState(false);
+  const [calling, setCalling] = useState("");
+  const [callMins, setCallMins] = useState<number | null>(null);
+  const group = post.scenario === "groupbuy";
+  const thing = post.scenario === "dining" ? "張飛" : post.scenario === "offer" ? "張券" : group ? "個夾單" : "張單";
   const s = SCENARIOS[post.scenario];
   const mall = malls.find((m) => m.id === post.mallId);
   const pinned = (post.pinnedUntil ?? 0) > now;
-  const extendUsed = (post.hadInterest || post.interests.length > 0) && (post.extendedAfter ?? 0) >= 1;
+  const touched = post.hadInterest || post.interests.length > 0;
+  const extendUsed = touched && (post.extendedAfter ?? 0) >= 1;
   const pending = sortInterests(post.interests.filter((i) => i.status === "pending"));
   const [reportTarget, setReportTarget] = useState<{ userId: string; name: string } | null>(null);
   const suggested = pending.length > 1 ? suggestedInterest(pending) : undefined;
@@ -836,7 +884,7 @@ function MyPostView({ post }: { post: Post }) {
         {post.status !== "open" ? (
           <h1 className="text-[28px] font-black mt-2">
             {post.status === "expired"
-              ? "過咗時間，而家冇人見到"
+              ? `過咗時間，冇人見到${thing}`
               : post.status === "cancelled"
                 ? "收返咗"
                 : "約咗人"}
@@ -844,24 +892,28 @@ function MyPostView({ post }: { post: Post }) {
         ) : pending.length ? (
           <>
             <h1 className="text-[32px] font-black mt-2 leading-tight">
-              <b className="text-[42px] text-[#FEE64E]">{pending.length}</b> 個人想要
+              <b className="text-[42px] text-[#FEE64E]">{pending.length}</b> 個人想{group ? "夾" : "要"}
             </h1>
-            <div className="text-[17px] text-[#CFE3DA]">揀一個見面</div>
+            <div className="text-[17px] font-bold">{fmtClock(post.leaveAt)} 前揀就得</div>
           </>
         ) : (
           <div className="text-center -mt-6" data-testid="posted-next">
             <Radar />
-            <h1 className="text-[28px] font-black mt-3">放咗喇，等緊人</h1>
-            <div className="text-[17px] text-[#CFE3DA] mt-1">
-              {post.viewCount > 0 ? `${post.viewCount} 人睇過・` : ""}
-              {fmtLeft(post.leaveAt - now)}
+            <h1 className="text-[26px] font-black mt-2">{group ? "搵緊人同你夾" : "放咗喇，等緊人"}</h1>
+            <div className="text-[50px] font-black leading-none text-[#FEE64E] mt-1" data-testid="off-at">
+              {fmtClock(post.leaveAt)}
             </div>
+            <div className="text-[17px] font-bold mt-1">
+              {group ? "截止搵人" : "到時自動落架"}・{fmtLeft(post.leaveAt - now)}
+            </div>
+            <div className="text-[15px] text-[#CFE3DA]">可以繼續行街，有人要會通知你</div>
           </div>
         )}
       </header>
       <div className="px-4 pt-4 pb-10 space-y-3">
         {post.status === "open" ? (
           <>
+            {group && pending.length === 0 && <GroupCard post={post} amAuthor />}
             {pinned && (
               <div className="text-[15px] font-bold text-center">
                 置頂中・仲有 {Math.max(1, Math.round(((post.pinnedUntil ?? 0) - now) / 60000))} 分鐘
@@ -886,6 +938,16 @@ function MyPostView({ post }: { post: Post }) {
           </>
         ) : (
           <div className="bg-card rounded-[22px] p-4 space-y-3">
+            <div className="text-[18px] font-black">
+              {rowTitle(post)}
+              {priceLabel(post) ? `・${priceLabel(post)}` : ""}・{shortMall(post.mallName)}
+            </div>
+            {post.status === "expired" && !extendUsed && (
+              <div className="flex items-center justify-between">
+                <span className="text-[17px] font-bold">照舊再放？</span>
+                {touched && <span className="bg-[#FFE2D6] text-[#8A2E12] rounded-full px-3.5 py-1 text-[15px] font-black">最後一次</span>}
+              </div>
+            )}
             {post.status === "expired" && extendUsed && (
               <div className="text-[17px] font-bold text-center">已經加過一次時間，想再放就重新開單</div>
             )}
@@ -894,15 +956,15 @@ function MyPostView({ post }: { post: Post }) {
                 {/* 有人撳過就淨係可以再放多一次（伺服器都會擋） */}
                 <button
                   onClick={() => act(aah.extendPost(post.id, 15))}
-                  className="flex-1 h-11 rounded-2xl bg-[#094E3C] text-white font-bold"
+                  className="flex-1 h-14 rounded-full bg-[#FDB801] text-[17px] font-black"
                 >
-                  照舊再放 15 分鐘
+                  再放到 {fmtClock(now + 15 * 60000)}
                 </button>
                 <button
                   onClick={() => act(aah.extendPost(post.id, 30))}
-                  className="flex-1 h-11 rounded-2xl border border-border font-bold"
+                  className="flex-1 h-14 rounded-full bg-[#FDB801] text-[17px] font-black"
                 >
-                  照舊再放 30 分鐘
+                  再放到 {fmtClock(now + 30 * 60000)}
                 </button>
               </div>
             )}
@@ -916,6 +978,68 @@ function MyPostView({ post }: { post: Post }) {
               </Link>
             )}
           </div>
+        )}
+
+        {post.status === "open" && !extendUsed && (
+          <section className="space-y-2" data-testid="extend">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-[19px] font-black">想等耐啲？</h2>
+              {touched && <span className="bg-[#FFE2D6] text-[#8A2E12] rounded-full px-3.5 py-1 text-[15px] font-black">最後一次</span>}
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[15, 30].map((n) => (
+                <button
+                  key={n}
+                  onClick={() => act(aah.extendPost(post.id, n), `改咗，${fmtClock(post.leaveAt + n * 60000)} 先${group ? "截止" : "落架"}`)}
+                  className="h-[84px] rounded-[24px] bg-card flex flex-col items-center justify-center"
+                >
+                  <span className="text-[16px] font-bold">加 {n} 分鐘</span>
+                  <span className="text-[23px] font-black leading-tight">
+                    {group && meetAtOf(post) ? `改 ${fmtClock(meetAtOf(post)! + n * 60000)} 見` : `到 ${fmtClock(post.leaveAt + n * 60000)}`}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="text-[15px] text-center text-muted-foreground">
+              {pending.length ? "加咗會通知等緊嘅人，佢唔想等可以走" : touched ? "有人撳過，所以淨係可以加多一次" : "冇人要之前，加幾多次都得"}
+            </div>
+          </section>
+        )}
+        {post.status === "open" && extendUsed && (
+          <div className="text-[15px] text-center font-bold">加時用晒，{fmtClock(post.leaveAt)} {group ? "截止" : "落架"}</div>
+        )}
+        {post.status === "open" && post.scenario === "dining" && (
+          <Fold title={`叫到幾號？${post.fields.calling ? `而家寫 ${post.fields.calling}` : ""}`} testid="update-calling">
+            <input
+              value={calling}
+              onChange={(e) => setCalling(e.target.value.slice(0, 10))}
+              placeholder="而家叫到，例如 A035"
+              aria-label="而家叫到幾號"
+              className="w-full h-[54px] rounded-[18px] bg-[#EFF5F1] px-4 text-[18px] font-bold outline-none"
+            />
+            <div className="text-[16px] font-bold">仲有幾耐叫到你張？</div>
+            <div className="flex flex-wrap gap-2">
+              {[5, 10, 15, 20].filter((n) => now + n * 60000 <= post.leaveAt).map((n) => (
+                <Chip key={n} active={callMins === n} onClick={() => setCallMins(callMins === n ? null : n)}>
+                  {n} 分鐘
+                </Chip>
+              ))}
+            </div>
+            <button
+              disabled={!calling.trim() && !callMins}
+              onClick={() => {
+                void act(aah.updateCalling(post.id, calling.trim() || String(post.fields.calling ?? ""), callMins ?? undefined), "改咗，等緊嘅人會知");
+                setCalling("");
+                setCallMins(null);
+              }}
+              className="w-full h-[54px] rounded-full bg-[#094E3C] text-white text-[18px] font-black disabled:bg-[#E6EAE4] disabled:text-[#4C6459]"
+            >
+              更新叫號
+            </button>
+            <button onClick={() => act(aah.cancelPost(post.id), "落咗架")} className="w-full h-11 text-[16px] font-bold underline underline-offset-4">
+              已經過咗號，落架
+            </button>
+          </Fold>
         )}
 
         {/* 冇人理：自己減價，減完再推俾附近嘅人（取代講價） */}
@@ -995,15 +1119,19 @@ function MyPostView({ post }: { post: Post }) {
                       onClick={() => accept(it.userId, post.price ?? undefined)}
                       className="h-[52px] px-5 rounded-full bg-[#FDB801] text-[18px] font-black shrink-0 active:scale-95 transition-transform"
                     >
-                      {post.scenario === "groupbuy" ? "一齊夾" : "揀佢"}
+                      {group ? ((post.needCount ?? 1) > 1 ? "收佢" : "揀佢") : "揀佢"}
                     </button>
                   </div>
+                  {group && <GroupCard post={post} joiner={it.offer} amAuthor other={it.name} />}
                   {last && (
                     <div className="text-[16px] bg-[#EFF5F1] rounded-2xl px-4 py-2.5 break-words">
                       {last.from === user.id ? "你：" : ""}
                       {last.text}
                     </div>
                   )}
+                  <div className="text-[15px] font-bold text-center">
+                    {group && (post.needCount ?? 1) > 1 ? "收咗可以先傾偈，齊人先約見面" : "揀咗要等佢確認，先算約好"}
+                  </div>
                   <div className="flex justify-between text-[15px] text-muted-foreground">
                     <button
                       onClick={() => act(aah.declineInterest(post.id, it.userId))}

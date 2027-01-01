@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { LiveDot } from "./CatIcon";
+import { dealText } from "./FeedRow";
+import { fmtClock } from "@/lib/aah/geo";
 import { postSaving } from "./PostCard";
 import { getRules } from "@/lib/aah/store";
 import { postPriceCheck } from "@/lib/aah/rules";
@@ -136,12 +138,12 @@ export function tixOf(post: Post, mall: AahMall | undefined, now: number): Tix {
     case "groupbuy": {
       const left = groupLeft(post);
       return {
-        big: "1+1",
+        big: left > 0 ? `+${left}` : "齊",
         unit: "夾單",
-        long: `${post.shop} ${f.deal ?? ""}`.trim(),
-        title: post.shop,
-        price: String(f.deal ?? "一齊夾"),
-        hook: left > 0 ? `仲爭 ${left} 個` : "人齊",
+        long: `${post.shop} ${dealText(f)}`.trim(),
+        title: f.note ? `${post.shop} ${f.note}` : post.shop,
+        price: dealText(f) || "一齊夾",
+        hook: left > 0 ? `${f.meetAt ? `${fmtClock(Number(f.meetAt))} 見・` : ""}仲欠 ${left} 人` : "人齊",
         heroLabel: left > 0 ? "仲爭" : "",
         hero: left > 0 ? `${left} 個人` : "人齊",
       };

@@ -19,7 +19,7 @@ import {
   MAX_PINNED_PER_MALL,
 } from "@/lib/aah/store";
 import { useAahMalls, nearbyMalls, distanceM } from "@/lib/aah/malls";
-import { useNow, useViewMall } from "@/lib/aah/geo";
+import { useCurrentMall, useNow, useViewMall } from "@/lib/aah/geo";
 import { SCENARIOS } from "@/lib/aah/scenarios";
 import { cn } from "@/lib/utils";
 import { CAT_STYLE, FIND_SCENARIOS, FREE_LIMIT, VERBS } from "@/lib/aah/theme";
@@ -59,6 +59,7 @@ function Home() {
   const { user, posts } = useAahState();
   const { malls, isSample } = useAahMalls();
   const view = useViewMall(malls);
+  const here = useCurrentMall(malls);
   const now = useNow(15000);
   const mode = useAahMode();
   const { ask, sheet } = useQuickInterest();
@@ -197,6 +198,11 @@ function Home() {
       </div>
 
       <div className="px-4 pt-2 space-y-3">
+        {here.mall && mall && here.mall.id !== mall.id && !view.nearest && (
+          <div className="text-[15px] font-bold px-1" data-testid="browsing">
+            睇緊{shortMall(mall.name)}・你喺{shortMall(here.mall.name)}
+          </div>
+        )}
         <LiveNotice mallId={mall?.id} />
         <LiveBanner />
         {mode === "local" && isOffline() && (
@@ -237,6 +243,16 @@ function Home() {
         ))}
         {locked > 0 && <LockRow count={locked} onClick={unlock} />}
 
+        {filter === "groupbuy" && (
+          <Link
+            to="/post/new"
+            search={{ quick: "groupbuy" }}
+            data-testid="start-group"
+            className="h-[56px] rounded-full border-2 border-[#094E3C] text-[18px] font-black grid place-items-center"
+          >
+            我想搵人夾
+          </Link>
+        )}
         {inCat.length === 0 && <Empty cat={filter} notify={user.notifyOpportunities} />}
       </div>
       {sheet}

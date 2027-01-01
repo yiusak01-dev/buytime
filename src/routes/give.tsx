@@ -37,6 +37,8 @@ function Give() {
               (p) =>
                 p.authorId === user.id &&
                 ((p.status === "open" && p.leaveAt > now) ||
+                  // 過咗鐘都留低一陣，唔好靜靜雞唔見咗
+                  (["open", "expired"].includes(p.status) && p.leaveAt <= now && now - p.leaveAt < 2 * 3600 * 1000) ||
                   (p.status === "matched" && p.matchId && now - p.createdAt < 12 * 3600 * 1000)),
             )
             .sort((a, b) => b.createdAt - a.createdAt)
@@ -45,7 +47,7 @@ function Give() {
   );
   return (
     <AppLayout tint={VERBS.give.page}>
-      <TabHeader active="give" title="你有咩用唔着？" />
+      <TabHeader active="give" title="放嘢，定搵人夾？" />
       <div className="px-4 pt-2 space-y-3">
         {mine.map((p) => (
           <MyPost key={p.id} post={p} now={now} match={matches.find((x) => x.id === p.matchId && x.status === "active")} meId={user.id} />
@@ -86,7 +88,8 @@ function MyPost({ post, now, match, meId }: { post: Post; now: number; match?: M
   const pending = post.interests.filter((i) => i.status === "pending").length;
   const matched = post.status === "matched" && post.matchId;
   const st = match && matched ? progressOf(match, post, meId, now) : null;
-  const hot = st ? st.act : matched || pending > 0;
+  const hot = st ? st.act : matched || (pending > 0 && post.leaveAt > now);
+  const off = post.status !== "matched" && post.leaveAt <= now;
   const price = priceLabel(post);
   const inner = (
     <>
@@ -99,6 +102,8 @@ function MyPost({ post, now, match, meId }: { post: Post; now: number; match?: M
           {shortMall(post.mallName)}・
           {matched
             ? (st?.line ?? "約咗人")
+            : off
+              ? "已落架，冇人見到"
             : pending
               ? `${pending} 個人想要`
               : `等緊人・${fmtLeft(post.leaveAt - now)}`}
@@ -108,7 +113,7 @@ function MyPost({ post, now, match, meId }: { post: Post; now: number; match?: M
         className="h-11 px-4 rounded-full text-[16px] font-black grid place-items-center shrink-0"
         style={{ background: hot ? "#FDB801" : "#EFF5F1" }}
       >
-        {matched ? (st?.cta ?? "睇吓") : pending ? "揀人" : "睇吓"}
+        {matched ? (st?.cta ?? "睇吓") : off ? "再放" : pending ? "揀人" : "睇吓"}
       </span>
     </>
   );

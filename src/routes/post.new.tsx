@@ -35,6 +35,8 @@ import {
   type ReceiptDateCheck,
 } from "@/lib/aah/receipt";
 import { useMallShops } from "@/lib/aah/shops";
+import { GroupForm, type GroupInput } from "@/components/aah/GroupForm";
+import { HowFirst } from "@/components/aah/HowStory";
 import type { AahMall } from "@/lib/aah/types";
 import { useAahMalls, demoAudience } from "@/lib/aah/malls";
 import { useCurrentMall, fmtClock, useNow } from "@/lib/aah/geo";
@@ -480,6 +482,55 @@ function NewPost() {
     return null;
   }, [s, shop, fields, direction, priceNum, effPrice, pay, leaveAt, hasDiningRule]);
 
+  /** 夾單：由一步一步嗰張表交過嚟；未登記就登記完自動放 */
+  const groupRef = useRef<GroupInput | null>(null);
+  async function submitGroup(g: GroupInput) {
+    groupRef.current = g;
+    const me = aah.get().user;
+    if (isBanned(me)) {
+      toast.error("你暫停緊配對，暫時唔可以出 post", { description: "可以喺「我的」申訴" });
+      return;
+    }
+    if (!me.registered) {
+      setRegOpen(true);
+      return;
+    }
+    if (!mall || (!current.verified && !testLocationAllowed())) {
+      toast.error("去到商場先放得", { description: "對方會嚟搵你見面，所以要 GPS 確認你喺商場" });
+      return;
+    }
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const post = await aah.createPost(
+        {
+          scenario: "groupbuy",
+          direction: "join",
+          mallId: mall.id,
+          mallName: mall.name,
+          shop: g.shop,
+          fields: g.fields,
+          price: null,
+          payMethods: [],
+          leaveAt: g.leaveAt,
+          verifiedOnSite: current.verified,
+          pushedCount: Math.round(demoAudience(mall.id) * (user.notifyCats.length / 4 || 1)),
+          autoAccept: false,
+          acceptEnRoute: false,
+          needCount: g.needCount,
+        },
+        { mallRate },
+      );
+      published.current = true;
+      logEvent("post_done", { scenario: "groupbuy", direction: "join" });
+      navigate({ to: "/post/$postId", params: { postId: post.id }, replace: true });
+    } catch (e) {
+      toast.error(aahErrorText(e));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function submit() {
     if (!s || !scenario || missing || !leaveAt || submitting) return;
     const me = aah.get().user;
@@ -890,7 +941,11 @@ function NewPost() {
         </div>
       </header>
 
-      <div className="px-4 pt-4 pb-4 space-y-6">
+      {scenario && direction !== "want" && <HowFirst key={scenario} id={scenario} role="give" />}
+      {scenario === "groupbuy" && (
+        <GroupForm mallName={mall?.name} shops={shops} now={now} busy={submitting} onSubmit={(g) => void submitGroup(g)} />
+      )}
+      <div className={scenario === "groupbuy" ? "hidden" : "px-4 pt-4 pb-4 space-y-6"}>
         {!scenario ? (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
@@ -1457,7 +1512,7 @@ function NewPost() {
         )}
       </div>
 
-      {scenario && (
+      {scenario && scenario !== "groupbuy" && (
         <BottomBar>
           <button
             onClick={submit}
@@ -1489,7 +1544,7 @@ function NewPost() {
         reason="登記咗就即刻幫你發佈"
         onDone={() => {
           setRegOpen(false);
-          setTimeout(() => void submit(), 0);
+          setTimeout(() => void (scenario === "groupbuy" && groupRef.current ? submitGroup(groupRef.current) : submit()), 0);
         }}
       />
     </AppLayout>

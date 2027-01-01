@@ -2,6 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Flag, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { GroupCard } from "@/components/aah/GroupCard";
+import { PathBar } from "@/components/aah/HowStory";
+import { splitOf, usd } from "@/lib/aah/split";
 import { AppLayout } from "@/components/AppLayout";
 import { PushPrompt } from "@/components/aah/PushPrompt";
 import { BottomSheet, Chip } from "@/components/aah/ui";
@@ -153,6 +156,10 @@ function MatchPage() {
   const allArrived = m.participants.every((p) => !!m.arrived[p.userId]);
   const lastArrival = Math.max(0, ...m.participants.map((p) => m.arrived[p.userId] ?? 0));
   const inMall = current.mall?.id === m.mallId;
+  // 夾單分錢：放單人自己嗰份喺張單度，加入者嗰份喺佢個申請度
+  const amAuthor = m.authorId === user.id;
+  const joinerPrice = groupPost?.interests.find((i) => i.status === "accepted" && (amAuthor || i.userId === user.id))?.offer;
+  const split = groupPost ? splitOf(groupPost, joinerPrice, amAuthor) : null;
 
   function guardedSend(t: string) {
     // 打咗電話、email、WhatsApp、IG 呢類：照樣傳，但提醒一句
@@ -281,8 +288,8 @@ function MatchPage() {
         <ArrowLeft className="w-6 h-6" strokeWidth={2.8} />
       </button>
       {others.length > 0 && (
-        <button onClick={() => setReportOpen(true)} aria-label="舉報或封鎖" className={circle}>
-          <Flag className="w-5 h-5" />
+        <button onClick={() => setReportOpen(true)} aria-label="舉報或封鎖" className={`${circle} !w-auto px-4 !flex items-center gap-1.5 text-[15px] font-bold`}>
+          <Flag className="w-5 h-5" /> 舉報
         </button>
       )}
     </div>
@@ -304,6 +311,7 @@ function MatchPage() {
           mallInfo,
         )}
         iTake={iTake}
+        split={split}
         otherNames={otherNames}
         top={topBtns}
         report={report}
@@ -321,13 +329,13 @@ function MatchPage() {
             <div className="relative">{topBtns}</div>
           </MeetMap>
           <div className="px-5 pt-4 text-center" data-testid="match-steps">
-            <Dots step={allArrived ? 3 : iArrived ? 2 : 1} />
+            {groupPost ? <PathBar step={allArrived ? 3 : 2} /> : <Dots step={allArrived ? 3 : iArrived ? 2 : 1} />}
             <h1 className="text-[28px] font-black leading-tight mt-3">
               {allArrived
                 ? m.scenario === "parking"
                   ? "一齊去換泊車"
                   : m.scenario === "groupbuy"
-                    ? "一齊去買"
+                    ? "一齊去埋單"
                     : "而家交收"
                 : iArrived
                   ? "你到咗"
@@ -336,7 +344,9 @@ function MatchPage() {
             <div className="text-[19px] font-bold text-[#14704F] mt-1">
               {allArrived
                 ? m.scenario === "groupbuy"
-                  ? "各自俾自己嗰份"
+                  ? split?.me != null
+                    ? `你俾 ${usd(split.me)}・${otherNames} ${usd(split.them!)}`
+                    : "各自俾自己嗰份"
                   : free
                     ? "免費，唔使俾錢"
                     : `${gotWord}先${iTake ? "俾" : "收"} $${m.price}`
@@ -344,7 +354,7 @@ function MatchPage() {
                   ? `等緊 ${missing.map((o) => o.name).join("、")}`
                   : pastMeet && now <= m.meetAt + NO_SHOW_GRACE_MIN * MIN
                     ? "而家見"
-                    : `${fmtClock(m.meetAt)} 見${pastMeet ? "（過咗時間）" : ""}`}
+                    : `${fmtClock(m.meetAt)} 見${pastMeet ? "（過咗時間）" : ""}${split?.me != null ? `・你俾 ${usd(split.me)}` : ""}`}
             </div>
             {iArrived &&
               !allArrived &&
@@ -360,6 +370,11 @@ function MatchPage() {
         <>
           <div className="bg-[#FEE64E] rounded-b-[34px] pb-6 text-center">
             {topBtns}
+            {groupPost && (
+              <div className="px-5 pb-6 pt-4">
+                <PathBar step={1} />
+              </div>
+            )}
             <div className="flex justify-center -mt-4">
               <Face name="你" me size={84} className="border-[5px] border-white" />
               {others.slice(0, 3).map((o) => (
@@ -375,18 +390,22 @@ function MatchPage() {
               {pastMeet
                 ? "未約好，再揀時間"
                 : iConfirmed
-                  ? `等 ${otherNames} 約實`
+                  ? `等 ${otherNames} 確認`
                   : m.authorId === user.id
                     ? `約 ${otherNames} 見面`
                     : `${m.participants.find((p) => p.userId === m.authorId)?.name ?? "佢"} 揀咗你！`}
             </h1>
+            <div className="text-[18px] font-bold mt-1">
+              {pastMeet ? "唔會罰，揀過個時間就得" : iConfirmed ? "未約好，唔好出發住" : "啱嘅話就確認"}
+            </div>
           </div>
           <div className="px-4 pt-4 space-y-3" data-testid="match-steps">
-            <div className="bg-card rounded-[24px] px-5 py-4 flex items-center gap-4">
+            {groupPost && <GroupCard post={groupPost} joiner={joinerPrice} amAuthor={amAuthor} other={others.length === 1 ? otherNames : undefined} at={m.meetAt} />}
+            <div className={cn("bg-card rounded-[24px] px-5 py-4 flex items-center gap-4", groupPost && "hidden")}>
               <PinArt size={46} />
               <div className="text-[22px] font-black leading-tight">{m.meetPlace}</div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className={cn("grid grid-cols-2 gap-3", groupPost && "hidden")}>
               <div className="bg-card rounded-[24px] px-5 py-4">
                 <div className="text-[15px] text-muted-foreground">幾點</div>
                 <div
@@ -424,9 +443,10 @@ function MatchPage() {
                           .changeMeet(m.id, m.meetPlace, Date.now() + mins * MIN)
                           .catch((e) => toast.error(aahErrorText(e)))
                       }
-                      className="flex-1 h-14 rounded-full bg-[#FDB801] text-[#10352A] text-[17px] font-black"
+                      className="flex-1 h-16 rounded-[22px] bg-[#FDB801] text-[#10352A] text-[20px] font-black leading-tight"
                     >
-                      {mins} 分鐘後
+                      {fmtClock(now + mins * MIN)}
+                      <span className="block text-[14px] font-bold">{mins} 分鐘後</span>
                     </button>
                   ))}
                 </div>
@@ -467,7 +487,15 @@ function MatchPage() {
               onClick={() => setCancelOpen(true)}
               className="h-11 underline underline-offset-4 text-muted-foreground"
             >
-              {allArrived ? (m.scenario === "parking" ? "換唔到，取消" : "取消今次") : "取消"}
+              {allArrived
+                ? m.scenario === "parking"
+                  ? "換唔到，取消"
+                  : m.scenario === "groupbuy"
+                    ? "買唔成，取消"
+                    : "取消今次"
+                : lateIfCancel
+                  ? "取消"
+                  : "取消（唔會罰）"}
             </button>
           </div>
         )}
@@ -764,10 +792,10 @@ function MatchPage() {
                   className={primary}
                   data-testid="confirm-meet"
                 >
-                  約實
+                  確認 {fmtClock(m.meetAt)} 見
                 </button>
                 <div className="text-center text-[15px] text-muted-foreground">
-                  {others.length > 1 ? "全部人" : "雙方"}確認先算約好。失約重犯會暫停配對，
+                  {others.length > 1 ? "全部人" : "雙方"}確認先算約好；約好唔嚟，重犯會暫停，
                   <button
                     onClick={() => setRulesOpen(true)}
                     className="underline underline-offset-2 font-bold h-8"
@@ -778,9 +806,16 @@ function MatchPage() {
               </>
             )}
             {planning && iConfirmed && !pastMeet && (
-              <button onClick={arrive} disabled={iArrived} className={waiting}>
-                {iArrived ? "你到咗，等緊佢" : "佢未約實・我到咗先撳"}
-              </button>
+              <>
+                <div className="w-full min-h-[58px] rounded-full border-[3px] border-dashed border-[#B9CDC2] text-[17px] font-bold grid place-items-center px-4 text-center">
+                  {iArrived ? `你到咗，等緊 ${otherNames}` : `等緊 ${otherNames}，唔使做嘢`}
+                </div>
+                {!iArrived && (
+                  <button onClick={arrive} className="w-full h-10 text-[16px] font-bold underline underline-offset-4">
+                    我已經到咗
+                  </button>
+                )}
+              </>
             )}
             {meeting &&
               (allArrived ? (
@@ -801,7 +836,7 @@ function MatchPage() {
                   {confirmDone
                     ? "真係搞掂？再撳一下"
                     : m.scenario === "groupbuy"
-                      ? "買到喇"
+                      ? "買完喇"
                       : free
                         ? iTake || m.scenario === "parking"
                           ? `${gotWord}喇`
@@ -992,7 +1027,11 @@ function ChangeMeetSheet({
     return Array.from(new Set(base));
   }, [match, s]);
   const [place, setPlace] = useState(match.meetPlace);
-  const [mins, setMins] = useState(5);
+  const now = useNow(15000);
+  const [at, setAt] = useState<number | null>(null);
+  const [custom, setCustom] = useState("");
+  // 逢 5 分鐘一格，掣直接寫鐘數
+  const first = Math.ceil((now + 3 * MIN) / (5 * MIN)) * 5 * MIN;
   return (
     <BottomSheet open={open} onClose={onClose} title="改地點／時間">
       <div className="space-y-4 pb-2">
@@ -1009,23 +1048,51 @@ function ChangeMeetSheet({
         <div className="space-y-2">
           <div className="text-sm font-bold">幾時見？</div>
           <div className="flex flex-wrap gap-2">
-            {[5, 10, 15, 20].map((n) => (
-              <Chip key={n} active={mins === n} onClick={() => setMins(n)}>
-                {n} 分鐘後
-              </Chip>
-            ))}
+            {[0, 5, 10, 15, 25].map((n) => {
+              const t = first + n * MIN;
+              return (
+                <Chip
+                  key={n}
+                  active={at === t}
+                  onClick={() => {
+                    setAt(t);
+                    setCustom("");
+                  }}
+                >
+                  {fmtClock(t)}
+                </Chip>
+              );
+            })}
           </div>
+          <label className="flex items-center gap-3 text-[16px] font-bold">
+            自己揀
+            <input
+              type="time"
+              aria-label="自己揀見面時間"
+              value={custom}
+              onChange={(e) => {
+                setCustom(e.target.value);
+                const hm = e.target.value.match(/^(\d{1,2}):(\d{2})$/);
+                if (!hm) return;
+                const hk = new Date(now + 8 * 3600_000);
+                const t = Date.UTC(hk.getUTCFullYear(), hk.getUTCMonth(), hk.getUTCDate(), Number(hm[1]), Number(hm[2])) - 8 * 3600_000;
+                setAt(t > now + MIN ? t : null);
+              }}
+              className="flex-1 h-12 rounded-[16px] bg-[#EFF5F1] px-4 text-[18px] outline-none"
+            />
+          </label>
         </div>
         <button
+          disabled={!at && place === match.meetPlace}
           onClick={() => {
             aah
-              .changeMeet(match.id, place, Date.now() + mins * MIN)
+              .changeMeet(match.id, place, at ?? Math.max(match.meetAt, Date.now() + 3 * MIN))
               .catch((e) => toast.error(aahErrorText(e)));
             onClose();
           }}
-          className="w-full h-12 rounded-2xl bg-[#094E3C] text-white font-bold"
+          className="w-full h-[56px] rounded-full bg-[#094E3C] text-white text-[18px] font-black disabled:bg-[#E6EAE4] disabled:text-[#4C6459]"
         >
-          改好，通知對方
+          {at ? `改做 ${fmtClock(at)} 見，問對方得唔得` : "改好，問對方得唔得"}
         </button>
         <p className="text-xs text-muted-foreground">改咗之後，對方要再確認一次。</p>
       </div>
@@ -1058,6 +1125,7 @@ function DoneView({
   match: m,
   saved,
   iTake,
+  split,
   otherNames,
   top,
   report,
@@ -1065,6 +1133,7 @@ function DoneView({
   match: Match;
   saved: number;
   iTake: boolean;
+  split?: ReturnType<typeof splitOf> | null;
   otherNames: string;
   top: ReactNode;
   report: ReactNode;
@@ -1104,7 +1173,9 @@ function DoneView({
   }, [unlocked]);
   const line =
     m.scenario === "groupbuy"
-      ? "夾到喇"
+      ? split?.each
+        ? `你預計俾 ${usd(split.me!)}，慳 ${usd(split.each)}`
+        : "夾到喇"
       : iTake
         ? saved > 0
           ? m.scenario === "parking"
