@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { AppLayout } from "@/components/AppLayout";
 import { TabHeader } from "@/components/aah/TabHeader";
 import { LiveBanner } from "@/components/aah/LiveBanner";
+import { LiveNotice } from "@/components/aah/LiveNotice";
 import { LockRow } from "@/components/aah/Group";
 import { GiveArt, TicketCard, shortMall } from "@/components/aah/Tix";
 import { DemoBadge } from "@/components/aah/ui";
@@ -196,6 +197,7 @@ function Home() {
       </div>
 
       <div className="px-4 pt-2 space-y-3">
+        <LiveNotice mallId={mall?.id} />
         <LiveBanner />
         {mode === "local" && isOffline() && (
           <div

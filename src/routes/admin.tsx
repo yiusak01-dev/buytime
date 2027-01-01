@@ -1,30 +1,30 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, ShieldAlert, RefreshCcw, CheckCircle, XCircle, Clock, Search, Flag } from "lucide-react";
+import { Loader2, ShieldAlert, RefreshCcw, Clock, Flag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppLayout } from "@/components/AppLayout";
 import {
   isAdmin,
-  fetchMyRoles,
   fetchAdminDisputes,
   fetchAuditLog,
   resolveDisputeRefund,
   resolveDisputeRelease,
-  searchUsers,
   adminActOnUser,
   type Dispute,
-  type AppRole,
 } from "@/lib/escrow-db";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { refreshAdminInbox, useAdminInbox } from "@/lib/aah/adminInbox";
-import { AahAppealsTab, AahReportsTab, AahAdminLogTab, AahSettingsTab, AahSuspiciousTab, AahMallStatsTab, AahFeedbackTab } from "@/components/aah/admin/AahAdminTabs";
+import { AahAppealsTab, AahReportsTab, AahSettingsTab, AahSuspiciousTab, AahMallStatsTab, AahFeedbackTab } from "@/components/aah/admin/AahAdminTabs";
+
+import { OPS_TOAST, LogTab, MallCondTab, NoticeTab, PauseTab, PostsTab, UsersOpsTab, pauseName } from "@/components/aah/admin/AdminOps";
+import { useLive } from "@/lib/aah/live";
 
 export const Route = createFileRoute("/admin")({
   component: AdminPanel,
 });
 
-type Tab = "home" | "appeals" | "aahReports" | "suspicious" | "malls" | "feedback" | "settings" | "vouchers" | "log" | "users" | "legacy";
+type Tab = "home" | "appeals" | "aahReports" | "suspicious" | "malls" | "feedback" | "settings" | "vouchers" | "log" | "users" | "posts" | "pause" | "notice" | "cond" | "legacy";
 type LegacyTab = "disputes" | "reports" | "audit";
 
 const REASON_LABEL: Record<string, string> = {
@@ -47,8 +47,8 @@ function AdminPanel() {
   const navigate = useNavigate();
   const [checking, setChecking] = useState(true);
   const [me, setMe] = useState<string | null>(null);
-  const [roles, setRoles] = useState<AppRole[]>([]);
   const [tab, setTab] = useState<Tab>("home");
+  const [openUser, setOpenUser] = useState<string | null>(null);
   const [legacy, setLegacy] = useState<LegacyTab>("disputes");
 
   useEffect(() => {
@@ -67,7 +67,6 @@ function AdminPanel() {
         return;
       }
       setMe(uid);
-      setRoles(await fetchMyRoles(uid));
       setChecking(false);
     })();
   }, [navigate]);
@@ -80,14 +79,15 @@ function AdminPanel() {
     );
   }
 
-  const isSuper = roles.includes("super_admin");
 
   return (
     <AppLayout hideNav>
       <header className="sticky top-0 z-30 bg-background px-3.5 pb-3 pt-[max(0.9rem,env(safe-area-inset-top))] flex items-center gap-3">
         <button
           onClick={() => {
-            if (tab !== "home") {
+            toast.dismiss(OPS_TOAST);
+            if (tab === "users" && openUser) setOpenUser(null);
+            else if (tab !== "home") {
               setTab("home");
               void refreshAdminInbox(me ?? "", true);
             } else navigate({ to: "/me" });
@@ -101,15 +101,19 @@ function AdminPanel() {
       </header>
 
       <div className="p-4 pt-1">
-        {tab === "home" && <AdminHome go={setTab} isSuper={isSuper} />}
+        {tab === "home" && <AdminHome go={setTab} />}
         {tab === "appeals" && <AahAppealsTab />}
         {tab === "aahReports" && <AahReportsTab />}
         {tab === "malls" && <AahMallStatsTab />}
         {tab === "suspicious" && <AahSuspiciousTab />}
         {tab === "feedback" && <AahFeedbackTab />}
         {tab === "settings" && <AahSettingsTab />}
-        {tab === "log" && <AahAdminLogTab />}
-        {tab === "users" && isSuper && me && <UsersTab adminId={me} />}
+        {tab === "log" && <LogTab />}
+        {tab === "posts" && <PostsTab />}
+        {tab === "pause" && <PauseTab />}
+        {tab === "notice" && <NoticeTab />}
+        {tab === "cond" && <MallCondTab />}
+        {tab === "users" && <UsersOpsTab open={openUser} setOpen={setOpenUser} />}
         {tab === "legacy" && me && (
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">買時間年代嘅托管交易（平台代收錢）。啱啱好已經唔經手錢，呢度只係處理舊交易遺留嘅爭議同紀錄。</p>
@@ -139,22 +143,42 @@ const TAB_NAME: Record<Tab, string> = {
   feedback: "意見",
   settings: "設定",
   vouchers: "禮券",
-  log: "操作紀錄",
+  log: "我做過咩",
   users: "用戶",
+  posts: "收單",
+  pause: "緊急暫停",
+  notice: "公告",
+  cond: "換泊車條件",
   legacy: "舊版交易",
 };
 
 /** 管理首頁：要處理嘅擺最頂，大格易撳 */
-function AdminHome({ go, isSuper }: { go: (t: Tab) => void; isSuper: boolean }) {
+const TILES: [Tab, string][] = [
+  ["posts", "M9 4h20v30l-5-4-5 4-5-4-5 4zM15 12h8M15 19h8"],
+  ["users", "M19 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM6 34c0-15 26-15 26 0"],
+  ["pause", "M19 4a15 15 0 1 0 0 30 15 15 0 0 0 0-30zM15 14v10M23 14v10"],
+  ["notice", "M5 15v8h6l14 8V7L11 15zM30 14c3 3 3 7 0 10"],
+  ["cond", "M9 34V5h11a8 8 0 0 1 0 17H9"],
+  ["log", "M19 4a15 15 0 1 0 0 30 15 15 0 0 0 0-30zM19 11v9l6 4"],
+];
+
+function AdminHome({ go }: { go: (t: Tab) => void }) {
   const box = useAdminInbox();
+  const { pauses } = useLive();
   const todo: [Tab, number | undefined][] = [
     ["aahReports", box?.reports],
     ["appeals", box?.appeals],
     ["feedback", box?.feedback],
   ];
-  const rest: Tab[] = ["malls", "suspicious", "settings", "log", ...(isSuper ? (["users"] as Tab[]) : []), "legacy"];
+  const rest: Tab[] = ["malls", "suspicious", "settings", "legacy"];
   return (
     <div className="space-y-3" data-testid="admin-home">
+      {pauses.length > 0 && (
+        <button onClick={() => go("pause")} className="w-full rounded-[22px] bg-[#B3261E] text-white min-h-[64px] px-4 py-3 text-left text-[18px] font-black">
+          暫停緊：{pauses.map(pauseName).join("、")}
+          <span className="block text-[15px] font-bold">撳入去開返</span>
+        </button>
+      )}
       <div className="grid grid-cols-3 gap-2.5">
         {todo.map(([t, n]) => (
           <button
@@ -180,6 +204,16 @@ function AdminHome({ go, isSuper }: { go: (t: Tab) => void; isSuper: boolean }) 
             <div className="text-[26px] font-black text-[#FEE64E] leading-tight">{n ?? "–"}</div>
             <div className="text-[14px]">{l}</div>
           </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        {TILES.map(([t, d]) => (
+          <button key={t} onClick={() => go(t)} className="h-[108px] rounded-[24px] bg-card flex flex-col items-center justify-center gap-2">
+            <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+              <path d={d} fill="none" stroke={t === "pause" ? "#B3261E" : "#094E3C"} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="text-[18px] font-black">{TAB_NAME[t]}</span>
+          </button>
         ))}
       </div>
       {rest.map((t) => (
@@ -399,101 +433,6 @@ function AuditTab() {
           {r.note && <div className="pt-1 border-t border-border/50">{r.note}</div>}
         </div>
       ))}
-    </div>
-  );
-}
-
-function UsersTab({ adminId }: { adminId: string }) {
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<any[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
-
-  async function doSearch() {
-    setSearching(true);
-    try { setResults(await searchUsers(q)); }
-    finally { setSearching(false); }
-  }
-
-  async function act(userId: string, action: "user_suspend" | "user_ban" | "user_unban" | "user_warn") {
-    let note: string | undefined;
-    if (action === "user_ban") {
-      const reason = window.prompt("封號原因：", "違反平台規則");
-      if (reason === null) return;
-      note = reason.trim() || "Admin ban";
-    } else {
-      const labels: Record<string, string> = { user_suspend: "確認暫停帳號？", user_unban: "確認解封此用戶？", user_warn: "確認發出警告？" };
-      if (!window.confirm(labels[action])) return;
-    }
-    setBusy(userId + action);
-    try {
-      await adminActOnUser({ admin_id: adminId, target_user_id: userId, action, note });
-      const msg: Record<string, string> = { user_suspend: "已暫停（已記錄）", user_ban: "已封號", user_unban: "已解封", user_warn: "已發出警告" };
-      toast.success(msg[action]);
-      setResults((prev) => prev.map((u) => u.id !== userId ? u : action === "user_ban" ? { ...u, is_banned: true, ban_reason: note } : action === "user_unban" ? { ...u, is_banned: false, ban_reason: null } : action === "user_warn" ? { ...u, warning_count: (u.warning_count ?? 0) + 1 } : u));
-    } catch (e: any) {
-      toast.error("失敗", { description: e?.message });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  return (
-    <div>
-      <div className="flex gap-2 mb-4">
-        <div className="flex-1 flex items-center bg-card border border-border rounded-xl px-3">
-          <Search className="w-4 h-4 text-muted-foreground" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && doSearch()}
-            placeholder="用戶 ID 或名稱"
-            className="flex-1 bg-transparent px-2 py-2.5 text-sm outline-none"
-          />
-        </div>
-        <button onClick={doSearch} disabled={searching} className="px-4 bg-primary text-white text-sm font-semibold rounded-xl disabled:opacity-50">搜尋</button>
-      </div>
-
-      {!results.length && !searching && <p className="text-center text-xs text-muted-foreground py-8">輸入用戶 ID 或名稱搜尋</p>}
-
-      <div className="space-y-2">
-        {results.map((u) => {
-          const banned = (u.is_banned ?? false) === true;
-          const warns = u.warning_count ?? 0;
-          return (
-            <div key={u.id} className="bg-card border border-border rounded-xl p-3">
-              <div className="flex justify-between items-start mb-2">
-                <div>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="font-bold text-sm">{u.name ?? "無名"}</p>
-                    {banned && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">🚫 已封禁</span>}
-                    {warns > 0 && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-warning/10 text-warning-foreground">⚠️ {warns} 次警告</span>}
-                  </div>
-                  <p className="text-xs text-muted-foreground">{u.email ?? ""}</p>
-                  <p className="text-xs text-muted-foreground font-mono">{u.id?.slice(0, 12)}…</p>
-                </div>
-                <div className="text-right text-xs">
-                  <div>評分：{Number(u.rating ?? 0).toFixed(1)}</div>
-                  <div className="text-muted-foreground">完成：{u.deals_count ?? 0}</div>
-                  <div className="text-muted-foreground">爭議：{u.dispute_count ?? 0}</div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => act(u.id, "user_warn")} disabled={busy === u.id + "user_warn"} className="flex-1 bg-warning/10 text-warning-foreground text-xs font-bold py-2 rounded-lg disabled:opacity-50 flex items-center justify-center gap-1"><XCircle className="w-3.5 h-3.5" />警告</button>
-                {banned ? (
-                  <button onClick={() => act(u.id, "user_unban")} disabled={busy === u.id + "user_unban"} className="flex-1 bg-success/10 text-success text-xs font-bold py-2 rounded-lg disabled:opacity-50 flex items-center justify-center gap-1"><CheckCircle className="w-3.5 h-3.5" />解封</button>
-                ) : (
-                  <button onClick={() => act(u.id, "user_ban")} disabled={busy === u.id + "user_ban"} className="flex-1 bg-destructive/10 text-destructive text-xs font-bold py-2 rounded-lg disabled:opacity-50 flex items-center justify-center gap-1"><CheckCircle className="w-3.5 h-3.5" />封號</button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <p className="text-[10px] text-muted-foreground mt-4 text-center">
-        注意：暫停／封號操作暫時只寫入 audit_log，尚未強制登出用戶（待後續 Edge Function）。
-      </p>
     </div>
   );
 }

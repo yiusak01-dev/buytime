@@ -162,8 +162,7 @@ export function createRemote(host: Host) {
         appeal: appeal?.[0] ? { text: appeal[0].text, at: Date.parse(appeal[0].created_at), status: appeal[0].status } : undefined,
         voucherRequests: (vouchers ?? []).map((v: any) => ({ at: Date.parse(v.created_at), status: "pending" as const })),
         lateCancels30d: lateCount ?? 0,
-        penaltyAt: penalty?.[0] ? Date.parse(penalty[0].created_at) : undefined,
-        penaltyNote: penalty?.[0]?.note ?? undefined,
+        ...penaltyOf(prof, penalty?.[0]),
       };
     }
     return user;
@@ -903,6 +902,15 @@ function rowToMatch(m: any, parts: any[], msgs: any[], uid: string, prefs: Local
 }
 
 /** 將 Supabase / function 錯誤轉做用戶睇得明嘅句子 */
+/** 我的版面嗰張紅卡：失約紀錄，或者管理員暫停（兩樣都有就用最新嗰個） */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function penaltyOf(prof: any, p: any): Pick<User, "penaltyAt" | "penaltyNote"> {
+  const at = p ? Date.parse(p.created_at) : 0;
+  const byAdmin = prof.pause_at && prof.banned_until && Date.parse(prof.banned_until) > Date.now() ? Date.parse(prof.pause_at) : 0;
+  if (byAdmin > at) return { penaltyAt: byAdmin, penaltyNote: `原因：${prof.pause_reason ?? "其他"}` };
+  return { penaltyAt: at || undefined, penaltyNote: p?.note ?? undefined };
+}
+
 export function aahErrorText(e: unknown): string {
   const msg = String((e as any)?.message ?? e ?? "");
   let n: RegExpExecArray | null;
@@ -912,6 +920,7 @@ export function aahErrorText(e: unknown): string {
   if ((n = /price too high (\d+)/.exec(msg))) return limitText.priceTooHigh(Number(n[1]));
   if ((n = /bad setting: (.+)/.exec(msg))) return n[1];
   const map: [RegExp, string][] = [
+    [/^paused$/, "暫停緊，遲啲再試。約好咗嘅照樣去得"],
     [/objectionable/, "內容有唔適合嘅字眼，改一改再試"],
     [/blocked/, "你哋其中一方封鎖咗對方，唔可以再互動"],
     [/bad kind|bad user|bad post/, "舉報唔到，請再試"],

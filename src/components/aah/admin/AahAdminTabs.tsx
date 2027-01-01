@@ -543,47 +543,6 @@ export function AahVouchersTab() {
   );
 }
 
-/* ================= 操作紀錄 ================= */
-
-const ACTION_LABEL: Record<string, string> = {
-  appeal_approve: "撤銷停用",
-  appeal_reject: "維持停用",
-  report_warn: "警告",
-  report_ban: "停用 30 日",
-  report_dismiss: "舉報唔成立",
-  voucher_approve: "批准禮券",
-  voucher_reject: "拒絕禮券",
-};
-
-export function AahAdminLogTab() {
-  const { data, error, loading, reload } = useLoad(async () => {
-    const { data: rows, error: e } = await sb().from("aah_admin_actions").select("*").order("created_at", { ascending: false }).limit(200);
-    if (e) throw e;
-    const profiles = await fetchProfiles((rows ?? []).map((r: any) => r.user_id));
-    return { rows: rows ?? [], profiles };
-  }, []);
-  return (
-    <div>
-      <Toolbar onReload={reload} />
-      <StateBox loading={loading} error={error} empty={!!data && data.rows.length === 0} />
-      <div className="space-y-2">
-        {data?.rows.map((r: any) => (
-          <div key={r.id} className="bg-card rounded-xl px-4 py-3 text-sm">
-            <div className="flex items-center justify-between">
-              <b>{ACTION_LABEL[r.action] ?? r.action}</b>
-              <span className="text-xs text-muted-foreground">{fmt(r.created_at)}</span>
-            </div>
-            <div className="text-xs text-muted-foreground mt-0.5">
-              用戶：{nameOf(data.profiles, r.user_id)}・admin {String(r.admin_id).slice(0, 8)}
-            </div>
-            {r.note && <div className="text-xs mt-1">備註：{r.note}</div>}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /* ================= 設定（參考價、每日上限、開關） ================= */
 
 type SettingDef = { key: string; label: string; hint?: string; kind: "money" | "int" | "multiple" | "ratio" | "bool"; required?: boolean; unit?: string };
