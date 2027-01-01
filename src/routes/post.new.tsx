@@ -297,6 +297,18 @@ function NewPost() {
           fragment: { shortBy, minSpend: q.minThreshold, minHours, share },
         };
       }
+      // 商場今日冇換泊車資料（例如假日條件「待確認」）：唔好寫「可以換 0 個鐘」
+      if (q.hours <= 0)
+        return {
+          field: "receiptAmount",
+          headline: "未有今日換泊車資料",
+          saving: null,
+          warn: true,
+          detail: `放之前問清楚${mall.name}今日（${q.dayLabel}）換唔換到。`,
+          max: null,
+          basis: null,
+          hours: 0,
+        };
       const detail = [
         q.rate != null
           ? `按今日（${q.dayLabel}）時租 $${q.rate}`

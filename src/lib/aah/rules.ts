@@ -1,3 +1,4 @@
+import { dayInfo } from "./pricing";
 import type { AahMall, Direction, Post, ScenarioId } from "./types";
 
 /**
@@ -75,13 +76,12 @@ export type PriceCheck = {
   level: "ok" | "over" | "blocked";
 };
 
-/** 香港時間今日係唔係星期六日（用假日時租） */
+/** 香港時間今日係唔係星期六日或者公眾假期（用假日時租） */
 export function hkWeekend(now = Date.now()): boolean {
-  const d = new Date(now + 8 * 3600_000).getUTCDay();
-  return d === 0 || d === 6;
+  return dayInfo(now).weekend;
 }
 
-/** 商場今日嘅停車場時租（星期六日用假日時租，冇就用平日）；冇資料就 null。伺服器 aah__mall_rate 用同一個計法 */
+/** 商場今日嘅停車場時租（星期六日同公眾假期用假日時租，冇就用平日）；冇資料就 null。伺服器 aah__mall_rate 用同一個計法 */
 export function mallRateToday(
   mall: Pick<AahMall, "rateWeekday" | "rateWeekend"> | null | undefined,
   now = Date.now(),

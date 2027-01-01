@@ -1,20 +1,51 @@
-import { calcParkingHours, diningExtraHours, firstDiningTier, hasDiningTier } from "@/lib/parking-rules";
+import {
+  calcParkingHours,
+  diningExtraHours,
+  dropMonThuTiers,
+  firstDiningTier,
+  hasDiningTier,
+} from "@/lib/parking-rules";
 import type { AahMall } from "./types";
 
 /**
- * 香港公眾假期（2026）。上線前請對照 gov.hk 公佈核實；
+ * 香港公眾假期（2026、2027，按政府憲報）。每年 5 月左右公佈下一年，記得補；伺服器 aah__is_hk_holiday 要一齊改；
  * 星期日本身已經當週末計，所以只需要列平日嘅假期。
  */
 export const HK_PUBLIC_HOLIDAYS = new Set<string>([
   "2026-01-01",
-  "2026-02-17", "2026-02-18", "2026-02-19",
-  "2026-04-03", "2026-04-04", "2026-04-06", "2026-04-07",
-  "2026-05-01", "2026-05-25",
+  "2026-02-17",
+  "2026-02-18",
+  "2026-02-19",
+  "2026-04-03",
+  "2026-04-04",
+  "2026-04-06",
+  "2026-04-07",
+  "2026-05-01",
+  "2026-05-25",
   "2026-06-19",
   "2026-07-01",
   "2026-09-26",
-  "2026-10-01", "2026-10-19",
-  "2026-12-25", "2026-12-26",
+  "2026-10-01",
+  "2026-10-19",
+  "2026-12-25",
+  "2026-12-26",
+  "2027-01-01",
+  "2027-02-06",
+  "2027-02-08",
+  "2027-02-09",
+  "2027-03-26",
+  "2027-03-27",
+  "2027-03-29",
+  "2027-04-05",
+  "2027-05-01",
+  "2027-05-13",
+  "2027-06-09",
+  "2027-07-01",
+  "2027-09-16",
+  "2027-10-01",
+  "2027-10-08",
+  "2027-12-25",
+  "2027-12-27",
 ]);
 
 const WEEKDAY_ZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
@@ -25,7 +56,12 @@ export function hkDateParts(ts: number) {
   const y = d.getUTCFullYear();
   const m = String(d.getUTCMonth() + 1).padStart(2, "0");
   const day = String(d.getUTCDate()).padStart(2, "0");
-  return { iso: `${y}-${m}-${day}`, dow: d.getUTCDay(), hour: d.getUTCHours(), minute: d.getUTCMinutes() };
+  return {
+    iso: `${y}-${m}-${day}`,
+    dow: d.getUTCDay(),
+    hour: d.getUTCHours(),
+    minute: d.getUTCMinutes(),
+  };
 }
 
 export type DayInfo = { weekend: boolean; label: string };
@@ -53,8 +89,13 @@ export function discountedRate(cond: string | null | undefined): number | null {
 
 function rulesFor(mall: AahMall, ts: number) {
   const day = dayInfo(ts);
-  const raw = day.weekend ? mall.condWeekend ?? mall.condWeekday : mall.condWeekday;
-  const rate = day.weekend ? mall.rateWeekend ?? mall.rateWeekday : mall.rateWeekday;
+  // 有啲商場「平日」只係一至四：假日欄寫明「五至日」，星期五就用假日規則；只係某一級限一至四，就剷走嗰級
+  const friday = !day.weekend && hkDateParts(ts).dow === 5;
+  const friAsHoliday = friday && !!mall.condWeekend && /五至日/.test(mall.condWeekend);
+  let raw = day.weekend || friAsHoliday ? (mall.condWeekend ?? mall.condWeekday) : mall.condWeekday;
+  if (friday && !friAsHoliday && raw)
+    raw = dropMonThuTiers(raw, `${mall.condWeekday ?? ""} ${mall.condWeekend ?? ""}`);
+  const rate = day.weekend ? (mall.rateWeekend ?? mall.rateWeekday) : mall.rateWeekday;
   const disc = discountedRate(raw);
   // 每個鐘慳到嘅錢：免費就係成個時租；優惠價就係時租減優惠價
   const perHour = rate == null ? null : disc != null ? Math.max(0, rate - disc) : rate;
@@ -71,11 +112,16 @@ export function mallDiningExtra(mall: AahMall | null | undefined): number | null
 export function mallHasDiningRule(mall: AahMall | null | undefined): boolean {
   if (!mall) return false;
   if (mallDiningExtra(mall) != null) return true;
-  return hasDiningTier(normalizeCond(mall.condWeekday)) || hasDiningTier(normalizeCond(mall.condWeekend));
+  return (
+    hasDiningTier(normalizeCond(mall.condWeekday)) || hasDiningTier(normalizeCond(mall.condWeekend))
+  );
 }
 
 /** 今日（平日／假期）邊一級要包括食肆單，例如 { threshold: 400, hours: 2 } */
-export function diningTierToday(mall: AahMall | null | undefined, ts: number): { threshold: number; hours: number } | null {
+export function diningTierToday(
+  mall: AahMall | null | undefined,
+  ts: number,
+): { threshold: number; hours: number } | null {
   if (!mall) return null;
   return firstDiningTier(rulesFor(mall, ts).cond);
 }
@@ -103,7 +149,12 @@ export type ParkingQuote = {
 };
 
 /** 賣家：張收據可以換幾多個鐘、慳幾多；dining = 係咪食肆單 */
-export function quoteParkingReceipt(mall: AahMall, receiptAmount: number, ts: number, opts: { dining?: boolean } = {}): ParkingQuote {
+export function quoteParkingReceipt(
+  mall: AahMall,
+  receiptAmount: number,
+  ts: number,
+  opts: { dining?: boolean } = {},
+): ParkingQuote {
   const { day, cond, rate, perHour, disc } = rulesFor(mall, ts);
   const r = calcParkingHours(cond, receiptAmount, { dining: opts.dining });
   const withDining = opts.dining ? r : calcParkingHours(cond, receiptAmount, { dining: true });
@@ -144,7 +195,12 @@ export function quoteParkingWant(mall: AahMall, hours: number, ts: number) {
  * 買家：輸入幾點入停車場，計實際慳幾多。
  * 停車場一般按「每小時或不足一小時」收費，所以向上取整。
  */
-export function buyerParkingSaving(mall: AahMall, hoursOffered: number, entryTs: number, now: number) {
+export function buyerParkingSaving(
+  mall: AahMall,
+  hoursOffered: number,
+  entryTs: number,
+  now: number,
+) {
   const { day, rate, perHour } = rulesFor(mall, now);
   const parked = Math.max(1, Math.ceil((now - entryTs) / 3600000));
   if (rate == null || perHour == null) return null;
