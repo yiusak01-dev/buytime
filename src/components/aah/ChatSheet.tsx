@@ -1,3 +1,4 @@
+import { DangerHint } from "./DangerHint";
 import { useEffect, useRef, useState } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import { BottomSheet } from "./ui";
@@ -68,6 +69,8 @@ export function ChatSheet({
   presets,
   onSend,
   note,
+  scenario,
+  onReport,
 }: {
   open: boolean;
   onClose: () => void;
@@ -81,6 +84,8 @@ export function ChatSheet({
   /** 唔俾就係淨係睇得（已經完結） */
   onSend?: (text: string) => void;
   note?: string;
+  scenario?: string;
+  onReport?: () => void;
 }) {
   const [text, setText] = useState("");
   const box = useRef<HTMLDivElement>(null);
@@ -100,7 +105,7 @@ export function ChatSheet({
               <div
                 key={m.id ?? i}
                 className={cn(
-                  "flex items-end gap-1.5",
+                  "flex flex-wrap items-end gap-x-1.5",
                   m.from === meId ? "justify-end" : "justify-start",
                 )}
               >
@@ -125,6 +130,7 @@ export function ChatSheet({
                   )}
                   {m.text}
                 </div>
+                {m.from !== meId && <div className="basis-full"><DangerHint text={m.text} scenario={scenario} onReport={onReport} /></div>}
               </div>
             ),
           )}

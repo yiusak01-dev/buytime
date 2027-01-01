@@ -9,6 +9,7 @@ const REASONS: { label: string; kind: string }[] = [
   { label: "單據／飛／券係假，或者資料唔實", kind: "fake" },
   { label: "炒飛、私下加價（例如見面先話要加錢）", kind: "scalping" },
   { label: "要求預先轉數", kind: "prepay" },
+  { label: "叫我去僻靜地方，或者覺得唔安全", kind: "harass" },
   { label: "其他（例如俾錢有爭議）", kind: "other" },
 ];
 
@@ -83,12 +84,12 @@ export function ReportBlockSheet({
         </p>
         {REASONS.map((r) => (
           <button
-            key={r.kind}
+            key={r.label}
             disabled={busy || !target}
             onClick={() => setReason(r)}
-            aria-pressed={reason?.kind === r.kind}
+            aria-pressed={reason === r}
             className={
-              reason?.kind === r.kind
+              reason === r
                 ? "w-full min-h-12 py-2 rounded-2xl border-2 border-[#094E3C] bg-card font-bold text-left px-4"
                 : "w-full min-h-12 py-2 rounded-2xl border border-border font-semibold text-left px-4 disabled:opacity-50"
             }
@@ -146,6 +147,7 @@ export function ReportBlockSheet({
 export function BlockListSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [list, setList] = useState<{ userId: string; nickname: string }[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [sure, setSure] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
     setList(null);
@@ -181,10 +183,10 @@ export function BlockListSheet({ open, onClose }: { open: boolean; onClose: () =
               <span className="flex-1 font-semibold truncate">{b.nickname}</span>
               <button
                 disabled={busy === b.userId}
-                onClick={() => unblock(b.userId, b.nickname)}
+                onClick={() => (sure === b.userId ? unblock(b.userId, b.nickname) : setSure(b.userId))}
                 className="h-9 px-3 rounded-xl border border-border text-sm font-semibold disabled:opacity-50"
               >
-                解除封鎖
+                {sure === b.userId ? "真係解除？再撳" : "解除封鎖"}
               </button>
             </div>
           ))

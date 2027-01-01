@@ -214,3 +214,12 @@ export function dailyLimitMessage(
 export const CONTACT_RE =
   /(\d[\s-]?){8,}|[\w.+-]+@[\w-]+\.[\w.]+|whats\s*app|\bwts\b|\bwa\b|telegram|\btg\b|signal|wechat|微信|line\s*id|\big\b|ig\s*:|instagram/i;
 export const CONTACT_WARNING = "交換聯絡資料有機會令個人資料外洩，請小心。喺 app 入面傾就夠。";
+
+/** 對方呢句有冇危險信號：有就喺訊息下面即刻提一句（唔使伺服器，亦唔會記低內容） */
+export function dangerHint(text: string, scenario?: string): string | null {
+  if (/先.{0,6}(過數|轉數|轉錢|入數|俾錢|付款|轉\s*\$?\d)|轉咗未|轉數快.{0,6}先|訂金|按金|轉.{0,6}留位/.test(text)) return "唔好預先過數。見面攞到先俾錢";
+  if (/後樓梯|樓梯間|天台|廁所|後巷|屋企|車入面|車上|僻靜/.test(text) || (scenario !== "parking" && /停車場|車場/.test(text))) return "淨係喺多人嘅地方見。唔妥可以取消，唔會罰";
+  if (/加價|改收|要收\s*\$?\d|加到\s*\$?\d|加多\s*\$?\d/.test(text)) return "約定價冇變。唔使俾多，可以取消兼舉報";
+  if (CONTACT_RE.test(text)) return "唔使俾電話，喺 app 傾就得";
+  return null;
+}

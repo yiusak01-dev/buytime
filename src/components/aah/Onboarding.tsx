@@ -26,7 +26,7 @@ const KINDS: [ScenarioId, string][] = [
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const [kind, setKind] = useState<ScenarioId>("parking");
   function finish() {
-    markHowSeen(kind);
+    markHowSeen(`${kind}:give`);
     try {
       localStorage.setItem(HOW_KEY, "1");
     } catch {
@@ -57,7 +57,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               type="button"
               aria-pressed={kind === id}
               onClick={() => {
-                markHowSeen(kind);
+                markHowSeen(`${kind}:give`);
                 setKind(id);
               }}
               className={`h-11 rounded-full text-[15px] font-black ${kind === id ? "bg-[#094E3C] text-white" : "bg-white"}`}

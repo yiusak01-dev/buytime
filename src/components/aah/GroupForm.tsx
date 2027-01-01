@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BottomBar } from "./BottomBar";
 import { SCENARIOS } from "@/lib/aah/scenarios";
 import { fmtClock } from "@/lib/aah/geo";
@@ -17,19 +17,36 @@ const MIN = 60000;
 type Key = "shop" | "deal" | "money" | "split" | "at";
 const DEALS = ["第二件半價", "買一送一", "買二送一", "滿額減"];
 
+type Saved = { t: number; shop: string; deal: string; own: string; mine: string; need: string; off: string; split: "half" | "talk" | ""; at: number | null; custom: string; people: number; note: string; edit: Key | null };
+let saved: Saved | null = null;
+let posted = false;
+/** 放咗出去就唔使再記住 */
+export const clearGroupDraft = () => void (posted = true);
+
 export function GroupForm({ mallName, shops, now, busy, blocked, onSubmit }: { mallName?: string; shops: MallShop[]; now: number; busy: boolean; blocked?: string | null; onSubmit: (g: GroupInput) => void }) {
-  const [shop, setShop] = useState("");
-  const [deal, setDeal] = useState("");
-  const [own, setOwn] = useState("");
-  const [mine, setMine] = useState("");
-  const [need, setNeed] = useState("");
-  const [off, setOff] = useState("");
-  const [split, setSplit] = useState<"half" | "talk" | "">("");
-  const [at, setAt] = useState<number | null>(null);
-  const [custom, setCustom] = useState("");
-  const [people, setPeople] = useState(1);
-  const [note, setNote] = useState("");
-  const [edit, setEdit] = useState<Key | null>("shop");
+  // 填到一半走開咗（例如睇私隱政策）：返嚟照用返
+  const [d] = useState(() => (saved && Date.now() - saved.t < 10 * MIN ? saved : null));
+  const [shop, setShop] = useState(d ? d.shop : "");
+  const [deal, setDeal] = useState(d ? d.deal : "");
+  const [own, setOwn] = useState(d ? d.own : "");
+  const [mine, setMine] = useState(d ? d.mine : "");
+  const [need, setNeed] = useState(d ? d.need : "");
+  const [off, setOff] = useState(d ? d.off : "");
+  const [split, setSplit] = useState<"half" | "talk" | "">(d ? d.split : "");
+  const [at, setAt] = useState<number | null>(d ? d.at : null);
+  const [custom, setCustom] = useState(d ? d.custom : "");
+  const [people, setPeople] = useState(d ? d.people : 1);
+  const [note, setNote] = useState(d ? d.note : "");
+  const [edit, setEdit] = useState<Key | null>(d ? d.edit : "shop");
+
+  const keep = useRef<Saved | null>(null);
+  keep.current = { t: Date.now(), shop, deal, own, mine, need, off, split, at, custom, people, note, edit };
+  useEffect(() => {
+    posted = false;
+    return () => {
+      saved = !posted && keep.current?.shop ? { ...keep.current, t: Date.now() } : null;
+    };
+  }, []);
 
   const three = deal === "買二送一";
   const full = deal === "滿額減";
@@ -131,11 +148,11 @@ export function GroupForm({ mallName, shops, now, busy, blocked, onSubmit }: { m
           <Box title={full ? "滿幾多、減幾多？" : "你買嗰件幾錢？"}>
             {full && (
               <div className="grid grid-cols-2 gap-2">
-                <Money label="滿" value={need} onChange={setNeed} ph="500" />
-                <Money label="減" value={off} onChange={setOff} ph="100" />
+                <Money label="滿" value={need} onChange={setNeed} ph="例如 500" />
+                <Money label="減" value={off} onChange={setOff} ph="例如 100" />
               </div>
             )}
-            <Money label={full ? "你買緊" : ""} value={mine} onChange={setMine} ph={full ? "320" : "500"} />
+            <Money label={full ? "你買緊" : ""} value={mine} onChange={setMine} ph={full ? "例如 320" : "例如 500"} />
             <Go disabled={!filled.money} onClick={() => next("money")}>
               {full && filled.money && Number(need) > a ? `仲差 $${Number(need) - a}，下一步` : "下一步"}
             </Go>

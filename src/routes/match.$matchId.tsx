@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Flag, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { DangerHint } from "@/components/aah/DangerHint";
+import { dangerHint } from "@/lib/aah/rules";
 import { GroupCard } from "@/components/aah/GroupCard";
 import { HowFirst, PathBar } from "@/components/aah/HowStory";
 import { Money } from "@/components/aah/GroupForm";
@@ -225,7 +227,9 @@ function MatchPage() {
     ? m.enRouteUser === user.id
       ? ["出發咗", "塞車，遲 5 分鐘", "就到", "唔好意思，有急事", `喺${m.meetPlace}等`]
       : [`喺${m.meetPlace}等`, "唔使急，慢慢嚟", "到咗未？", "唔好意思，有急事"]
-    : [
+    : groupLeft > 0
+      ? ["買咩款？", "等多陣先", "幾點方便？", "唔好意思，有急事"]
+      : [
         `喺${m.meetPlace}等`,
         "我 5 分鐘到",
         "你喺幾樓？",
@@ -360,6 +364,11 @@ function MatchPage() {
                     ? "而家見"
                     : `${fmtClock(m.meetAt)} 見${pastMeet ? "（過咗時間）" : ""}${split?.me != null ? `・你俾 ${usd(split.me)}` : ""}`}
             </div>
+            {!iArrived && !allArrived && !pastMeet && (
+              <div className="text-[17px] font-black mt-1" data-testid="agreed">
+                約好咗！{m.meetAt - now > 10 * MIN ? `${fmtClock(m.meetAt - 5 * MIN)} 左右行過去` : "而家可以行過去"}
+              </div>
+            )}
             {iArrived &&
               !allArrived &&
               !showEnRoute &&
@@ -404,7 +413,7 @@ function MatchPage() {
             </div>
           </div>
           <div className="px-4 pt-4 space-y-3" data-testid="match-steps">
-            {groupPost && <GroupCard post={groupPost} joiner={joinerPrice} amAuthor={amAuthor} other={others.length === 1 ? otherNames : undefined} at={m.meetAt} />}
+            {groupPost && <GroupCard post={groupPost} joiner={joinerPrice} amAuthor={amAuthor} other={others.length === 1 ? otherNames : undefined} at={m.meetAt} meId={user.id} />}
             <div className={cn("bg-card rounded-[24px] px-5 py-4 flex items-center gap-4", groupPost && "hidden")}>
               <PinArt size={46} />
               <div className="text-[22px] font-black leading-tight">{m.meetPlace}</div>
@@ -477,6 +486,30 @@ function MatchPage() {
       )}
 
       <div className="px-4 pt-4 pb-4 space-y-3">
+        {active && lastOther && dangerHint(lastOther.text, m.scenario) && (
+          <div className="bg-card rounded-[22px] p-3.5" data-testid="danger-msg">
+            <div className="text-[16px]">
+              {nameOf(lastOther.from)}：{lastOther.text}
+            </div>
+            <DangerHint text={lastOther.text} scenario={m.scenario} onReport={() => setReportOpen(true)} />
+          </div>
+        )}
+        {active && !live && groupPost && (
+          <div className="bg-card rounded-[24px] p-4 space-y-3" data-testid="partial">
+            <div className="text-[18px] font-black">而家有：你、{otherNames}</div>
+            {amAuthor ? (
+              <Link to="/post/$postId" params={{ postId: groupPost.id }} className="h-14 rounded-full bg-[#FDB801] text-[17px] font-black grid place-items-center">
+                {groupPost.leaveAt > now
+                  ? groupPost.interests.some((i) => i.status === "pending")
+                    ? `有 ${groupPost.interests.filter((i) => i.status === "pending").length} 個人想夾，去揀`
+                    : `仲搵緊人，${fmtClock(groupPost.leaveAt)} 截止・加時`
+                  : "再搵人"}
+              </Link>
+            ) : (
+              <div className="text-[16px]">{groupPost.leaveAt > now ? `仲搵緊人，${fmtClock(groupPost.leaveAt)} 截止` : "搵人時間過咗，傾吓或者退出"}</div>
+            )}
+          </div>
+        )}
         {active && !live && (
           <button
             onClick={() => setCancelOpen(true)}
@@ -506,10 +539,10 @@ function MatchPage() {
             >
               {allArrived
                 ? m.scenario === "parking"
-                  ? "換唔到，取消"
+                  ? "換唔到，取消（唔會罰）"
                   : m.scenario === "groupbuy"
-                    ? "買唔成，取消"
-                    : "取消今次"
+                    ? "買唔成，取消（唔會罰）"
+                    : "取消今次（唔會罰）"
                 : lateIfCancel
                   ? "取消"
                   : "取消（唔會罰）"}
@@ -524,7 +557,7 @@ function MatchPage() {
             {m.cancelledBy === user.id && m.lateCancel && (
               <div className="text-sm text-amber-800">佢到咗你先取消，記咗一次。</div>
             )}
-            <div className="text-[17px] font-bold">唔使俾錢{m.cancelledBy === user.id && m.lateCancel ? "" : "，你冇扣分"}</div>
+            <div className="text-[17px] font-bold">{m.price && !iTake ? "今次冇收到錢" : "唔使俾錢"}{m.cancelledBy === user.id && m.lateCancel ? "" : "，你冇扣分"}</div>
             {m.authorId === user.id && matchPost?.status === "open" && matchPost.leaveAt > now && (
               <div className="bg-card rounded-[24px] p-4 space-y-3 text-left" data-testid="relisted">
                 <div className="text-[17px] font-black">
@@ -809,10 +842,11 @@ function MatchPage() {
               <>
                 <button
                   onClick={() => void act(aah.confirmMeet(m.id))}
+                  disabled={!!split && split.short > 0}
                   className={primary}
                   data-testid="confirm-meet"
                 >
-                  確認 {fmtClock(m.meetAt)} 見
+                  {split && split.short > 0 ? `仲差 $${split.short}，未減到` : <>確認 {fmtClock(m.meetAt)} 見{split?.me != null ? `・俾 ${usd(split.me)}` : ""}</>}
                 </button>
                 <div className="text-center text-[15px] text-muted-foreground">
                   {others.length > 1 ? "全部人" : "雙方"}確認先算約好；約好唔嚟，重犯會暫停，
@@ -830,6 +864,7 @@ function MatchPage() {
                 <div className="w-full min-h-[58px] rounded-full border-[3px] border-dashed border-[#B9CDC2] text-[17px] font-bold grid place-items-center px-4 text-center">
                   {iArrived ? `你到咗，等緊 ${otherNames}` : `等緊 ${otherNames}，唔使做嘢`}
                 </div>
+                <div className="text-center text-[15px]">{fmtClock(m.meetAt)} 都未確認，就當未約成，唔會罰</div>
                 {!iArrived && (
                   <button onClick={arrive} className="w-full h-10 text-[16px] font-bold underline underline-offset-4">
                     我已經到咗
@@ -903,6 +938,11 @@ function MatchPage() {
         isRead={readByAll}
         presets={active ? presets : []}
         onSend={active ? guardedSend : undefined}
+        scenario={m.scenario}
+        onReport={() => {
+          setChatOpen(false);
+          setReportOpen(true);
+        }}
         note={
           active
             ? undefined
@@ -950,7 +990,7 @@ function MatchPage() {
       {howOpen && <HowFirst id={m.scenario} role={m.scenario !== "groupbuy" && iTake ? "take" : "give"} force onClose={() => setHowOpen(false)} />}
       <BottomSheet open={priceOpen} onClose={() => setPriceOpen(false)} title="你件貨而家幾錢？">
         <div className="space-y-3 pb-2">
-          <Money label="" value={newPrice} onChange={setNewPrice} ph="500" />
+          <Money label="" value={newPrice} onChange={setNewPrice} ph="例如 500" />
           <div className="text-[16px] font-bold text-center">改咗要 {otherNames} 再確認，先算約好</div>
           <button
             disabled={!Number(newPrice)}
@@ -1012,6 +1052,7 @@ function MatchPage() {
           )}
           {[
             ...(voidReason ? [voidReason] : []),
+            ...(iTake && !free ? ["對方臨時加價，唔要喇", "對方要先過數，唔要喇"] : []),
             "唔好意思，有急事要走",
             "唔好意思，唔需要喇",
             "唔好意思，等唔到要走",
@@ -1136,6 +1177,7 @@ function ChangeMeetSheet({
         >
           {at ? `改做 ${fmtClock(at)} 見，問對方得唔得` : "改好，問對方得唔得"}
         </button>
+        <div className="text-[15px] text-center">改咗，原本 {fmtClock(match.meetAt)} 就取消；對方確認先算約好</div>
         <p className="text-xs text-muted-foreground">改咗之後，對方要再確認一次。</p>
       </div>
     </BottomSheet>

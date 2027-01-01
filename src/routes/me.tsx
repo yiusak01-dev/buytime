@@ -271,8 +271,9 @@ function MePage() {
                           : `・${m.meetPlace} ${fmtClock(m.meetAt)}`;
                       })()}
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      同{" "}
+                    <div className="text-[14px] text-muted-foreground">
+                      {m.scenario === "groupbuy" ? "夾單" : m.authorId === user.id ? "你放嘅" : "你想要嘅"}
+                      {m.price != null ? `・${m.price > 0 ? `$${m.price}` : "免費"}` : ""}・同{" "}
                       {m.participants
                         .filter((p) => p.userId !== user.id)
                         .map((p) => p.name)

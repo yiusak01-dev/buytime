@@ -6,6 +6,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { PushPrompt } from "@/components/aah/PushPrompt";
 import { BottomSheet, Chip, DemoBadge } from "@/components/aah/ui";
 import { RegisterSheet } from "@/components/aah/RegisterSheet";
+import { DangerHint } from "@/components/aah/DangerHint";
 import { GroupCard } from "@/components/aah/GroupCard";
 import { Money } from "@/components/aah/GroupForm";
 import { HowFirst, PathBar, StepPics } from "@/components/aah/HowStory";
@@ -385,7 +386,10 @@ function PostDetailView({ post }: { post: Post }) {
 
   // 夾單：講明平分而又計到數，就要填自己嗰件幾錢，應承之前已經知俾幾多
   const group = post.scenario === "groupbuy";
-  const needPrice = group && post.fields.split === "half" && (post.needCount ?? 1) === 1 && dealSaving(post.fields, 100, 100) != null;
+  const needPrice =
+    group &&
+    post.fields.split === "half" &&
+    ((post.needCount ?? 1) > 1 ? post.fields.deal === "買二送一" : dealSaving(post.fields, 100, 100) != null);
   const joiner = needPrice && Number(myPrice) > 0 ? Number(myPrice) : null;
   const short = group ? splitOf(post, joiner, false).short : 0;
   const role = group || authorRole(post.direction) === "giver" ? "take" : "give";
@@ -441,7 +445,7 @@ function PostDetailView({ post }: { post: Post }) {
           </div>
           {group ? (
             <div className="w-full mt-4">
-              <GroupCard post={post} joiner={mine.offer} amAuthor={false} other={post.authorName} />
+              <GroupCard post={post} joiner={mine.offer} amAuthor={false} other={post.authorName} meId={user.id} />
             </div>
           ) : (
             <>
@@ -501,6 +505,11 @@ function PostDetailView({ post }: { post: Post }) {
           isRead={(at) => (mine.authorReadAt ?? 0) >= at}
           presets={["你仲喺唔喺度？", "我喺附近", "幾時方便？"]}
           onSend={chatSend}
+          scenario={post.scenario}
+          onReport={() => {
+            setChatOpen(false);
+            setReportOpen(true);
+          }}
         />
       </AppLayout>
     );
@@ -527,7 +536,7 @@ function PostDetailView({ post }: { post: Post }) {
         {needPrice && open && !mine && (
           <div className="bg-card rounded-[26px] p-4 space-y-3" data-testid="my-item-price">
             <div className="text-[20px] font-black">你買嗰件幾錢？</div>
-            <Money label="" value={myPrice} onChange={setMyPrice} ph={short > 0 ? String(short) : "500"} />
+            <Money label="" value={myPrice} onChange={setMyPrice} ph={`例如 ${short > 0 ? short : 500}`} />
             {short > 0 && <div className="text-[16px] font-bold">仲差 ${short} 先夠數</div>}
           </div>
         )}
@@ -1032,7 +1041,7 @@ function MyPostView({ post }: { post: Post }) {
             />
             <div className="text-[16px] font-bold">仲有幾耐叫到你張？</div>
             <div className="flex flex-wrap gap-2">
-              {[5, 10, 15, 20].filter((n) => now + n * 60000 <= post.leaveAt).map((n) => (
+              {[3, 5, 7, 10, 15, 20].filter((n) => now + n * 60000 <= post.leaveAt).map((n) => (
                 <Chip key={n} active={callMins === n} onClick={() => setCallMins(callMins === n ? null : n)}>
                   {n} 分鐘
                 </Chip>
@@ -1142,12 +1151,18 @@ function MyPostView({ post }: { post: Post }) {
                       {last.text}
                     </div>
                   )}
+                  {it.messages.some((x) => x.from === it.userId) && (
+                    <DangerHint
+                      text={it.messages.filter((x) => x.from === it.userId).map((x) => x.text).join("｜")}
+                      scenario={post.scenario}
+                    />
+                  )}
                   <div className="text-[15px] font-bold text-center">
                     {group && (post.needCount ?? 1) > 1 ? "收咗可以先傾偈，齊人先約見面" : "揀咗要等佢確認，先算約好"}
                   </div>
                   <div className="flex justify-between text-[15px] text-muted-foreground">
                     <button
-                      onClick={() => act(aah.declineInterest(post.id, it.userId))}
+                      onClick={() => act(aah.declineInterest(post.id, it.userId), `已經話咗俾${it.name}知`)}
                       className="h-9 underline underline-offset-4"
                     >
                       唔揀佢

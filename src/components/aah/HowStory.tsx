@@ -158,17 +158,17 @@ export function markHowSeen(id: string) {
 
 /** 每個功能第一次用先彈，睇過就唔再彈；force = 自己撳「點玩」 */
 export function HowFirst({ id, role, force, onClose }: { id: ScenarioId; role: StoryRole; force?: boolean; onClose?: () => void }) {
-  const [auto, setAuto] = useState(() => !seen(id));
+  const [auto, setAuto] = useState(() => !seen(`${id}:${role}`));
   if (!auto && !force) return null;
   return (
     <div role="dialog" aria-modal="true" aria-label="點玩" data-testid="how-first" className="fixed inset-0 z-[1000000000] bg-[#FEE64E] text-[#10352A]">
       <div className="max-w-lg mx-auto h-full flex flex-col gap-3 px-5 pt-[max(calc(env(safe-area-inset-top)+8px),20px)] pb-[max(env(safe-area-inset-bottom),16px)]">
-        <h1 className="text-[26px] font-black">點玩？睇圖就明</h1>
+        <h1 className="text-[26px] font-black">點玩？睇圖就明 <span className="text-[16px] font-bold">銀碼係例子</span></h1>
         <HowStory id={id} role={role} fit />
         <button
           type="button"
           onClick={() => {
-            markHowSeen(id);
+            markHowSeen(`${id}:${role}`);
             setAuto(false);
             onClose?.();
           }}

@@ -35,7 +35,7 @@ import {
   type ReceiptDateCheck,
 } from "@/lib/aah/receipt";
 import { useMallShops } from "@/lib/aah/shops";
-import { GroupForm, type GroupInput } from "@/components/aah/GroupForm";
+import { clearGroupDraft, GroupForm, type GroupInput } from "@/components/aah/GroupForm";
 import { HowFirst } from "@/components/aah/HowStory";
 import type { AahMall } from "@/lib/aah/types";
 import { useAahMalls, demoAudience } from "@/lib/aah/malls";
@@ -80,6 +80,20 @@ const ownShops = (list: string[], shops: MallShop[]) => {
 };
 
 export type QuickKind = "receipt" | "want" | "dining" | "offer" | "offerwant" | "groupbuy";
+type Draft = {
+  quick: QuickKind;
+  at: number;
+  fields: Record<string, string>;
+  shop: string;
+  price: string;
+  free: boolean;
+  pay: PayMethod[];
+  remark: string;
+  leaveMode: number | "custom";
+  customTime: string;
+};
+/** 記住未放出去嗰張（淨係喺記憶體） */
+let draft: Draft | null = null;
 const QUICK_KINDS: QuickKind[] = ["receipt", "want", "dining", "offer", "offerwant", "groupbuy"];
 const QUICK_SETUP: Record<QuickKind, { scenario: ScenarioId; direction: Direction }> = {
   receipt: { scenario: "parking", direction: "have" },
@@ -139,6 +153,8 @@ function NewPost() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const published = useRef(false);
+  const snap = useRef<Omit<Draft, "at" | "quick"> | null>(null);
+  snap.current = { fields, shop, price, free, pay, remark, leaveMode, customTime };
 
   const s = scenario ? SCENARIOS[scenario] : null;
   // 商場舖頭名單（冇名單就唔判斷）；影單據讀到嘅日期同舖名
@@ -187,6 +203,18 @@ function NewPost() {
     quickDone.current = true;
     const q = QUICK_SETUP[quick];
     pickScenario(q.scenario, q.direction);
+    // 填到一半走開咗（例如睇私隱政策）：返嚟照用返填咗嘅嘢
+    if (draft && draft.quick === quick && Date.now() - draft.at < 10 * MIN) {
+      setFields(draft.fields);
+      setShop(draft.shop);
+      setPrice(draft.price);
+      setFree(draft.free);
+      setPay(draft.pay);
+      setRemark(draft.remark);
+      setLeaveMode(draft.leaveMode);
+      setCustomTime(draft.customTime);
+    }
+    draft = null;
     if (quick === "receipt") {
       const photo = takePendingPhoto();
       if (photo) void onPhoto(photo, "receiptAmount");
@@ -385,19 +413,8 @@ function NewPost() {
     ? priceCheck({ scenario, direction, price: 0, ...unitsFor }, rules)
     : null;
 
-  // 一撳發佈：用戶未填價錢時用嘅價（泊車、有面值嘅優惠用建議價，唔會高過參考價；冇面值嘅優惠用免費）
-  // 餐廳排隊飛唔預設免費，要自己填多謝金（或者揀免費）
-  // 只會喺用戶撳發佈掣先用，掣上面寫明係幾多錢
-  const quickPrice = useMemo((): number | null => {
-    if (!s || !s.hasPrice || free || price !== "") return null;
-    if (s.id === "parking") {
-      if (suggestion?.max == null || suggestion.max <= 0) return null;
-      return refInfo ? Math.min(suggestion.max, refInfo.ref) : suggestion.max;
-    }
-    if (s.id === "offer") return suggestion?.max != null && suggestion.max > 0 ? suggestion.max : 0;
-    return null;
-  }, [s, free, price, suggestion, refInfo?.ref]); // eslint-disable-line react-hooks/exhaustive-deps
-  const effPrice = priceNum ?? quickPrice;
+  // 價錢一定要自己揀：自動跳價令人以為自己揀咗（第二轉試玩有三個人中招）
+  const effPrice = priceNum;
   const pcRaw = scenario
     ? priceCheck({ scenario, direction, price: effPrice, ...unitsFor }, rules)
     : null;
@@ -449,6 +466,7 @@ function NewPost() {
   useEffect(
     () => () => {
       const d = draftRef.current;
+      if (quick && snap.current && !published.current) draft = { ...snap.current, quick, at: Date.now() };
       if (d.scenario && !published.current)
         logEvent("post_abandon", { scenario: d.scenario, direction: d.direction });
     },
@@ -524,6 +542,7 @@ function NewPost() {
         { mallRate },
       );
       published.current = true;
+      clearGroupDraft();
       logEvent("post_done", { scenario: "groupbuy", direction: "join" });
       navigate({ to: "/post/$postId", params: { postId: post.id }, replace: true });
     } catch (e) {
@@ -730,7 +749,6 @@ function NewPost() {
 
   /** 價錢快捷：建議價同半價（或者最常見嘅細額） */
   const quickPrices = (() => {
-    // 唔跟 quickPrice（揀咗價之後佢會變空，啲掣會跳）
     const max = suggestion?.max && suggestion.max > 0 ? suggestion.max : null;
     const ref = refInfo?.ref && refInfo.ref > 0 ? Math.round(refInfo.ref) : null;
     const top = max != null && ref != null ? Math.min(max, ref) : (max ?? ref ?? 20);
@@ -755,11 +773,11 @@ function NewPost() {
               ? `價錢太高：最多 $${pc.cap}`
               : missing
                 ? `仲要${missing}`
-                : s?.hasPrice && priceNum == null && quickPrice != null
-                  ? quickPrice > 0
-                    ? `以 $${quickPrice} 放出去`
-                    : "免費放出去"
-                  : "放出去";
+                : s?.hasPrice && direction === "have" && priceNum != null
+                    ? priceNum > 0
+                      ? `以 $${priceNum} 放出去`
+                      : "免費放出去"
+                    : "放出去";
 
   // 「更多設定」入面揀咗咩：收埋都睇到
   const moreSummary = useMemo(() => {
@@ -1072,12 +1090,16 @@ function NewPost() {
 
               {clockMode && shownFields.filter(essentialField).map(renderField)}
               {s.id === "offer" && direction === "have" && (
-                <Chip
-                  active={fields.today === "1"}
-                  onClick={() => setFields((x) => ({ ...x, today: x.today === "1" ? "" : "1" }))}
-                >
-                  張券今日到期
-                </Chip>
+                <Section title="張券幾時到期？" hint={fields.today === "1" ? "最遲今晚 23:59 落架" : undefined}>
+                  <div className="flex gap-2">
+                    <Chip active={fields.today === "1"} onClick={() => setFields((x) => ({ ...x, today: "1" }))}>
+                      今日
+                    </Chip>
+                    <Chip active={fields.today === "0"} onClick={() => setFields((x) => ({ ...x, today: "0" }))}>
+                      聽日或之後
+                    </Chip>
+                  </div>
+                </Section>
               )}
               {((s.id === "parking" && direction === "have") ||
                 (s.id === "offer" && direction === "have")) && (
@@ -1262,10 +1284,7 @@ function NewPost() {
                 >
                   <div className="grid grid-cols-[1fr_1fr_1fr_1.25fr] gap-2">
                     {[0, ...quickPrices].map((v) => {
-                      const on =
-                        v === 0
-                          ? free || (price === "" && quickPrice === 0)
-                          : !free && (price === "" ? quickPrice === v : Number(price) === v);
+                      const on = v === 0 ? free : !free && price !== "" && Number(price) === v;
                       return (
                         <button
                           key={v}
@@ -1376,7 +1395,7 @@ function NewPost() {
                 >
                   <span className="min-w-0">
                     <span className="block text-[17px] font-bold">
-                      {leaveAt ? `等到 ${fmtClock(leaveAt)}` : "幾時走？"}
+                      {leaveAt ? `${fmtClock(leaveAt)} 落架（撳呢度改）` : "幾時走？"}
                       {mall ? `・${shortMall(mall.name)}` : ""}
                     </span>
                     <span className="block text-[14px] text-muted-foreground truncate">
@@ -1409,7 +1428,7 @@ function NewPost() {
 
                     {shownFields.filter((f) => !essentialField(f)).map(renderField)}
 
-                    {s.hasPrice && !free && !(price === "" && quickPrice === 0) && (
+                    {s.hasPrice && !free && (
                       <Section
                         title={direction === "want" ? "你可以點俾錢" : "你收邊種錢"}
                         hint="下次會自動記住"
