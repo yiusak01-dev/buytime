@@ -1,5 +1,6 @@
 import { Fold, Stamp, initial } from "@/components/aah/Tix";
-import { useStamps } from "@/lib/aah/stamps";
+import { stampName, useStamps } from "@/lib/aah/stamps";
+import { inboxTodo, useAdminInbox } from "@/lib/aah/adminInbox";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ChevronRight, KeyRound, Loader2, LogOut, Pencil, ShieldAlert, Trash2 } from "lucide-react";
@@ -122,24 +123,14 @@ function MePage() {
   const showPenalty = banned || recentRecord || (!!appeal && appeal.status === "pending");
   const mode = useAahMode();
 
-  // 印花簿：儲到嘅排前，後面擺幾個常去／熱門商場做「未儲到」
-  const { stamps, saved, total } = useStamps(malls);
-  const [allStamps, setAllStamps] = useState(false);
-  const book = useMemo(() => {
-    const have = new Set(stamps.map((x) => x.mallId));
-    const fav = (user.favMalls ?? [])
-      .map((id) => malls.find((m) => m.id === id))
-      .filter((m) => !!m);
-    const hot = [...malls].sort((a, b) => (b.traffic ?? 0) - (a.traffic ?? 0));
-    const rest = [...fav, ...hot].filter(
-      (m, i, arr) => !have.has(m.id) && arr.findIndex((x) => x.id === m.id) === i,
-    );
-    const want = Math.max(6, Math.ceil((stamps.length + 1) / 3) * 3);
-    return [
-      ...stamps.map((x) => ({ id: x.mallId, name: x.name, count: x.count })),
-      ...rest.slice(0, want - stamps.length).map((m) => ({ id: m.id, name: m.name, count: 0 })),
-    ];
-  }, [stamps, malls, user.favMalls]);
+  // 印花：永遠兩行六格 —— 最近儲到嘅，加你而家身處嘅商場
+  const { stamps, districts, totalMalls, saved, total } = useStamps(malls);
+  const hereName = current.mall ? stampName(current.mall.name) : null;
+  const hereNew = !!hereName && !stamps.some((x) => x.key === hereName);
+  const front = stamps.slice(0, hereNew ? 5 : 6);
+  const inbox = useAdminInbox();
+  const todo = inboxTodo(inbox);
+  const sealed = districts.filter((d) => d.seal && d.full).length;
 
   return (
     <AppLayout>
@@ -204,6 +195,27 @@ function MePage() {
               <div className="text-xs text-red-800">申訴期（48 小時）已經過咗。</div>
             )}
           </div>
+        )}
+
+        {/* 管理：淨係管理員見到（伺服器決定） */}
+        {inbox && (
+          <Link
+            to="/admin"
+            className="flex items-center gap-3 rounded-[22px] bg-[#10352A] text-white px-5 min-h-[66px]"
+            data-testid="admin-entry"
+          >
+            <ShieldAlert className="w-6 h-6 text-[#FEE64E] shrink-0" />
+            <span className="flex-1">
+              <span className="block text-[18px] font-black">管理</span>
+              <span className="block text-[14px] text-[#CFE3DA]">淨係你見到</span>
+            </span>
+            <span
+              className="h-9 px-3.5 rounded-full text-[15px] font-black grid place-items-center"
+              style={todo ? { background: "#FDB801", color: "#10352A" } : { background: "#1C6350" }}
+            >
+              {todo ? `${todo} 個要處理` : "冇嘢等處理"}
+            </span>
+          </Link>
         )}
 
         {/* 進行中 */}
@@ -306,27 +318,46 @@ function MePage() {
         </div>
 
         {/* 商場印花：喺邊個商場成功交收過就有，冇獎、冇排名 */}
-        <section className="bg-card rounded-[26px] px-4 pt-4 pb-5" data-testid="stamps">
+        <section className="bg-card rounded-[26px] px-4 pt-4 pb-1" data-testid="stamps">
           <div className="flex items-baseline justify-between px-1 pb-3.5">
             <h2 className="text-[20px] font-black">商場印花</h2>
-            <span className="text-[16px] font-bold text-[#14704F]">{stamps.length} 個</span>
+            <span className="text-[16px] font-bold text-[#14704F]">
+              <b className="text-[25px] font-black">{stamps.length}</b>／{totalMalls}
+            </span>
           </div>
-          <div className="grid grid-cols-3 gap-y-3.5 justify-items-center">
-            {(allStamps ? book : book.slice(0, 9)).map((x) => (
-              <Stamp key={x.id} name={x.name} count={x.count} />
-            ))}
-          </div>
-          {book.length > 9 && (
-            <button
-              onClick={() => setAllStamps((v) => !v)}
-              className="w-full h-11 mt-2 text-[16px] font-bold underline underline-offset-4"
-            >
-              {allStamps ? "收埋" : "睇晒"}
-            </button>
+          {front.length > 0 || hereNew ? (
+            <div className="grid grid-cols-3 gap-y-3.5 justify-items-center">
+              {front.map((x) => (
+                <Stamp key={x.key} name={x.name} count={x.count} />
+              ))}
+              {hereNew && hereName && <Stamp name={hereName} count={0} here />}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 justify-items-center">
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className="w-[94px] h-[94px] rounded-full border-[3px] border-dashed border-[#A9B8B0]"
+                />
+              ))}
+            </div>
           )}
-          <div className="text-[14px] text-muted-foreground text-center mt-3">
-            {stamps.length ? "5 次變銀印，10 次變金印" : "喺商場成功交收一次，就有印花"}
+          <div className="text-[15px] text-muted-foreground text-center mt-3.5">
+            {hereNew
+              ? `喺${hereName}交收一次就有`
+              : stamps.length === 0
+                ? "個個商場都儲得，交收一次就有"
+                : sealed > 0
+                  ? `揭曉咗 ${sealed} 個地區印`
+                  : "儲齊一區，揭曉隱藏印花"}
           </div>
+          <Link
+            to="/stamps"
+            className="h-[52px] flex items-center justify-center gap-1.5 text-[18px] font-black"
+          >
+            {stamps.length ? "睇晒我啲印花" : "打開印花簿"}
+            <ChevronRight className="w-5 h-5" strokeWidth={3} />
+          </Link>
         </section>
 
         {/* 紀錄：一張卡、按日分組、預設淨係睇最近 5 個（好多就撳「睇晒」） */}

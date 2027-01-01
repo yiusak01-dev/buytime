@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Search, Plus, UserRound } from "lucide-react";
 import { useMemo } from "react";
 import { useAahState } from "@/lib/aah/store";
+import { inboxTodo, useAdminInbox } from "@/lib/aah/adminInbox";
 
 /** 搵、放、我的三個主畫面共用嘅底部列：每頁位置一樣 */
 export function BottomNav() {
@@ -14,6 +15,8 @@ export function BottomNav() {
       ),
     [matches, user.id],
   );
+
+  const todo = inboxTodo(useAdminInbox());
 
   const items = [
     { to: "/" as const, label: "搵", Icon: Search, on: pathname === "/" },
@@ -34,7 +37,7 @@ export function BottomNav() {
           >
             <span className="relative">
               <Icon className="w-6 h-6 text-[#094E3C]" strokeWidth={3} />
-              {to === "/me" && hasActive && (
+              {to === "/me" && (hasActive || todo > 0) && (
                 <span className="absolute -top-0.5 -right-1 w-3 h-3 rounded-full bg-[#D63A1E] ring-2 ring-card" />
               )}
             </span>

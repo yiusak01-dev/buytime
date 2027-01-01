@@ -33,8 +33,8 @@ import type { Match } from "@/lib/aah/types";
 import { BottomBar } from "@/components/aah/BottomBar";
 import { ChatRow, ChatSheet } from "@/components/aah/ChatSheet";
 import { AnimatedMark } from "@/components/aah/BrandMark";
-import { Face, Fold, MeetMap, PinArt, Stamp, shortMall, stampTier } from "@/components/aah/Tix";
-import { savedOf, useStamps } from "@/lib/aah/stamps";
+import { Face, Fold, MeetMap, PinArt, Seal, Stamp, stampTier } from "@/components/aah/Tix";
+import { savedOf, stampName, useStamps } from "@/lib/aah/stamps";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/match/$matchId")({
@@ -1019,16 +1019,38 @@ function DoneView({
   report: ReactNode;
 }) {
   const { malls } = useAahMalls();
-  const { stamps, ready } = useStamps(malls);
+  const { stamps, ready, counted, districts } = useStamps(malls);
+  const navigate = useNavigate();
+  const [revealOff, setRevealOff] = useState(false);
+  const [revealOn, setRevealOn] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const { user } = useAahState();
   // 啱啱完成先震一下；睇返舊紀錄唔震
   useEffect(() => {
     if (Date.now() - (m.endedAt ?? 0) < 60000) buzz();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const count = Math.max(1, stamps.find((x) => x.mallId === m.mallId)?.count ?? 1);
+  const mall = stampName(m.mallName);
+  const isCounted = !ready || counted.has(m.id);
+  const have = stamps.find((x) => x.key === mall)?.count ?? 0;
+  const count = isCounted ? Math.max(1, have) : have;
   const tier = stampTier(count);
-  const mall = shortMall(m.mallName);
+  // 呢次啱啱儲齊成區：揭曉隱藏地區印（淨係啱完成嗰陣，睇返舊紀錄唔彈）
+  const area = districts.find((x) => x.malls.some((y) => y.key === mall));
+  const unlocked =
+    ready &&
+    isCounted &&
+    count === 1 &&
+    !!area?.seal &&
+    area.full &&
+    Date.now() - (m.endedAt ?? 0) < 10 * 60000;
+  useEffect(() => {
+    if (!unlocked) return;
+    const id = setTimeout(() => {
+      setRevealOn(true);
+      void buzz();
+    }, 2200);
+    return () => clearTimeout(id);
+  }, [unlocked]);
   const line =
     m.scenario === "groupbuy"
       ? "夾到喇"
@@ -1057,15 +1079,21 @@ function DoneView({
           className="w-full bg-card rounded-[26px] px-5 py-4 mt-6 flex items-center gap-5 text-left"
           data-testid="stamp-card"
         >
-          <Stamp name={m.mallName} count={count} pop />
+          <Stamp name={m.mallName} count={count} pop={isCounted} />
           <div className="min-w-0">
             <div className="text-[20px] font-black leading-snug">
-              {!ready || count === 1 ? `儲到 ${mall} 印花` : `${mall} 第 ${count} 次`}
+              {!isCounted
+                ? "今次唔計印花"
+                : count === 1
+                  ? `儲到 ${mall} 印花`
+                  : `${mall} 第 ${count} 次`}
             </div>
             <div className="text-[16px] text-muted-foreground">
-              {tier.next
-                ? `再 ${tier.next - count} 次變${tier.next === 5 ? "銀印" : "金印"}`
-                : "金印喇！"}
+              {!isCounted
+                ? "一日一個商場、一星期同一個人，各計一次"
+                : tier.next
+                  ? `再 ${tier.next - count} 次變${tier.next === 5 ? "銀印" : "金印"}`
+                  : "金印喇！"}
             </div>
           </div>
         </div>
@@ -1094,7 +1122,7 @@ function DoneView({
 
         <div className="flex-1" />
         <Link
-          to="/me"
+          to="/stamps"
           className="w-full h-[60px] rounded-full bg-[#094E3C] text-white text-[20px] font-black grid place-items-center mt-6"
         >
           睇我啲印花
@@ -1110,6 +1138,38 @@ function DoneView({
           )}
         </div>
       </div>
+      {unlocked && revealOn && !revealOff && area && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="揭曉隱藏印花"
+          data-testid="seal-reveal"
+          className="fixed inset-0 z-[70] bg-[#FEE64E] flex flex-col items-center text-center px-6 pt-[max(4.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+        >
+          <div className="text-[20px] font-black">
+            {area.name} {area.got}/{area.malls.length} 儲齊！
+          </div>
+          <div className="mt-7">
+            <Seal district={area.name} malls={area.malls.length} pop />
+          </div>
+          <h2 className="text-[32px] font-black mt-7">揭曉隱藏印花！</h2>
+          {districts.some((x) => x.seal && !x.full) && (
+            <div className="text-[17px]">
+              仲有 {districts.filter((x) => x.seal && !x.full).length} 個等你發現
+            </div>
+          )}
+          <div className="flex-1" />
+          <button
+            onClick={() => navigate({ to: "/stamps", search: { d: area.name } })}
+            className="w-full max-w-lg h-[60px] rounded-full bg-[#094E3C] text-white text-[20px] font-black"
+          >
+            睇印花簿
+          </button>
+          <button onClick={() => setRevealOff(true)} className="h-12 text-[16px] font-bold">
+            遲啲先
+          </button>
+        </div>
+      )}
       <ChatSheet
         open={chatOpen}
         onClose={() => setChatOpen(false)}

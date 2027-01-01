@@ -798,6 +798,56 @@ export function AahSuspiciousTab() {
   );
 }
 
+/* ================= 商場數據：邊個場最多人放、最多交收 ================= */
+
+type MallStat = {
+  mall_id: string;
+  mall_name: string;
+  posts: number;
+  completed: number;
+  people: number;
+  parking: number;
+  dining: number;
+  offer: number;
+  groupbuy: number;
+};
+
+export function AahMallStatsTab() {
+  const [days, setDays] = useState<"7" | "30" | "365">("30");
+  const { data, error, loading, reload } = useLoad(async () => {
+    const { data, error } = await sb().rpc("aah_admin_mall_stats", { p_days: Number(days) });
+    if (error) throw error;
+    return (data ?? []) as MallStat[];
+  }, [days]);
+  const max = Math.max(1, ...(data ?? []).map((r) => r.completed));
+  return (
+    <div>
+      <Toolbar onReload={reload}>
+        <Seg value={days} onChange={setDays} options={[["7", "7 日"], ["30", "30 日"], ["365", "一年"]]} />
+      </Toolbar>
+      <StateBox loading={loading} error={error} empty={!!data && data.length === 0} />
+      <div className="space-y-2">
+        {data?.map((r, i) => (
+          <div key={r.mall_id} className="rounded-xl bg-card p-3 space-y-1.5" data-testid="mall-stat">
+            <div className="flex items-baseline justify-between gap-2">
+              <b className="truncate">
+                {i + 1}. {r.mall_name}
+              </b>
+              <span className="shrink-0 font-black">成功 {r.completed}</span>
+            </div>
+            <div className="h-2 rounded-full bg-[#E3EBE5] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#14704F]" style={{ width: `${(r.completed / max) * 100}%` }} />
+            </div>
+            <div className="text-sm text-muted-foreground">
+              放咗 {r.posts}・{r.people} 個人・泊車 {r.parking}・排隊 {r.dining}・券 {r.offer}・夾單 {r.groupbuy}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ================= 用家意見（「我的」→「話我哋知」） ================= */
 
 type Feedback = { id: string; user_id: string | null; page: string | null; text: string; status: "new" | "read"; created_at: string };

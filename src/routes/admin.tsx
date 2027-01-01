@@ -16,13 +16,15 @@ import {
   type Dispute,
   type AppRole,
 } from "@/lib/escrow-db";
-import { AahAppealsTab, AahReportsTab, AahAdminLogTab, AahSettingsTab, AahSuspiciousTab, AahFeedbackTab } from "@/components/aah/admin/AahAdminTabs";
+import { ArrowLeft, ChevronRight } from "lucide-react";
+import { refreshAdminInbox, useAdminInbox } from "@/lib/aah/adminInbox";
+import { AahAppealsTab, AahReportsTab, AahAdminLogTab, AahSettingsTab, AahSuspiciousTab, AahMallStatsTab, AahFeedbackTab } from "@/components/aah/admin/AahAdminTabs";
 
 export const Route = createFileRoute("/admin")({
   component: AdminPanel,
 });
 
-type Tab = "appeals" | "aahReports" | "suspicious" | "feedback" | "settings" | "vouchers" | "log" | "users" | "legacy";
+type Tab = "home" | "appeals" | "aahReports" | "suspicious" | "malls" | "feedback" | "settings" | "vouchers" | "log" | "users" | "legacy";
 type LegacyTab = "disputes" | "reports" | "audit";
 
 const REASON_LABEL: Record<string, string> = {
@@ -46,7 +48,7 @@ function AdminPanel() {
   const [checking, setChecking] = useState(true);
   const [me, setMe] = useState<string | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
-  const [tab, setTab] = useState<Tab>("appeals");
+  const [tab, setTab] = useState<Tab>("home");
   const [legacy, setLegacy] = useState<LegacyTab>("disputes");
 
   useEffect(() => {
@@ -81,35 +83,28 @@ function AdminPanel() {
   const isSuper = roles.includes("super_admin");
 
   return (
-    <AppLayout title="啱啱好 Admin" subtitle={isSuper ? "Super Admin" : "Admin"} hideNav>
-      <div className="sticky top-[73px] z-20 bg-background/95 backdrop-blur border-b border-border/60">
-        <div className="flex overflow-x-auto scrollbar-hide">
-          {([
-            ["appeals", "申訴"],
-            ["aahReports", "舉報"],
-            ["suspicious", "可疑帳戶"],
-            ["feedback", "意見"],
-            ["settings", "設定"],
-            ["log", "操作紀錄"],
-            ...(isSuper ? ([["users", "用戶"]] as [Tab, string][]) : []),
-            ["legacy", "舊版"],
-          ] as [Tab, string][]).map(([t, label]) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`shrink-0 min-w-[64px] flex-1 px-3 py-3 text-sm font-semibold whitespace-nowrap border-b-2 ${
-                tab === t ? "border-primary text-primary" : "border-transparent text-muted-foreground"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+    <AppLayout hideNav>
+      <header className="sticky top-0 z-30 bg-background px-3.5 pb-3 pt-[max(0.9rem,env(safe-area-inset-top))] flex items-center gap-3">
+        <button
+          onClick={() => {
+            if (tab !== "home") {
+              setTab("home");
+              void refreshAdminInbox(me ?? "", true);
+            } else navigate({ to: "/me" });
+          }}
+          aria-label="返回"
+          className="w-[46px] h-[46px] grid place-items-center rounded-full bg-card"
+        >
+          <ArrowLeft className="w-6 h-6" strokeWidth={2.8} />
+        </button>
+        <h1 className="text-[22px] font-black">{tab === "home" ? "管理" : TAB_NAME[tab]}</h1>
+      </header>
 
-      <div className="p-4">
+      <div className="p-4 pt-1">
+        {tab === "home" && <AdminHome go={setTab} isSuper={isSuper} />}
         {tab === "appeals" && <AahAppealsTab />}
         {tab === "aahReports" && <AahReportsTab />}
+        {tab === "malls" && <AahMallStatsTab />}
         {tab === "suspicious" && <AahSuspiciousTab />}
         {tab === "feedback" && <AahFeedbackTab />}
         {tab === "settings" && <AahSettingsTab />}
@@ -132,6 +127,72 @@ function AdminPanel() {
         )}
       </div>
     </AppLayout>
+  );
+}
+
+const TAB_NAME: Record<Tab, string> = {
+  home: "管理",
+  appeals: "申訴",
+  aahReports: "投訴",
+  malls: "商場數據",
+  suspicious: "可疑帳戶",
+  feedback: "意見",
+  settings: "設定",
+  vouchers: "禮券",
+  log: "操作紀錄",
+  users: "用戶",
+  legacy: "舊版交易",
+};
+
+/** 管理首頁：要處理嘅擺最頂，大格易撳 */
+function AdminHome({ go, isSuper }: { go: (t: Tab) => void; isSuper: boolean }) {
+  const box = useAdminInbox();
+  const todo: [Tab, number | undefined][] = [
+    ["aahReports", box?.reports],
+    ["appeals", box?.appeals],
+    ["feedback", box?.feedback],
+  ];
+  const rest: Tab[] = ["malls", "suspicious", "settings", "log", ...(isSuper ? (["users"] as Tab[]) : []), "legacy"];
+  return (
+    <div className="space-y-3" data-testid="admin-home">
+      <div className="grid grid-cols-3 gap-2.5">
+        {todo.map(([t, n]) => (
+          <button
+            key={t}
+            onClick={() => go(t)}
+            className="rounded-[22px] h-[112px] flex flex-col items-center justify-center"
+            style={n ? { background: "#FDB801" } : { background: "#FFFFFF" }}
+          >
+            <span className="text-[38px] font-black leading-none">{n ?? "–"}</span>
+            <span className="text-[17px] font-bold mt-1.5">{TAB_NAME[t]}</span>
+          </button>
+        ))}
+      </div>
+      <div className="rounded-[22px] bg-[#094E3C] text-white grid grid-cols-3 text-center py-4">
+        {(
+          [
+            ["今日成功", box?.done_today],
+            ["而家放緊", box?.open_posts],
+            ["用戶", box?.users],
+          ] as [string, number | undefined][]
+        ).map(([l, n]) => (
+          <div key={l}>
+            <div className="text-[26px] font-black text-[#FEE64E] leading-tight">{n ?? "–"}</div>
+            <div className="text-[14px]">{l}</div>
+          </div>
+        ))}
+      </div>
+      {rest.map((t) => (
+        <button
+          key={t}
+          onClick={() => go(t)}
+          className="w-full min-h-[56px] rounded-[20px] bg-card px-4 flex items-center justify-between text-[17px] font-bold"
+        >
+          {TAB_NAME[t]}
+          <ChevronRight className="w-5 h-5 text-muted-foreground" strokeWidth={2.6} />
+        </button>
+      ))}
+    </div>
   );
 }
 

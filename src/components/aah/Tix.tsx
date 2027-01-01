@@ -5,6 +5,7 @@ import { LiveDot } from "./CatIcon";
 import { postSaving } from "./PostCard";
 import { getRules } from "@/lib/aah/store";
 import { postPriceCheck } from "@/lib/aah/rules";
+import { stampName } from "@/lib/aah/stamps";
 import type { AahMall, Post } from "@/lib/aah/types";
 
 /**
@@ -514,59 +515,121 @@ export function stampTier(n: number): { name: string; color: string; next: numbe
   return { name: "銅印", color: "#B3481F", next: 5 };
 }
 
+/** 印花入面個名：長就分兩行，唔好淨係跌一個字落第二行 */
+function stampLines(s: string): string[] {
+  if (/^[\x20-\x7e]+$/.test(s)) return s.length > 7 && s.includes(" ") ? splitMid(s) : [s];
+  if (s.includes(" ")) {
+    const [a, ...r] = s.split(" ");
+    return [a, r.join(" ")];
+  }
+  const m = s.match(/^(.{2,})(廣場|商場|中心|超級城|天地|千色匯|第一城)$/);
+  if (m && s.length >= 4) return [m[1], m[2]];
+  return s.length > 4
+    ? [s.slice(0, Math.ceil(s.length / 2)), s.slice(Math.ceil(s.length / 2))]
+    : [s];
+}
+function splitMid(s: string): string[] {
+  const w = s.split(" ");
+  const k = Math.ceil(w.length / 2);
+  return [w.slice(0, k).join(" "), w.slice(k).join(" ")];
+}
+
 export function Stamp({
   name,
   count,
-  size = 92,
+  size = 94,
   pop,
+  here,
 }: {
   name: string;
   count: number;
   size?: number;
   pop?: boolean;
+  /** 你而家喺呢個商場、未儲到 */
+  here?: boolean;
 }) {
-  const s = shortMall(name);
-  const len = [...s].length;
-  const latin = /^[\x20-\x7e]+$/.test(s);
-  const fs = latin
-    ? len <= 4
-      ? 0.28
-      : len <= 8
-        ? 0.17
-        : 0.13
-    : len <= 2
-      ? 0.27
-      : len <= 3
-        ? 0.22
-        : len <= 6
-          ? 0.18
-          : 0.14;
-  if (!count)
-    return (
-      <span
-        className="rounded-full border-[3px] border-dashed border-[#A9B8B0] grid place-items-center text-center font-bold text-[#5A7066] leading-tight p-2 break-words"
-        style={{ width: size, height: size, fontSize: Math.max(13, size * 0.15) }}
-      >
-        {s}
-      </span>
-    );
+  const s = stampName(name);
+  const lines = stampLines(s);
+  const wide = (l: string) => [...l].reduce((a, c) => a + (c < "\x7f" ? 0.64 : 1), 0);
+  const fs = Math.max(
+    size * 0.115,
+    Math.min(size * 0.23, (size * 0.68) / Math.max(...lines.map(wide))),
+  );
   const t = stampTier(count);
+  const got = count > 0;
+  const color = got ? t.color : here ? "#14704F" : "#5A7066";
   return (
     <span
-      className={`rounded-full border-[5px] flex flex-col items-center justify-center text-center font-black leading-tight p-1 ${pop ? "bz-stamp" : "-rotate-[8deg]"}`}
+      className={`rounded-full flex flex-col items-center justify-center text-center font-black shrink-0 ${pop ? "bz-stamp" : got ? "-rotate-[8deg]" : ""}`}
       style={{
         width: size,
         height: size,
-        color: t.color,
-        borderColor: t.color,
-        background: count >= 5 ? "#FFF9E0" : undefined,
+        color,
+        border: got
+          ? `${size > 120 ? 7 : 5}px solid ${color}`
+          : `3px dashed ${here ? "#14704F" : "#A9B8B0"}`,
+        background: !got
+          ? here
+            ? "#EFF5F1"
+            : undefined
+          : count >= 10
+            ? "#FFF6CC"
+            : count >= 5
+              ? "#EEF2F4"
+              : "#FFFFFF",
       }}
-      aria-label={`${s} ${t.name}，${count} 次`}
+      aria-label={got ? `${s}，${t.name}，${count} 次` : `${s}，未儲到`}
     >
-      <span className="break-words max-w-full" style={{ fontSize: Math.max(13, size * fs) }}>
-        {s}
+      {here && !got && <span style={{ fontSize: 13 }}>你喺度</span>}
+      <span style={{ fontSize: here && !got ? fs * 0.86 : fs, lineHeight: 1.12 }}>
+        {lines.map((l) => (
+          <span key={l} className="block whitespace-nowrap">
+            {l}
+          </span>
+        ))}
       </span>
-      <span style={{ fontSize: 13 }}>{count > 1 ? `${count} 次` : "啱啱好"}</span>
+      {got && <span style={{ fontSize: size > 120 ? 17 : 13, marginTop: 1 }}>{count} 次</span>}
+    </span>
+  );
+}
+
+const BURST = `M${Array.from({ length: 48 }, (_, i) => {
+  const r = i % 2 ? 108 : 122;
+  const a = (i * Math.PI) / 24;
+  return `${(125 + r * Math.cos(a)).toFixed(1)} ${(125 + r * Math.sin(a)).toFixed(1)}`;
+}).join("L")}Z`;
+
+/** 隱藏地區印：儲齊一區先見到 */
+export function Seal({
+  district,
+  malls,
+  size = 250,
+  pop,
+}: {
+  district: string;
+  malls: number;
+  size?: number;
+  pop?: boolean;
+}) {
+  const title = `${district}通`;
+  return (
+    <span
+      className={`relative grid place-items-center shrink-0 ${pop ? "bz-stamp" : "-rotate-[8deg]"}`}
+      style={{ width: size, height: size, animationDelay: pop ? "0s" : undefined }}
+    >
+      <svg viewBox="0 0 250 250" className="absolute inset-0 w-full h-full" aria-hidden="true">
+        <path d={BURST} fill="#094E3C" />
+        <circle cx="125" cy="125" r="91" fill="none" stroke="#FEE64E" strokeWidth="4" />
+      </svg>
+      <span className="relative text-[#FEE64E] text-center font-black">
+        <span
+          className="block leading-tight whitespace-nowrap"
+          style={{ fontSize: size * Math.min(0.17, 0.62 / title.length) }}
+        >
+          {title}
+        </span>
+        {size > 120 && <span style={{ fontSize: size * 0.07 }}>{malls} 個商場</span>}
+      </span>
     </span>
   );
 }

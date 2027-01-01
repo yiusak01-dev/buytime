@@ -209,6 +209,8 @@ export type DoneRow = {
   /** 我係放嘅人 */
   mine: boolean;
   at: number;
+  /** 同邊個（些）人交收 */
+  partners: string[];
   fields: Post["fields"];
   direction: Direction;
 };

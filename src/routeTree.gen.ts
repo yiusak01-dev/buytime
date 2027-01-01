@@ -19,6 +19,7 @@ import { Route as JoinRouteImport } from './routes/join'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as StampsRouteImport } from './routes/stamps'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as MatchMatchIdRouteImport } from './routes/match.$matchId'
@@ -75,6 +76,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StampsRoute = StampsRouteImport.update({
+  id: '/stamps',
+  path: '/stamps',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof MeRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/stamps': typeof StampsRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
   '/match/$matchId': typeof MatchMatchIdRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/me': typeof MeRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/stamps': typeof StampsRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
   '/match/$matchId': typeof MatchMatchIdRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/me': typeof MeRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/stamps': typeof StampsRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
   '/match/$matchId': typeof MatchMatchIdRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/privacy'
     | '/reset-password'
+    | '/stamps'
     | '/terms'
     | '/welcome'
     | '/match/$matchId'
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/privacy'
     | '/reset-password'
+    | '/stamps'
     | '/terms'
     | '/welcome'
     | '/match/$matchId'
@@ -200,6 +211,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/privacy'
     | '/reset-password'
+    | '/stamps'
     | '/terms'
     | '/welcome'
     | '/match/$matchId'
@@ -218,6 +230,7 @@ export interface RootRouteChildren {
   MeRoute: typeof MeRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  StampsRoute: typeof StampsRoute
   TermsRoute: typeof TermsRoute
   WelcomeRoute: typeof WelcomeRoute
   MatchMatchIdRoute: typeof MatchMatchIdRoute
@@ -297,6 +310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stamps': {
+      id: '/stamps'
+      path: '/stamps'
+      fullPath: '/stamps'
+      preLoaderRoute: typeof StampsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -346,6 +366,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeRoute: MeRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  StampsRoute: StampsRoute,
   TermsRoute: TermsRoute,
   WelcomeRoute: WelcomeRoute,
   MatchMatchIdRoute: MatchMatchIdRoute,

@@ -1440,6 +1440,7 @@ export const aah = {
           price: m.price,
           mine: m.authorId === me,
           at: m.endedAt ?? m.createdAt,
+          partners: m.participants.map((x) => x.userId).filter((id) => id !== me),
           fields: p?.fields ?? {},
           direction: p?.direction ?? "have",
         };

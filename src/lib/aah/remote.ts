@@ -707,7 +707,7 @@ export function createRemote(host: Host) {
       if (!uid) return [];
       const { data, error } = await sb()
         .from("aah_matches")
-        .select("id, scenario, mall_id, mall_name, price, author_id, ended_at, parts:aah_match_participants!inner(user_id), post:aah_posts!aah_matches_post_id_fkey(fields, direction, price)")
+        .select("id, scenario, mall_id, mall_name, price, author_id, ended_at, parts:aah_match_participants!inner(user_id), everyone:aah_match_participants(user_id), post:aah_posts!aah_matches_post_id_fkey(fields, direction, price)")
         .eq("status", "completed")
         .eq("parts.user_id", uid)
         .order("ended_at", { ascending: false })
@@ -721,6 +721,7 @@ export function createRemote(host: Host) {
         price: r.price,
         mine: r.author_id === uid,
         at: ts(r.ended_at) ?? 0,
+        partners: (r.everyone ?? []).map((x: any) => x.user_id).filter((id: string) => id !== uid),
         fields: r.post?.fields ?? {},
         direction: r.post?.direction ?? "have",
       }));
