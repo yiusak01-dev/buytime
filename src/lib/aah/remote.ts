@@ -690,10 +690,7 @@ export function createRemote(host: Host) {
     },
 
     async replyInterest(postId: string, userId: string, text: string) {
-      const { error } = await sb()
-        .from("aah_interest_messages")
-        .insert({ interest_id: interestId(postId, userId), from_id: uid, text });
-      if (error) throw error;
+      await rpc("aah_reply_interest", { p_interest: interestId(postId, userId), p_text: text });
       scheduleRefresh();
     },
 

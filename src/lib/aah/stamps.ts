@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { aah, useAahState } from "./store";
+import { realOf } from "./entry";
 import { quoteParkingReceipt } from "./pricing";
 import { diningFlag } from "./scenarios";
 import type { AahMall, DoneRow } from "./types";
@@ -130,10 +131,12 @@ export function useStamps(malls: AahMall[]) {
     const by = new Map<string, StampCount>();
     let saved = 0;
     for (const d of all) {
-      saved += savedOf(
-        d,
-        malls.find((m) => m.id === d.mallId),
-      );
+      saved +=
+        realOf(d.id) ??
+        savedOf(
+          d,
+          malls.find((m) => m.id === d.mallId),
+        );
       if (!counted.has(d.id)) continue;
       const key = stampName(d.mallName);
       const cur = by.get(key) ?? { key, name: key, count: 0, last: 0 };

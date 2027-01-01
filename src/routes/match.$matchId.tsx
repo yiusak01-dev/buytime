@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { shortMall } from "@/components/aah/Tix";
 import { DangerHint } from "@/components/aah/DangerHint";
 import { dangerHint } from "@/lib/aah/rules";
-import { realSaving } from "@/lib/aah/entry";
+import { keepReal, realSaving } from "@/lib/aah/entry";
 import { GroupCard } from "@/components/aah/GroupCard";
 import { HowFirst, PathBar } from "@/components/aah/HowStory";
 import { Money } from "@/components/aah/GroupForm";
@@ -1230,6 +1230,9 @@ function DoneView({
   const donePost = useAahState().posts.find((p) => p.id === m.postId);
   const { malls } = useAahMalls();
   const real = m.scenario === "parking" && donePost ? realSaving({ fields: donePost.fields, price: m.price }, malls.find((x) => x.id === m.mallId), m.endedAt ?? m.meetAt) : null;
+  useEffect(() => {
+    if (iTake && real != null) keepReal(m.id, Math.max(0, real));
+  }, [iTake, real, m.id]);
   const { stamps, ready, counted, districts } = useStamps(malls);
   const navigate = useNavigate();
   const [revealOff, setRevealOff] = useState(false);
