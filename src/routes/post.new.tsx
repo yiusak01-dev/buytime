@@ -221,7 +221,9 @@ function NewPost() {
   }, [scenario, direction, hasDiningRule, fields.receiptCategory]);
 
   const leaveAt = useMemo(() => {
-    if (leaveMode !== "custom") return now + leaveMode * MIN;
+    // 張券今日到期：最遲 23:59 落架
+    const dayEnd = fields.today === "1" ? (Math.floor((now + 8 * 3600_000) / 86400_000) + 1) * 86400_000 - 8 * 3600_000 - MIN : Infinity;
+    if (leaveMode !== "custom") return Math.min(now + leaveMode * MIN, dayEnd);
     const m = customTime.match(/^(\d{1,2}):(\d{2})$/);
     if (!m) return null;
     // 用香港時間計今日嗰個鐘數
@@ -236,7 +238,7 @@ function NewPost() {
       ) -
       8 * 3600 * 1000;
     return target > now ? target : null;
-  }, [leaveMode, customTime, now]);
+  }, [leaveMode, customTime, now, fields.today]);
 
   // 計數同建議價：
   // - 計數（換幾多個鐘、慳幾多）即刻顯示喺用戶輸入嗰格下面（field）
@@ -1069,6 +1071,14 @@ function NewPost() {
               )}
 
               {clockMode && shownFields.filter(essentialField).map(renderField)}
+              {s.id === "offer" && direction === "have" && (
+                <Chip
+                  active={fields.today === "1"}
+                  onClick={() => setFields((x) => ({ ...x, today: x.today === "1" ? "" : "1" }))}
+                >
+                  張券今日到期
+                </Chip>
+              )}
               {((s.id === "parking" && direction === "have") ||
                 (s.id === "offer" && direction === "have")) && (
                 <div>

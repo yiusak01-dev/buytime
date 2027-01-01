@@ -69,6 +69,8 @@ export const Route = createFileRoute("/post/$postId")({
   component: PostPage,
 });
 
+const hkDay = (t: number) => Math.floor((t + 8 * 3600_000) / 86400_000);
+
 function PostPage() {
   const { postId } = Route.useParams();
   const { posts, user } = useAahState();
@@ -534,6 +536,7 @@ function PostDetailView({ post }: { post: Post }) {
           until={post.scenario === "dining" ? `約 ${fmtClock(post.leaveAt)} 叫號` : `${fmtClock(post.leaveAt)} 落架`}
           pay={post.price ? payLabel(post.payMethods).replace(/／/g, "/") || undefined : undefined}
         />}
+        {post.fields.today === "1" && <div className="text-[16px] font-black text-center text-[#B3261E]">張券今日到期</div>}
         {!group && <StepPics scenario={post.scenario} price={post.price} role={role} onOpen={() => setHowOpen(true)} />}
         <FairPriceNote post={post} who="buyer" />
 
@@ -785,6 +788,7 @@ function MyPostView({ post }: { post: Post }) {
   const { malls } = useAahMalls();
   const now = useNow(5000);
   const [pinOpen, setPinOpen] = useState(false);
+  const [askBack, setAskBack] = useState(false);
   const [calling, setCalling] = useState("");
   const [callMins, setCallMins] = useState<number | null>(null);
   const group = post.scenario === "groupbuy";
@@ -793,6 +797,8 @@ function MyPostView({ post }: { post: Post }) {
   const mall = malls.find((m) => m.id === post.mallId);
   const pinned = (post.pinnedUntil ?? 0) > now;
   const touched = post.hadInterest || post.interests.length > 0;
+  // 今日到期嘅券，唔可以加到聽日
+  const inDay = (t: number) => post.fields.today !== "1" || hkDay(t) === hkDay(post.createdAt);
   const extendUsed = touched && (post.extendedAfter ?? 0) >= 1;
   const pending = sortInterests(post.interests.filter((i) => i.status === "pending"));
   const [reportTarget, setReportTarget] = useState<{ userId: string; name: string } | null>(null);
@@ -951,7 +957,10 @@ function MyPostView({ post }: { post: Post }) {
             {post.status === "expired" && extendUsed && (
               <div className="text-[17px] font-bold text-center">已經加過一次時間，想再放就重新開單</div>
             )}
-            {post.status === "expired" && !extendUsed && (
+            {post.status === "expired" && !extendUsed && !inDay(now + 15 * 60000) && (
+              <div className="text-[17px] font-bold text-center">張券今日到期，唔可以再放</div>
+            )}
+            {post.status === "expired" && !extendUsed && inDay(now + 15 * 60000) && (
               <div className="flex gap-2">
                 {/* 有人撳過就淨係可以再放多一次（伺服器都會擋） */}
                 <button
@@ -961,6 +970,7 @@ function MyPostView({ post }: { post: Post }) {
                   再放到 {fmtClock(now + 15 * 60000)}
                 </button>
                 <button
+                  hidden={!inDay(now + 30 * 60000)}
                   onClick={() => act(aah.extendPost(post.id, 30))}
                   className="flex-1 h-14 rounded-full bg-[#FDB801] text-[17px] font-black"
                 >
@@ -980,14 +990,17 @@ function MyPostView({ post }: { post: Post }) {
           </div>
         )}
 
-        {post.status === "open" && !extendUsed && (
+        {post.status === "open" && !extendUsed && !inDay(post.leaveAt + 15 * 60000) && (
+          <div className="text-[15px] text-center font-bold">張券今日到期，唔可以再加時</div>
+        )}
+        {post.status === "open" && !extendUsed && inDay(post.leaveAt + 15 * 60000) && (
           <section className="space-y-2" data-testid="extend">
             <div className="flex items-center justify-between px-1">
               <h2 className="text-[19px] font-black">想等耐啲？</h2>
               {touched && <span className="bg-[#FFE2D6] text-[#8A2E12] rounded-full px-3.5 py-1 text-[15px] font-black">最後一次</span>}
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              {[15, 30].map((n) => (
+              {[15, 30].filter((n) => inDay(post.leaveAt + n * 60000)).map((n) => (
                 <button
                   key={n}
                   onClick={() => act(aah.extendPost(post.id, n), `改咗，${fmtClock(post.leaveAt + n * 60000)} 先${group ? "截止" : "落架"}`)}
@@ -1197,11 +1210,18 @@ function MyPostView({ post }: { post: Post }) {
               </button>
             )}
             <button
-              onClick={() => act(aah.cancelPost(post.id), "收返咗")}
+              onClick={() => {
+                // 排隊飛收返會計每日上限，問多一句
+                if (post.scenario === "dining" && !askBack) return setAskBack(true);
+                void act(aah.cancelPost(post.id), "收返咗");
+              }}
               className="w-full h-11 text-[16px] text-destructive font-bold"
             >
-              收返，唔放喇
+              {askBack ? "真係收返？再撳一下" : "收返，唔放喇"}
             </button>
+            {askBack && (
+              <div className="text-[15px] text-center font-bold">今日可能唔可以再放。只係叫號快咗，撳上面「叫到幾號」改就得</div>
+            )}
             {mode === "local" && (
               <details className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-sm">
                 <summary className="font-semibold text-amber-900">示範控制</summary>

@@ -18,8 +18,11 @@ const MIN = 60000;
  */
 export function cancelIsLate(m: Match, me: string, now: number): boolean {
   // 約定時間之前取消唔罰（對方早到都唔計），同條款講法一致
+  // 未全部人約實就唔算失約
+  const agreed =
+    m.confirmedBy.includes(me) && m.participants.every((p) => m.confirmedBy.includes(p.userId) || m.arrived[p.userId]);
   const otherArrived =
-    now >= m.meetAt && !m.arrived[me] && m.participants.some((p) => p.userId !== me && m.arrived[p.userId]);
+    agreed && now >= m.meetAt && !m.arrived[me] && m.participants.some((p) => p.userId !== me && m.arrived[p.userId]);
   const enRoute = !!m.enRouteUser && now > m.createdAt + CANCEL_GRACE_MIN * MIN && !m.arrived[m.enRouteUser];
   return otherArrived || enRoute;
 }

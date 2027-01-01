@@ -45,7 +45,7 @@ export function splitOf(p: Post, joiner: number | null | undefined, amAuthor: bo
   const need = num(f.need);
   const short = f.deal === "滿額減" && need ? Math.max(0, need - (a ?? 0) - (b ?? 0)) : 0;
   const talk = f.split === "talk" || !f.split;
-  const label = talk ? "到場傾" : (p.needCount ?? 1) > 1 ? "慳到嘅大家分" : "慳到嘅一人一半";
+  const label = talk ? "到場傾" : (p.needCount ?? 1) > 1 ? "每人減一樣多" : "慳到嘅一人一半";
   const none = { me: null, them: null, each: null, total: null, short, label };
   if (talk || !a || !b || (p.needCount ?? 1) > 1) return none;
   const save = dealSaving(f, a, b);

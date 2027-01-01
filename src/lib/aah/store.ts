@@ -405,6 +405,8 @@ const local = {
     const cur = state.posts.find((p) => p.id === id);
     const used = !!cur && (cur.hadInterest || cur.interests.length > 0);
     if (used && (cur.extendedAfter ?? 0) >= 1) throw new Error("extend used");
+    const hkDay = (t: number) => Math.floor((t + 8 * 3600_000) / 86400_000);
+    if (cur?.fields.today === "1" && hkDay(Math.max(cur.leaveAt, Date.now()) + minutes * MIN) !== hkDay(cur.createdAt)) throw new Error("expires today");
     patchPost(id, (p) => ({
       ...p,
       hadInterest: used,
@@ -786,6 +788,41 @@ const local = {
     });
   },
 
+  /** 多人夾單有人退出：留低其他人，未齊人就要再約過 */
+  dropFromGroup(matchId: string, userId: string) {
+    const m = state.matches.find((x) => x.id === matchId);
+    if (!m) return;
+    const name = m.participants.find((p) => p.userId === userId)?.name ?? "有人";
+    patchMatch(matchId, (x) => ({
+      ...x,
+      participants: x.participants.filter((p) => p.userId !== userId),
+      confirmedBy: [],
+      messages: [...x.messages, sysMsg(`${name} 退出咗，未齊人，見面要再確認過`)],
+    }));
+    patchPost(m.postId, (p) => ({
+      ...p,
+      status: p.status === "matched" && p.leaveAt > Date.now() ? "open" : p.status,
+      interests: p.interests.filter((i) => i.userId !== userId),
+    }));
+  },
+
+  /** 夾單：改自己件貨價錢，其他人要重新確認 */
+  repriceGroup(matchId: string, price: number, userId = state.user.id) {
+    const m = state.matches.find((x) => x.id === matchId);
+    if (!m) return;
+    const name = m.participants.find((p) => p.userId === userId)?.name ?? "對方";
+    patchPost(m.postId, (p) =>
+      m.authorId === userId
+        ? { ...p, fields: { ...p.fields, mine: price } }
+        : { ...p, interests: p.interests.map((i) => (i.userId === userId ? { ...i, offer: price } : i)) },
+    );
+    patchMatch(matchId, (x) => ({
+      ...x,
+      confirmedBy: [userId],
+      messages: [...x.messages, sysMsg(`${name} 件貨改做 $${price}，要重新確認先算約好`)],
+    }));
+  },
+
   cancelMatch(matchId: string, reason: string, opts?: { void?: boolean }) {
     const m = state.matches.find((x) => x.id === matchId);
     if (!m) return;
@@ -796,6 +833,8 @@ const local = {
     const otherWaiting =
       !m.arrived[me] && m.participants.some((p) => p.userId !== me && m.arrived[p.userId]);
     const msgs = [{ id: uid("msg"), from: me, text: reason, at: now }];
+    // 多人夾單：走一個，其他人留低，重新搵人
+    const leaving = m.scenario === "groupbuy" && m.authorId !== me && m.participants.length > 2;
     if (late) {
       const log = [...(state.user.lateCancelLog ?? []), now].filter((t) => now - t < 30 * DAY);
       // 第一次只係提醒，唔扣分（同伺服器一樣）
@@ -828,6 +867,10 @@ const local = {
       });
     } else {
       msgs.push(sysMsg("配對已取消。配對頭 2 分鐘、或者對方未到又唔係喺路上，取消唔會被罰。"));
+    }
+    if (leaving) {
+      local.dropFromGroup(matchId, me);
+      return;
     }
     patchMatch(matchId, (x) => ({
       ...x,
@@ -1423,6 +1466,9 @@ export const aah = {
 
   async confirmMeet(matchId: string) {
     return isRemote() ? R().confirmMeet(matchId) : local.confirmMeet(matchId);
+  },
+  async repriceGroup(matchId: string, price: number) {
+    return isRemote() ? R().repriceGroup(matchId, price) : local.repriceGroup(matchId, price);
   },
   async changeMeet(matchId: string, place: string, at: number) {
     return isRemote() ? R().changeMeet(matchId, place, at) : local.changeMeet(matchId, place, at);

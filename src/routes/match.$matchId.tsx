@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Flag, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { GroupCard } from "@/components/aah/GroupCard";
-import { PathBar } from "@/components/aah/HowStory";
+import { HowFirst, PathBar } from "@/components/aah/HowStory";
+import { Money } from "@/components/aah/GroupForm";
 import { splitOf, usd } from "@/lib/aah/split";
 import { AppLayout } from "@/components/AppLayout";
 import { PushPrompt } from "@/components/aah/PushPrompt";
@@ -76,6 +77,9 @@ function MatchPage() {
   const [reportOpen, setReportOpen] = useState(false);
   const [releaseAsk, setReleaseAsk] = useState(false);
   const [confirmDone, setConfirmDone] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
+  const [priceOpen, setPriceOpen] = useState(false);
+  const [newPrice, setNewPrice] = useState("");
   const doneShownAt = useRef(0);
   const lastSent = useRef<{ text: string; at: number } | null>(null);
 
@@ -467,14 +471,27 @@ function MatchPage() {
                 : "今次冇成事"}
           </h1>
           <div className="text-[17px] text-[#CFE3DA] mt-1 px-5">
-            {active ? "齊人先約見面" : matchTitle}
+            {active ? (matchPost && matchPost.leaveAt <= now ? "搵人時間過咗。未約好，唔好出發住" : "齊人先約見面，唔好出發住") : matchTitle}
           </div>
         </div>
       )}
 
       <div className="px-4 pt-4 pb-4 space-y-3">
+        {active && !live && (
+          <button
+            onClick={() => setCancelOpen(true)}
+            className="w-full h-11 text-[16px] font-bold underline underline-offset-4 text-muted-foreground"
+          >
+            {lateIfCancel ? "退出" : "退出（唔會罰）"}
+          </button>
+        )}
         {live && (
-          <div className="flex justify-center gap-6 text-[16px] font-bold">
+          <div className="flex flex-wrap justify-center gap-x-6 text-[16px] font-bold">
+            {groupPost && !allArrived && groupPost.fields.split === "half" && (
+              <button onClick={() => setPriceOpen(true)} className="h-11 underline underline-offset-4">
+                改我件貨價錢
+              </button>
+            )}
             {!allArrived && (
               <button
                 onClick={() => setChangeOpen(true)}
@@ -713,6 +730,9 @@ function MatchPage() {
 
         {active && (
           <Fold title="點樣交收？" testid="handover-howto">
+            <button onClick={() => setHowOpen(true)} className="h-12 w-full rounded-full bg-[#FEE64E] text-[17px] font-black">
+              睇圖：三步搞掂
+            </button>
             {m.scenario === "parking" ? (
               <ParkingHandover mall={mallInfo} />
             ) : (
@@ -923,6 +943,28 @@ function MatchPage() {
           </ul>
           <button onClick={() => setRulesOpen(false)} className={primary}>
             知道
+          </button>
+        </div>
+      </BottomSheet>
+
+      {howOpen && <HowFirst id={m.scenario} role={m.scenario !== "groupbuy" && iTake ? "take" : "give"} force onClose={() => setHowOpen(false)} />}
+      <BottomSheet open={priceOpen} onClose={() => setPriceOpen(false)} title="你件貨而家幾錢？">
+        <div className="space-y-3 pb-2">
+          <Money label="" value={newPrice} onChange={setNewPrice} ph="500" />
+          <div className="text-[16px] font-bold text-center">改咗要 {otherNames} 再確認，先算約好</div>
+          <button
+            disabled={!Number(newPrice)}
+            onClick={() => {
+              aah.repriceGroup(m.id, Number(newPrice)).then(
+                () => toast.success(`改咗做 $${Number(newPrice)}，等對方確認`),
+                (e) => toast.error(aahErrorText(e)),
+              );
+              setPriceOpen(false);
+              setNewPrice("");
+            }}
+            className="w-full h-[56px] rounded-full bg-[#094E3C] text-white text-[18px] font-black disabled:bg-[#E6EAE4] disabled:text-[#4C6459]"
+          >
+            改價，問對方得唔得
           </button>
         </div>
       </BottomSheet>

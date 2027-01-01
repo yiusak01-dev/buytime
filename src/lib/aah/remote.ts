@@ -679,6 +679,12 @@ export function createRemote(host: Host) {
       await rpc("aah_confirm_meet", { p_match: matchId });
     },
 
+    /** 夾單：改自己件貨價錢，其他人要重新確認 */
+    async repriceGroup(matchId: string, price: number) {
+      await rpc("aah_group_reprice", { p_match: matchId, p_price: price });
+      scheduleRefresh();
+    },
+
     async changeMeet(matchId: string, place: string, at: number) {
       await rpc("aah_change_meet", { p_match: matchId, p_place: place, p_at: new Date(at).toISOString() });
     },
@@ -928,6 +934,7 @@ export function aahErrorText(e: unknown): string {
   if ((n = /price too high (\d+)/.exec(msg))) return limitText.priceTooHigh(Number(n[1]));
   if ((n = /bad setting: (.+)/.exec(msg))) return n[1];
   const map: [RegExp, string][] = [
+    [/expires today/, "張券今日到期，唔可以加到聽日"],
     [/^paused$/, "暫停緊，遲啲再試。約好咗嘅照樣去得"],
     [/objectionable/, "內容有唔適合嘅字眼，改一改再試"],
     [/blocked/, "你哋其中一方封鎖咗對方，唔可以再互動"],
