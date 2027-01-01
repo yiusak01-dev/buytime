@@ -365,7 +365,7 @@ function MatchPage() {
                   ? `等緊 ${missing.map((o) => o.name).join("、")}`
                   : pastMeet && now <= m.meetAt + NO_SHOW_GRACE_MIN * MIN
                     ? "而家見"
-                    : `${fmtClock(m.meetAt)} 見${pastMeet ? "（過咗時間）" : ""}${split?.me != null ? `・你俾 ${usd(split.me)}` : ""}`}
+                    : `${fmtClock(m.meetAt)} 見${pastMeet ? "（過咗時間）" : ""}${split?.me != null ? `・你俾 ${usd(split.me)}` : !groupPost && m.price ? `・${gotWord}先${iTake ? "俾" : "收"} $${m.price}` : ""}`}
             </div>
             {!iArrived && !allArrived && !pastMeet && (
               <div className="text-[17px] font-black mt-1" data-testid="agreed">
@@ -419,7 +419,10 @@ function MatchPage() {
             {groupPost && <GroupCard post={groupPost} joiner={joinerPrice} amAuthor={amAuthor} other={others.length === 1 ? otherNames : undefined} at={m.meetAt} meId={user.id} />}
             <div className={cn("bg-card rounded-[24px] px-5 py-4 flex items-center gap-4", groupPost && "hidden")}>
               <PinArt size={46} />
-              <div className="text-[22px] font-black leading-tight">{m.meetPlace}</div>
+              <div>
+                <div className="text-[16px] font-bold">{shortMall(m.mallName)}</div>
+                <div className="text-[22px] font-black leading-tight">{m.meetPlace}</div>
+              </div>
             </div>
             <div className={cn("grid grid-cols-2 gap-3", groupPost && "hidden")}>
               <div className="bg-card rounded-[24px] px-5 py-4">
@@ -920,7 +923,7 @@ function MatchPage() {
             )}
             {allArrived && active && (
               <div className="text-center text-[14px] text-muted-foreground">
-                {fmtClock(lastArrival + HANDOVER_AUTO_MIN * MIN)} 自動完成交收
+                {fmtClock(lastArrival + HANDOVER_AUTO_MIN * MIN)} 自動完成；交收唔到，之前撳「取消」
               </div>
             )}
           </>

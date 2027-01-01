@@ -598,6 +598,7 @@ function NewPost() {
       if (v == null || v === "") continue;
       f[def.key] = def.type === "number" ? Number(v) : v.trim();
     }
+    if (scenario === "offer" && fields.today) f.today = fields.today;
     if (scenario === "parking" && direction === "have" && suggestion?.hours)
       f.hours = suggestion.hours;
     if (scenario === "parking" && direction === "have" && suggestion?.fragment) {

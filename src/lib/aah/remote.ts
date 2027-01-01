@@ -689,6 +689,14 @@ export function createRemote(host: Host) {
       await rpc("aah_change_meet", { p_match: matchId, p_place: place, p_at: new Date(at).toISOString() });
     },
 
+    async replyInterest(postId: string, userId: string, text: string) {
+      const { error } = await sb()
+        .from("aah_interest_messages")
+        .insert({ interest_id: interestId(postId, userId), from_id: uid, text });
+      if (error) throw error;
+      scheduleRefresh();
+    },
+
     async sendMessage(matchId: string, text: string) {
       const { error } = await sb().from("aah_messages").insert({ match_id: matchId, from_id: uid, text });
       if (error) throw error;

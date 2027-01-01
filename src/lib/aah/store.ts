@@ -1485,6 +1485,16 @@ export const aah = {
   async changeMeet(matchId: string, place: string, at: number) {
     return isRemote() ? R().changeMeet(matchId, place, at) : local.changeMeet(matchId, place, at);
   },
+  /** 未揀之前，放單人都可以覆一句 */
+  async replyInterest(postId: string, userId: string, text: string) {
+    if (isRemote()) return R().replyInterest(postId, userId, text);
+    patchPost(postId, (p) => ({
+      ...p,
+      interests: p.interests.map((i) =>
+        i.userId === userId ? { ...i, messages: [...i.messages, { from: p.authorId, text, at: Date.now() }] } : i,
+      ),
+    }));
+  },
   async sendMessage(matchId: string, text: string) {
     return isRemote() ? R().sendMessage(matchId, text) : local.sendMessage(matchId, text);
   },

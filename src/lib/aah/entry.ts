@@ -26,3 +26,23 @@ export function realSaving(post: Pick<Post, "fields" | "price">, mall: AahMall |
   const q = buyerParkingSaving(mall, h, t, now);
   return q ? Math.round(q.saving - (post.price ?? 0)) : null;
 }
+
+/** 完成嗰下計到嘅實慳，記喺部電話，等「我的」同完成頁講同一個數 */
+const DONE = "aah:real";
+export function realOf(matchId: string): number | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(DONE) ?? "{}")[matchId];
+    return typeof v === "number" ? v : null;
+  } catch {
+    return null;
+  }
+}
+export function keepReal(matchId: string, n: number) {
+  try {
+    const o = JSON.parse(localStorage.getItem(DONE) ?? "{}");
+    if (o[matchId] === n) return;
+    localStorage.setItem(DONE, JSON.stringify(Object.fromEntries([...Object.entries(o), [matchId, n]].slice(-200))));
+  } catch {
+    /* 私隱模式 */
+  }
+}

@@ -554,7 +554,7 @@ function PostDetailView({ post }: { post: Post }) {
         {post.scenario === "offer" && post.direction === "have" && (
           <div className="bg-card rounded-[22px] px-4 py-3 text-[16px] space-y-0.5" data-testid="offer-terms">
             <div>
-              到期：<b>{post.fields.today === "1" ? "今日" : post.fields.today === "0" ? "唔係今日，見面睇清楚" : "冇寫，問清楚先"}</b>
+              到期：<b>{post.fields.today === "1" || /今日到期/.test(String(post.fields.title ?? "")) ? "今日" : post.fields.today === "0" ? "唔係今日，見面睇清楚" : "冇寫，問清楚先"}</b>
             </div>
             <div>
               限制：<b>{post.fields.remark ? String(post.fields.remark) : "冇寫，問清楚先（最低消費、邊間分店）"}</b>
@@ -934,7 +934,9 @@ function MyPostView({ post }: { post: Post }) {
             <div className="text-[17px] font-bold mt-1">
               {group ? "截止搵人" : "到時自動落架"}・{fmtLeft(post.leaveAt - now)}
             </div>
-            <div className="text-[15px] text-[#CFE3DA]">可以繼續行街，有人要會通知你</div>
+            <div className="text-[15px] text-[#CFE3DA]">
+              {touched && post.interests.every((i) => i.status !== "accepted") ? "之前想要嗰位走咗，繼續搵緊；有人要會通知你" : "可以繼續行街，有人要會通知你"}
+            </div>
           </div>
         )}
       </header>
@@ -1018,7 +1020,7 @@ function MyPostView({ post }: { post: Post }) {
         {post.status === "open" && !extendUsed && inDay(post.leaveAt + 15 * 60000) && (
           <section className="space-y-2" data-testid="extend">
             <div className="flex items-center justify-between px-1">
-              <h2 className="text-[19px] font-black">想等耐啲？</h2>
+              <h2 className="text-[19px] font-black">{post.scenario === "dining" ? "叫慢咗，遲啲先到？" : "想等耐啲？"}</h2>
               {touched && <span className="bg-[#FFE2D6] text-[#8A2E12] rounded-full px-3.5 py-1 text-[15px] font-black">最後一次</span>}
             </div>
             <div className="grid grid-cols-2 gap-2.5">
@@ -1036,7 +1038,7 @@ function MyPostView({ post }: { post: Post }) {
               ))}
             </div>
             <div className="text-[15px] text-center text-muted-foreground">
-              {pending.length ? "加咗會通知等緊嘅人，佢唔想等可以走" : touched ? "有人撳過，所以淨係可以加多一次" : "冇人要之前，加幾多次都得"}
+              {pending.length ? "加咗會通知等緊嘅人，佢唔想等可以走" : touched ? "有人撳過，所以淨係可以加多一次" : "冇人要之前加幾多次都得；有人要之後，最多加多一次"}
             </div>
           </section>
         )}
@@ -1173,8 +1175,20 @@ function MyPostView({ post }: { post: Post }) {
                       scenario={post.scenario}
                     />
                   )}
+                  <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1">
+                    {["仲喺度", "等我幾分鐘", "你幾耐到？", "唔好意思，仲諗緊"].map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => void act(aah.replyInterest(post.id, it.userId, t), "覆咗佢")}
+                        className="shrink-0 h-10 px-3.5 rounded-full border-2 border-[#094E3C] text-[15px] font-bold"
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
                   <div className="text-[15px] font-bold text-center">
-                    {group && (post.needCount ?? 1) > 1 ? "收咗可以先傾偈，齊人先約見面" : "揀咗要等佢確認，先算約好"}
+                    {group && (post.needCount ?? 1) > 1 ? "收咗可以先傾偈，齊人先約見面" : "揀咗之後，你同佢都撳確認先算約好"}
                   </div>
                   <div className="flex justify-between text-[15px] text-muted-foreground">
                     <button
@@ -1246,7 +1260,7 @@ function MyPostView({ post }: { post: Post }) {
             <button
               onClick={() => {
                 // 排隊飛收返會計每日上限，問多一句
-                if (post.scenario === "dining" && !askBack) return setAskBack(true);
+                if (!askBack) return setAskBack(true);
                 void act(aah.cancelPost(post.id), "收返咗");
               }}
               className="w-full h-11 text-[16px] text-destructive font-bold"
@@ -1254,7 +1268,10 @@ function MyPostView({ post }: { post: Post }) {
               {askBack ? "真係收返？再撳一下" : "收返，唔放喇"}
             </button>
             {askBack && (
-              <div className="text-[15px] text-center font-bold">今日可能唔可以再放。只係叫號快咗，撳上面「叫到幾號」改就得</div>
+              <div className="text-[15px] text-center font-bold">
+                唔會罰{pending.length ? `，會通知等緊嘅 ${pending.length} 個人` : ""}。
+                {post.scenario === "dining" ? "不過今日可能唔可以再放；只係叫號快咗，撳上面「叫到幾號」改就得" : ""}
+              </div>
             )}
             {mode === "local" && (
               <details className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-sm">
