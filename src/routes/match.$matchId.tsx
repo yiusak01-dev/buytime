@@ -950,11 +950,7 @@ function MatchPage() {
                       ? toast("已取消，記咗一次臨時取消", {
                           description: "第一次只係提醒；30 日內再有會暫停配對",
                         })
-                      : toast(
-                          t === voidReason
-                            ? "已取消，落咗架，冇人再見到"
-                            : "已取消，唔使俾錢，冇扣分",
-                        ),
+                      : undefined,
                   (e) => toast.error(aahErrorText(e)),
                 );
               }}
