@@ -145,7 +145,7 @@ export function tixOf(post: Post, mall: AahMall | undefined, now: number): Tix {
         long: `${post.shop} ${dealText(f)}`.trim(),
         title: f.note ? `${post.shop} ${f.note}` : post.shop,
         price: dealText(f) || "一齊夾",
-        hook: left > 0 ? `${f.meetAt ? `${fmtClock(Number(f.meetAt))} 見・` : ""}仲欠 ${left} 人` : "人齊",
+        hook: left > 0 ? `${f.meetAt ? `${fmtClock(Number(f.meetAt))} 見・` : ""}仲欠 ${left} 人${f.deal === "滿額減" && Number(f.need) > Number(f.mine) ? `・差 $${Number(f.need) - Number(f.mine)}` : ""}` : "人齊",
         heroLabel: left > 0 ? "仲爭" : "",
         hero: left > 0 ? `${left} 個人` : "人齊",
       };

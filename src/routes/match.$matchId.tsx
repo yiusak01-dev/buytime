@@ -492,14 +492,6 @@ function MatchPage() {
       )}
 
       <div className="px-4 pt-4 pb-4 space-y-3">
-        {active && lastOther && dangerHint(lastOther.text, m.scenario) && (
-          <div className="bg-card rounded-[22px] p-3.5" data-testid="danger-msg">
-            <div className="text-[16px]">
-              {nameOf(lastOther.from)}：{lastOther.text}
-            </div>
-            <DangerHint text={lastOther.text} scenario={m.scenario} onReport={() => setReportOpen(true)} />
-          </div>
-        )}
         {active && !live && groupPost && (
           <div className="bg-card rounded-[24px] p-4 space-y-3" data-testid="partial">
             <div className="text-[18px] font-black">而家有：你、{otherNames}</div>
@@ -831,6 +823,15 @@ function MatchPage() {
       </div>
 
       <BottomBar>
+        {active && lastOther && dangerHint(lastOther.text, m.scenario) && (
+          <div className="mb-2" data-testid="danger-msg">
+            <div className="text-[16px] font-bold truncate">
+              {nameOf(lastOther.from)}：{lastOther.text}
+            </div>
+            <DangerHint text={lastOther.text} scenario={m.scenario} onReport={() => setReportOpen(true)} />
+          </div>
+        )}
+
         {chatClosed ? (
           <div className="text-center text-[16px] py-3 text-muted-foreground">對話已關閉</div>
         ) : (
@@ -913,14 +914,6 @@ function MatchPage() {
                   我到咗
                 </button>
               ))}
-            {active && groupLeft > 0 && (
-              <button
-                onClick={() => setCancelOpen(true)}
-                className="w-full h-11 text-[16px] text-muted-foreground"
-              >
-                唔夾喇
-              </button>
-            )}
             {allArrived && active && (
               <div className="text-center text-[14px] text-muted-foreground">
                 {fmtClock(lastArrival + HANDOVER_AUTO_MIN * MIN)} 自動完成；交收唔到，之前撳「取消」
