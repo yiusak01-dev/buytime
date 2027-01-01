@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { removeThisDevice } from "./push";
-import type { Interest, Match, Outfit, Post, User } from "./types";
+import type { DoneRow, Interest, Match, Outfit, Post, User } from "./types";
 import { limitText, rulesFromSettings, type Rules } from "./rules";
 import { deviceId, platformName } from "./device";
 
@@ -702,6 +702,29 @@ export function createRemote(host: Host) {
       return r as "completed" | "all_arrived" | "waiting";
     },
 
+    /** 成功交收紀錄（印花同慳咗幾多用）：只攞自己有份嘅 */
+    async myDone(): Promise<DoneRow[]> {
+      if (!uid) return [];
+      const { data, error } = await sb()
+        .from("aah_matches")
+        .select("id, scenario, mall_id, mall_name, price, author_id, ended_at, parts:aah_match_participants!inner(user_id), post:aah_posts!aah_matches_post_id_fkey(fields, direction, price)")
+        .eq("status", "completed")
+        .eq("parts.user_id", uid)
+        .order("ended_at", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      return (data ?? []).map((r: any) => ({
+        id: r.id,
+        scenario: r.scenario,
+        mallId: r.mall_id,
+        mallName: r.mall_name,
+        price: r.price,
+        mine: r.author_id === uid,
+        at: ts(r.ended_at) ?? 0,
+        fields: r.post?.fields ?? {},
+        direction: r.post?.direction ?? "have",
+      }));
+    },
     async completeHandover(matchId: string) {
       await rpc("aah_complete_handover", { p_match: matchId });
       scheduleRefresh();

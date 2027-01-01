@@ -54,6 +54,14 @@ const sections = (native: boolean): LegalSection[] => {
       ),
     },
     {
+      title: "商場印花係咩？",
+      body: (
+        <p>
+          喺一個商場成功交收一次，就有嗰個商場嘅印花。5 次變銀印，10 次變金印。純粹收集，唔換得嘢，冇排名。
+        </p>
+      ),
+    },
+    {
       title: "可唔可以炒飛？",
       body: (
         <Bullets

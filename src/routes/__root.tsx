@@ -45,7 +45,7 @@ function NotFoundComponent() {
         <div className="text-5xl">🤔</div>
         <h1 className="text-xl font-bold text-foreground">搵唔到呢一頁</h1>
         <p className="text-sm text-muted-foreground">條連結可能已經過咗期，或者打錯咗。</p>
-        <Link to="/" className="inline-flex h-11 items-center justify-center rounded-2xl bg-[#1a1a1a] px-6 text-sm font-bold text-white">
+        <Link to="/" className="inline-flex h-11 items-center justify-center rounded-2xl bg-[#094E3C] px-6 text-sm font-bold text-white">
           返去首頁
         </Link>
       </div>
@@ -73,7 +73,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex h-11 items-center justify-center rounded-2xl bg-[#1a1a1a] px-6 text-sm font-bold text-white"
+            className="inline-flex h-11 items-center justify-center rounded-2xl bg-[#094E3C] px-6 text-sm font-bold text-white"
           >
             再試一次
           </button>

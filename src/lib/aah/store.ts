@@ -1,7 +1,7 @@
 import { pauseDays, pauseMs } from "./penalty";
 import { toast } from "sonner";
 import { useEffect, useSyncExternalStore } from "react";
-import type { AahMall, Interest, Match, Message, Outfit, Post, User } from "./types";
+import type { AahMall, DoneRow, Interest, Match, Message, Outfit, Post, User } from "./types";
 import { SCENARIOS } from "./scenarios";
 import { quoteParkingReceipt } from "./pricing";
 import { POINTS, canEarnPoints } from "./points";
@@ -1424,6 +1424,27 @@ export const aah = {
     const m = state.matches.find((x) => x.id === matchId);
     if (m?.status === "completed") return "completed";
     return m && m.participants.every((p) => m.arrived[p.userId]) ? "all_arrived" : "waiting";
+  },
+  /** 成功交收紀錄（印花、慳咗幾多） */
+  async myDone(): Promise<DoneRow[]> {
+    if (isRemote()) return R().myDone();
+    const me = state.user.id;
+    return state.matches
+      .filter((m) => m.status === "completed" && m.participants.some((p) => p.userId === me))
+      .map((m) => {
+        const p = state.posts.find((x) => x.id === m.postId);
+        return {
+          id: m.id,
+          scenario: m.scenario,
+          mallId: m.mallId,
+          mallName: m.mallName,
+          price: m.price,
+          mine: m.authorId === me,
+          at: m.endedAt ?? m.createdAt,
+          fields: p?.fields ?? {},
+          direction: p?.direction ?? "have",
+        };
+      });
   },
   /** 交收完成：任何一方撳就完成配對 */
   async completeHandover(matchId: string) {

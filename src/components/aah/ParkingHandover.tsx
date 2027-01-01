@@ -17,17 +17,28 @@ export function ParkingHandover({
   collapsible?: boolean;
 }) {
   const place = redeemPlaceText(mall);
-  const title = "點樣交收：一齊去換泊車，張單唔使交俾對方";
+  const title = "張單自己揸住，唔使交俾對方";
   const steps = (
-    <ul className="text-[13px] leading-relaxed space-y-0.5 text-foreground/80">
-      <li>
-        🔍 要嘅人（想用泊車優惠嗰位）：確認張單係咪<b>{mall?.name ?? "呢個商場"}</b>嘅單、係咪今日，第二個商場嘅單喺度換唔到
-      </li>
-      <li>📍 喺{place}見面，現場一齊換</li>
-      <li>🧾 放嘅人（提供單據嗰位）自己將單據同信用卡底單交俾職員，換完攞返</li>
-      {!compact && <li>🚗 要嘅人自己報車牌俾職員，換到先俾錢</li>}
-      {!compact && <li>❌ 職員話張單換唔到：唔使俾錢，撳「取消今次交收」就得，唔會當你臨時取消</li>}
-    </ul>
+    <ol className="text-[16px] space-y-2">
+      {[
+        `喺${place}見`,
+        "一齊睇清楚：呢個商場、今日嘅單",
+        "放嘅人交單俾職員，換完攞返",
+        ...(compact ? [] : ["泊車嗰位報車牌，換到先俾錢"]),
+      ].map((x, i) => (
+        <li key={x} className="flex gap-2.5">
+          <span className="w-7 h-7 rounded-full bg-[#FEE64E] grid place-items-center text-[15px] font-black shrink-0">
+            {i + 1}
+          </span>
+          <span className="pt-0.5">{x}</span>
+        </li>
+      ))}
+      {!compact && (
+        <li className="text-[15px] text-muted-foreground">
+          換唔到？唔使俾錢，撳「換唔到，取消」，唔會罰。
+        </li>
+      )}
+    </ol>
   );
   if (collapsible) {
     return (
@@ -37,15 +48,17 @@ export function ParkingHandover({
       >
         <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
           <span className="text-sm font-black">{title}</span>
-          <span className="shrink-0 text-xs text-muted-foreground pt-0.5 group-open:hidden">步驟 ⌄</span>
+          <span className="shrink-0 text-xs text-muted-foreground pt-0.5 group-open:hidden">
+            步驟 ⌄
+          </span>
         </summary>
         <div className="pt-2">{steps}</div>
       </details>
     );
   }
   return (
-    <div className="bg-card rounded-2xl px-4 py-3 space-y-1.5 shadow-[var(--shadow-card)]" data-testid="parking-handover">
-      <div className="text-sm font-black">{title}</div>
+    <div className="space-y-2.5" data-testid="parking-handover">
+      <div className="text-[17px] font-black">{title}</div>
       {steps}
     </div>
   );

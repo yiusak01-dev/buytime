@@ -8,8 +8,22 @@ export const BRAND = { yellow: "#FDB801", dark: "#094E3C", sun: "#FEE64E", cream
 export const LOGO_SRC = "/brand/logo.png";
 const RATIO = 584 / 618;
 
-export function BrandMark({ width = 48, className }: { width?: number | string; className?: string }) {
-  return <img src={LOGO_SRC} width={typeof width === "number" ? width : undefined} style={{ width }} className={className} alt="啱啱好" />;
+export function BrandMark({
+  width = 48,
+  className,
+}: {
+  width?: number | string;
+  className?: string;
+}) {
+  return (
+    <img
+      src={LOGO_SRC}
+      width={typeof width === "number" ? width : undefined}
+      style={{ width }}
+      className={className}
+      alt="啱啱好"
+    />
+  );
 }
 
 /**
@@ -18,10 +32,20 @@ export function BrandMark({ width = 48, className }: { width?: number | string; 
  */
 export function AnimatedMark({ width }: { width: string }) {
   const part = (n: string, cls: string) => (
-    <img src={`/brand/${n}.png`} alt="" className={`absolute inset-0 w-full h-full ${cls}`} draggable={false} />
+    <img
+      src={`/brand/${n}.png`}
+      alt=""
+      className={`absolute inset-0 w-full h-full ${cls}`}
+      draggable={false}
+    />
   );
   return (
-    <div className="relative" style={{ width, aspectRatio: `${1 / RATIO}` }} role="img" aria-label="啱啱好">
+    <div
+      className="relative"
+      style={{ width, aspectRatio: `${1 / RATIO}` }}
+      role="img"
+      aria-label="啱啱好"
+    >
       <style>{`
         @keyframes bt-up { from { clip-path: inset(100% 0 0 0) } to { clip-path: inset(0 0 0 0) } }
         @keyframes bt-down { from { clip-path: inset(0 0 100% 0) } to { clip-path: inset(0 0 0 0) } }
@@ -45,7 +69,12 @@ export function AnimatedMark({ width }: { width: string }) {
         {part("ln", "bt-ln")}
         {part("rn", "bt-rn")}
       </div>
-      <img src={LOGO_SRC} alt="" className="bt-master absolute inset-0 w-full h-full" draggable={false} />
+      <img
+        src={LOGO_SRC}
+        alt=""
+        className="bt-master absolute inset-0 w-full h-full"
+        draggable={false}
+      />
     </div>
   );
 }
@@ -60,7 +89,8 @@ export function SplashScreen() {
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
-    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce =
+      typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const a = setTimeout(() => setMinDone(true), reduce ? 600 : 1500);
     const b = setTimeout(() => setMaxDone(true), 3000);
     return () => {
@@ -78,27 +108,75 @@ export function SplashScreen() {
 
   if (gone) return null;
   // 以 390 闊嘅手機為基準，同開機圖比例一致；大螢幕封頂
-  const u = (n: number) => `${n < 0 ? "max" : "min"}(${((n / 390) * 100).toFixed(3)}vw, ${n * 1.25}px)`;
+  const u = (n: number) =>
+    `${n < 0 ? "max" : "min"}(${((n / 390) * 100).toFixed(3)}vw, ${n * 1.25}px)`;
   return (
     <div
       aria-hidden
       data-testid="splash"
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden transition-opacity duration-300"
-      style={{ background: BRAND.cream, opacity: hide ? 0 : 1, pointerEvents: hide ? "none" : "auto" }}
+      style={{
+        background: BRAND.cream,
+        opacity: hide ? 0 : 1,
+        pointerEvents: hide ? "none" : "auto",
+      }}
     >
       <AnimatedMark width={u(140)} />
       {/* 名稱係次級排版，同 icon 保持最少 ½X（X = 節點直徑）距離 */}
       <div
         className="animate-in fade-in duration-500"
-        style={{ animationDelay: "700ms", animationFillMode: "both", display: "flex", flexDirection: "column", alignItems: "center" }}
+        style={{
+          animationDelay: "700ms",
+          animationFillMode: "both",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+        }}
       >
-        <div style={{ fontSize: u(50), fontWeight: 900, color: BRAND.dark, letterSpacing: u(2), marginTop: u(26) }}>啱啱好</div>
-        <div style={{ fontSize: u(16), fontWeight: 700, color: BRAND.dark, opacity: 0.8, marginTop: u(8), letterSpacing: u(3) }}>
+        <div
+          style={{
+            fontSize: u(50),
+            fontWeight: 900,
+            color: BRAND.dark,
+            letterSpacing: u(2),
+            marginTop: u(26),
+          }}
+        >
+          啱啱好
+        </div>
+        <div
+          style={{
+            fontSize: u(16),
+            fontWeight: 700,
+            color: BRAND.dark,
+            opacity: 0.8,
+            marginTop: u(8),
+            letterSpacing: u(3),
+          }}
+        >
           啱時間　啱地方　啱啱好
         </div>
       </div>
-      <div className="absolute rounded-[50%]" style={{ bottom: u(-70), left: u(-50), width: u(300), height: u(160), background: BRAND.yellow }} />
-      <div className="absolute rounded-[50%]" style={{ bottom: u(-100), right: u(-70), width: u(260), height: u(170), background: BRAND.dark }} />
+      <div
+        className="absolute rounded-[50%]"
+        style={{
+          bottom: u(-70),
+          left: u(-50),
+          width: u(300),
+          height: u(160),
+          background: BRAND.yellow,
+        }}
+      />
+      <div
+        className="absolute rounded-[50%]"
+        style={{
+          bottom: u(-100),
+          right: u(-70),
+          width: u(260),
+          height: u(170),
+          background: BRAND.dark,
+        }}
+      />
     </div>
   );
 }

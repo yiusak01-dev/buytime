@@ -198,3 +198,17 @@ export type AahMall = {
   /** 資料來源 */
   source: "db" | "sample";
 };
+
+/** 一次成功交收（印花、慳咗幾多用） */
+export type DoneRow = {
+  id: string;
+  scenario: ScenarioId;
+  mallId: string;
+  mallName: string;
+  price: number | null;
+  /** 我係放嘅人 */
+  mine: boolean;
+  at: number;
+  fields: Post["fields"];
+  direction: Direction;
+};

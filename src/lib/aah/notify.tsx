@@ -14,9 +14,9 @@ export function notify(title: string, opts: { body?: string; onOpen?: () => void
           toast.dismiss(id);
           opts.onOpen?.();
         }}
-        className="w-[calc(100vw-32px)] max-w-md flex items-center gap-3 rounded-2xl bg-[#1a1a1a] text-white px-4 py-3 shadow-lg text-left"
+        className="w-[calc(100vw-32px)] max-w-md flex items-center gap-3 rounded-2xl bg-[#094E3C] text-white px-4 py-3 shadow-lg text-left"
       >
-        <span className="w-2 h-2 rounded-full bg-[#F5C518] shrink-0" />
+        <span className="w-2 h-2 rounded-full bg-[#FDB801] shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-black truncate">{title}</span>
           {opts.body && <span className="block text-xs opacity-75 truncate">{opts.body}</span>}

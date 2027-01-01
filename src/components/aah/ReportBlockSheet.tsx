@@ -67,14 +67,19 @@ export function ReportBlockSheet({
         {targets.length > 1 && (
           <div className="flex flex-wrap gap-2">
             {targets.map((t) => (
-              <Chip key={t.userId} active={t.userId === target?.userId} onClick={() => setWho(t.userId)}>
+              <Chip
+                key={t.userId}
+                active={t.userId === target?.userId}
+                onClick={() => setWho(t.userId)}
+              >
                 {t.name}
               </Chip>
             ))}
           </div>
         )}
         <p className="text-xs text-muted-foreground leading-relaxed">
-          舉報會交俾我哋人手審核（24 小時內處理），同時封鎖{target ? `「${target.name}」` : "對方"}：你哋之後唔會再見到對方嘅 post，亦唔可以再互動；進行中嘅配對會即刻取消，唔會罰你。
+          舉報會交俾我哋人手審核（24 小時內處理），同時封鎖{target ? `「${target.name}」` : "對方"}
+          ：你哋之後唔會再見到對方嘅 post，亦唔可以再互動；進行中嘅配對會即刻取消，唔會罰你。
         </p>
         {REASONS.map((r) => (
           <button
@@ -84,7 +89,7 @@ export function ReportBlockSheet({
             aria-pressed={reason?.kind === r.kind}
             className={
               reason?.kind === r.kind
-                ? "w-full min-h-12 py-2 rounded-2xl border-2 border-[#1a1a1a] bg-card font-bold text-left px-4"
+                ? "w-full min-h-12 py-2 rounded-2xl border-2 border-[#094E3C] bg-card font-bold text-left px-4"
                 : "w-full min-h-12 py-2 rounded-2xl border border-border font-semibold text-left px-4 disabled:opacity-50"
             }
           >
@@ -97,7 +102,9 @@ export function ReportBlockSheet({
               value={extra}
               onChange={(e) => setExtra(e.target.value.slice(0, 200))}
               rows={2}
-              placeholder={reason.kind === "other" ? "講多少少發生咩事（必填）" : "補充（可以唔填）"}
+              placeholder={
+                reason.kind === "other" ? "講多少少發生咩事（必填）" : "補充（可以唔填）"
+              }
               className="w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm outline-none"
             />
             <button
@@ -123,11 +130,13 @@ export function ReportBlockSheet({
         <button
           disabled={busy || !target}
           onClick={() => target && run(aah.blockUser(target.userId), `已封鎖「${target.name}」`)}
-          className="w-full h-12 rounded-2xl bg-[#1a1a1a] text-white font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full h-12 rounded-2xl bg-[#094E3C] text-white font-bold flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <Ban className="w-4 h-4" /> 淨係封鎖，唔舉報
         </button>
-        <p className="text-xs text-muted-foreground text-center">可以喺「我的」→「封鎖名單」解除封鎖</p>
+        <p className="text-xs text-muted-foreground text-center">
+          可以喺「我的」→「封鎖名單」解除封鎖
+        </p>
       </div>
     </BottomSheet>
   );
@@ -180,7 +189,9 @@ export function BlockListSheet({ open, onClose }: { open: boolean; onClose: () =
             </div>
           ))
         )}
-        <p className="text-xs text-muted-foreground">封鎖咗嘅人唔會見到你嘅 post，亦唔可以同你互動；你都唔會見到佢嘅 post。</p>
+        <p className="text-xs text-muted-foreground">
+          封鎖咗嘅人唔會見到你嘅 post，亦唔可以同你互動；你都唔會見到佢嘅 post。
+        </p>
       </div>
     </BottomSheet>
   );

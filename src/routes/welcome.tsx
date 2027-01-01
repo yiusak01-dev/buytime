@@ -30,11 +30,11 @@ function Welcome() {
   }
 
   return (
-    <div className="app-shell min-h-screen bg-[#F5C518] text-[#1a1a1a] flex flex-col">
+    <div className="app-shell min-h-screen bg-[#FDB801] text-[#10352A] flex flex-col">
       <div className="px-6 pt-10 pb-6">
         <div className="flex items-center gap-1.5">
           <span className="text-3xl font-black tracking-tight">啱啱好</span>
-          <span className="w-2 h-2 rounded-full bg-[#E8642A] -mt-4" />
+          <span className="w-2 h-2 rounded-full bg-[#C8432A] -mt-4" />
         </div>
         <h1 className="mt-4 text-[26px] font-black leading-snug">
           {TAGLINE.split("，").map((part, i, arr) => (
@@ -64,7 +64,7 @@ function Welcome() {
         <p className="text-sm text-muted-foreground">喺商場見面交收，一手交錢一手交貨，平台唔經手錢。</p>
 
         <div className="mt-auto space-y-2">
-          <button onClick={start} disabled={busy} className="w-full py-4 rounded-2xl bg-[#1a1a1a] text-white font-black text-base disabled:opacity-60">
+          <button onClick={start} disabled={busy} className="w-full py-4 rounded-2xl bg-[#094E3C] text-white font-black text-base disabled:opacity-60">
             開始用
           </button>
           <p className="text-xs text-muted-foreground text-center">

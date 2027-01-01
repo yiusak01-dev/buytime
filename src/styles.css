@@ -44,21 +44,21 @@
 
 :root {
   --radius: 1rem;
-  --background: #FFF4EC;
-  --foreground: #2B2433;
+  --background: #FBF6EA;
+  --foreground: #10352A;
   --card: #FFFFFF;
-  --card-foreground: #2B2433;
+  --card-foreground: #10352A;
   --popover: #FFFFFF;
-  --popover-foreground: #2B2433;
-  --primary: #3B2F8F;
+  --popover-foreground: #10352A;
+  --primary: #094E3C;
   --primary-foreground: #FFFFFF;
   --primary-glow: oklch(0.68 0.19 250);
-  --secondary: #F6EDE4;
-  --secondary-foreground: #2B2433;
-  --muted: #F6EDE4;
-  --muted-foreground: #5E5568;
-  --accent: #F6EDE4;
-  --accent-foreground: #2B2433;
+  --secondary: #EFE8D5;
+  --secondary-foreground: #10352A;
+  --muted: #EFE8D5;
+  --muted-foreground: #4C6459;
+  --accent: #EFF5F1;
+  --accent-foreground: #10352A;
   --destructive: oklch(0.577 0.245 27);
   --destructive-foreground: oklch(0.99 0 0);
   --success: oklch(0.55 0.14 158);
@@ -67,12 +67,12 @@
   --warning-foreground: oklch(0.99 0 0);
   --info: oklch(0.60 0.15 260);
   --info-foreground: oklch(0.99 0 0);
-  --border: #EADFD3;
-  --input: #EADFD3;
-  --ring: #3B2F8F;
+  --border: #E2DDCB;
+  --input: #E2DDCB;
+  --ring: #FDB801;
   --gradient-primary: linear-gradient(135deg, oklch(0.546 0.213 261) 0%, oklch(0.68 0.19 250) 100%);
   --gradient-receipt: linear-gradient(135deg, oklch(0.35 0.14 262) 0%, oklch(0.28 0.10 265) 100%);
-  --shadow-card: 0 6px 18px rgba(80, 40, 20, 0.06);
+  --shadow-card: 0 6px 18px rgba(9, 78, 60, 0.07);
   --shadow-sheet: 0 -8px 30px -8px oklch(0.2 0.05 265 / 0.15);
 }
 
@@ -126,3 +126,16 @@
 }
 .live-dot { animation: live-pulse 1.6s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* 啱啱好新版面：細動畫（唔逼人，跟返系統「減少動態」設定） */
+@keyframes bz-ring { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(1); opacity: 0.2; } }
+@keyframes bz-stamp { 0% { transform: scale(0.3) rotate(-24deg); opacity: 0; } 70% { transform: scale(1.14) rotate(-5deg); opacity: 1; } 100% { transform: rotate(-8deg); } }
+@keyframes bz-slide { from { transform: translateY(-10px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+.bz-ring { animation: bz-ring 2.4s ease-out infinite; }
+.bz-stamp { transform: rotate(-8deg); animation: bz-stamp 0.55s ease-out 1.1s backwards; }
+.bz-slide { animation: bz-slide 0.35s ease-out; }
+.bz-walk { transition: transform 0.7s cubic-bezier(0.3, 1.4, 0.5, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .bz-ring, .bz-stamp, .bz-slide { animation: none; }
+  .bz-walk { transition: none; }
+}

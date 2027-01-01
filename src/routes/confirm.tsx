@@ -87,7 +87,7 @@ function ConfirmPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <div className="bg-[#F5C518] text-[#1a1a1a] px-4 pt-10 pb-16 rounded-b-3xl">
+      <div className="bg-[#FDB801] text-[#10352A] px-4 pt-10 pb-16 rounded-b-3xl">
         <h1 className="text-2xl font-bold">確認 email</h1>
         <p className="text-sm text-[#5c4a00] mt-1">啱時間・啱地方・啱啱好</p>
       </div>
@@ -97,9 +97,9 @@ function ConfirmPage() {
 
           {(state === "ready" || state === "verifying") && (
             <>
-              <MailCheck className="w-12 h-12 mx-auto text-[#2E9E6A]" />
+              <MailCheck className="w-12 h-12 mx-auto text-[#14704F]" />
               <p className="text-sm text-muted-foreground">撳下面個掣，確認呢個 email 係你嘅。確認完會自動登入。</p>
-              <button onClick={verify} disabled={state === "verifying"} className="w-full bg-[#1a1a1a] text-white font-semibold rounded-xl py-3 text-sm disabled:opacity-60">
+              <button onClick={verify} disabled={state === "verifying"} className="w-full bg-[#094E3C] text-white font-semibold rounded-xl py-3 text-sm disabled:opacity-60">
                 {state === "verifying" ? "確認緊…" : "確認我嘅 email"}
               </button>
             </>
@@ -107,12 +107,12 @@ function ConfirmPage() {
 
           {state === "done" && (
             <>
-              <MailCheck className="w-12 h-12 mx-auto text-[#2E9E6A]" />
+              <MailCheck className="w-12 h-12 mx-auto text-[#14704F]" />
               <div className="font-bold">確認咗，歡迎嚟到啱啱好！</div>
               <p className="text-sm text-muted-foreground">{user.registered ? `已經用「${user.nickname ?? ""}」登入。` : "仲差一步：改個暱稱就可以開始用。"}</p>
               <button
                 onClick={() => (user.registered ? navigate({ to: "/" }) : setProfileOpen(true))}
-                className="w-full bg-[#1a1a1a] text-white font-semibold rounded-xl py-3 text-sm"
+                className="w-full bg-[#094E3C] text-white font-semibold rounded-xl py-3 text-sm"
               >
                 {user.registered ? "開始用" : "改暱稱"}
               </button>
@@ -125,7 +125,7 @@ function ConfirmPage() {
               <p className="text-sm text-muted-foreground">
                 確認連結只可以用一次，而且有時限。可能你已經確認咗，直接登入試吓；唔得嘅話再註冊一次，會收到新嘅確認 email。
               </p>
-              <button onClick={() => navigate({ to: "/me" })} className="w-full bg-[#1a1a1a] text-white font-semibold rounded-xl py-3 text-sm">
+              <button onClick={() => navigate({ to: "/me" })} className="w-full bg-[#094E3C] text-white font-semibold rounded-xl py-3 text-sm">
                 去登入
               </button>
             </>

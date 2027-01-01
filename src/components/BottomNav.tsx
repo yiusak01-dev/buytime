@@ -2,7 +2,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Search, Plus, UserRound } from "lucide-react";
 import { useMemo } from "react";
 import { useAahState } from "@/lib/aah/store";
-import { MUTED, VERBS } from "@/lib/aah/theme";
 
 /** 搵、放、我的三個主畫面共用嘅底部列：每頁位置一樣 */
 export function BottomNav() {
@@ -17,51 +16,31 @@ export function BottomNav() {
   );
 
   const items = [
-    {
-      to: "/" as const,
-      label: VERBS.find.word,
-      Icon: Search,
-      on: pathname === "/",
-      color: VERBS.find.text,
-    },
-    {
-      to: "/give" as const,
-      label: VERBS.give.word,
-      Icon: Plus,
-      on: pathname === "/give",
-      color: VERBS.give.text,
-    },
-    {
-      to: "/me" as const,
-      label: "我的",
-      Icon: UserRound,
-      on: pathname.startsWith("/me") || pathname.startsWith("/match/"),
-      color: "#2B2433",
-    },
+    { to: "/" as const, label: "搵", Icon: Search, on: pathname === "/" },
+    { to: "/give" as const, label: "放", Icon: Plus, on: pathname === "/give" },
+    { to: "/me" as const, label: "我的", Icon: UserRound, on: pathname.startsWith("/me") },
   ];
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-40 pointer-events-none">
-      <div className="relative max-w-lg mx-auto pointer-events-auto">
-        <div className="relative border-t border-border bg-card/95 backdrop-blur-md h-16 grid grid-cols-3 pb-[env(safe-area-inset-bottom)]">
-          {items.map(({ to, label, Icon, on, color }) => (
-            <Link
-              key={to}
-              to={to}
-              aria-current={on ? "page" : undefined}
-              className="flex flex-col items-center justify-center gap-0.5 text-[12px] font-bold"
-              style={{ color: on ? color : MUTED }}
-            >
-              <span className="relative">
-                <Icon className="w-5 h-5" strokeWidth={on ? 2.6 : 2} />
-                {to === "/me" && hasActive && (
-                  <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#9A3B0E] ring-2 ring-card" />
-                )}
-              </span>
-              {label}
-            </Link>
-          ))}
-        </div>
+    <nav className="fixed bottom-0 inset-x-0 z-40 bg-card shadow-[0_-4px_18px_rgba(9,78,60,0.08)]">
+      <div className="max-w-lg mx-auto grid grid-cols-3 gap-2 px-4 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
+        {items.map(({ to, label, Icon, on }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-current={on ? "page" : undefined}
+            className="h-[52px] rounded-full flex items-center justify-center gap-2 text-[17px] font-black text-[#10352A] transition-colors"
+            style={{ background: on ? "#FEE64E" : "transparent" }}
+          >
+            <span className="relative">
+              <Icon className="w-6 h-6 text-[#094E3C]" strokeWidth={3} />
+              {to === "/me" && hasActive && (
+                <span className="absolute -top-0.5 -right-1 w-3 h-3 rounded-full bg-[#D63A1E] ring-2 ring-card" />
+              )}
+            </span>
+            {label}
+          </Link>
+        ))}
       </div>
     </nav>
   );

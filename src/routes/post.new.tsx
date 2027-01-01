@@ -60,12 +60,14 @@ import {
   mallHasDiningRule,
   diningTierToday,
 } from "@/lib/aah/pricing";
+import { CAT_STYLE } from "@/lib/aah/theme";
 import type { FieldDef } from "@/lib/aah/scenarios";
 import { readAmountsFromImage, fmtAmount } from "@/lib/aah/ocr";
 import { takePendingPhoto } from "@/lib/aah/pendingPhoto";
 import { GIVE_CATS } from "@/lib/aah/copy";
 import type { Direction, PayMethod, ScenarioId } from "@/lib/aah/types";
 import { BottomBar } from "@/components/aah/BottomBar";
+import { ClockArt, Fold, GiveArt, shortMall } from "@/components/aah/Tix";
 import { cn } from "@/lib/utils";
 
 /** 直接入去某個場景（例如「搵」唔到時「話人知你要泊車」），用最常見嘅預設，填少啲就發得 */
@@ -91,12 +93,6 @@ const MIN = 60000;
 /** 「更多設定」入面嘅欄位（有預設，唔改都得） */
 const MORE_KEYS = new Set(["receiptCount", "receiptType", "receiptCategory", "calling", "note"]);
 /** 類別色（深少少，白字睇得清） */
-const GIVE_TILE_COLOR: Record<ScenarioId, string> = {
-  parking: "#1E7F52",
-  dining: "#2F62C9",
-  offer: "#B8336A",
-  groupbuy: "#C2531A",
-};
 const REMARK_MAX = 80;
 const REMARK_PLACEHOLDER: Record<ScenarioId, string> = {
   parking: "例如：一張餐廳單加一張超市單",
@@ -133,7 +129,6 @@ function NewPost() {
   /** 張相讀到嘅幾個金額，俾用戶撳嚟揀 */
   const [ocrOptions, setOcrOptions] = useState<number[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
-  const pickFileRef = useRef<HTMLInputElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const published = useRef(false);
 
@@ -199,7 +194,9 @@ function NewPost() {
       ...x,
       receiptAmount: total ? fmtAmount(Math.round(total * 10) / 10) : "",
       receiptCount: n >= 3 ? "3 張或以上" : n === 2 ? "2 張" : "1 張",
-      ...(hasDiningRule && parts.some((r) => r.shop?.category === "dining") ? { receiptCategory: "有食肆單" } : {}),
+      ...(hasDiningRule && parts.some((r) => r.shop?.category === "dining")
+        ? { receiptCategory: "有食肆單" }
+        : {}),
     }));
   }, [parts, hasDiningRule]);
 
@@ -405,7 +402,9 @@ function NewPost() {
       : pcRaw;
   // 現金券有面值：收費唔可以高過面值（反炒賣；折扣券冇面值就唔限）
   const faceCap =
-    s?.id === "offer" && direction === "have" && Number(fields.faceValue) > 0 ? Number(fields.faceValue) : null;
+    s?.id === "offer" && direction === "have" && Number(fields.faceValue) > 0
+      ? Number(fields.faceValue)
+      : null;
   const overFace = faceCap != null && effPrice != null && effPrice > faceCap;
   const priceBlocked = pc?.level === "blocked" || overFace;
 
@@ -415,7 +414,8 @@ function NewPost() {
   const [dateOverride, setDateOverride] = useState(false);
   const anyOtherDate =
     receiptCheck?.date.status === "other" || !!parts?.some((r) => r.date?.status === "other");
-  const receiptBlocked = scenario === "parking" && direction === "have" && anyOtherDate && !dateOverride;
+  const receiptBlocked =
+    scenario === "parking" && direction === "have" && anyOtherDate && !dateOverride;
   const limitMsg =
     scenario && user.registered
       ? dailyLimitMessage(
@@ -535,9 +535,7 @@ function NewPost() {
     }
     if (scenario === "parking" && direction === "have" && parts) {
       // 幾張單：俾要嘅人睇清楚係邊幾張、每張幾多
-      f.receiptSplit = parts
-        .map((r) => `${r.shop?.name ?? "單"} $${r.amount || "?"}`)
-        .join(" + ");
+      f.receiptSplit = parts.map((r) => `${r.shop?.name ?? "單"} $${r.amount || "?"}`).join(" + ");
     }
     if (remark.trim()) f.remark = remark.trim();
 
@@ -564,7 +562,6 @@ function NewPost() {
       );
       published.current = true;
       logEvent("post_done", { scenario, direction });
-      toast.success("已經發佈！");
       navigate({ to: "/post/$postId", params: { postId: post.id }, replace: true });
     } catch (e) {
       toast.error(aahErrorText(e));
@@ -582,18 +579,35 @@ function NewPost() {
       const { best, text } = await readAmountsFromImage(file);
       const date = checkReceiptDate(text ?? "");
       const shopHit = findShopInText(text ?? "", shops);
-      const first: ReceiptPart = { amount: fields.receiptAmount ?? "", date: receiptCheck?.date ?? null, shop: receiptCheck?.shop ?? null };
-      setParts((cur) => [...(cur ?? [first]), { amount: best != null ? fmtAmount(best) : "", date, shop: shopHit }]);
+      const first: ReceiptPart = {
+        amount: fields.receiptAmount ?? "",
+        date: receiptCheck?.date ?? null,
+        shop: receiptCheck?.shop ?? null,
+      };
+      setParts((cur) => [
+        ...(cur ?? [first]),
+        { amount: best != null ? fmtAmount(best) : "", date, shop: shopHit },
+      ]);
       setOcrOptions([]);
       setOcrNote(
         best != null
           ? `第二張讀到 $${fmtAmount(best)}，已經加埋。唔啱可以喺下面改。`
           : "讀唔到呢張嘅金額，喺下面自己填。",
       );
-      if (date.status === "other") logEvent("limit_hit", { scenario: "parking", reason: "receipt_date" });
+      if (date.status === "other")
+        logEvent("limit_hit", { scenario: "parking", reason: "receipt_date" });
     } catch {
       setOcrNote("讀唔到張相，喺下面自己填呢張嘅金額。");
-      setParts((cur) => [...(cur ?? [{ amount: fields.receiptAmount ?? "", date: receiptCheck?.date ?? null, shop: receiptCheck?.shop ?? null }]), { amount: "", date: null, shop: null }]);
+      setParts((cur) => [
+        ...(cur ?? [
+          {
+            amount: fields.receiptAmount ?? "",
+            date: receiptCheck?.date ?? null,
+            shop: receiptCheck?.shop ?? null,
+          },
+        ]),
+        { amount: "", date: null, shop: null },
+      ]);
     } finally {
       setOcrBusy(false);
     }
@@ -655,27 +669,18 @@ function NewPost() {
     }
   }
 
+  /** 價錢快捷：建議價同半價（或者最常見嘅細額） */
+  const quickPrices = (() => {
+    // 唔跟 quickPrice（揀咗價之後佢會變空，啲掣會跳）
+    const max = suggestion?.max && suggestion.max > 0 ? suggestion.max : null;
+    const ref = refInfo?.ref && refInfo.ref > 0 ? Math.round(refInfo.ref) : null;
+    const top = max != null && ref != null ? Math.min(max, ref) : (max ?? ref ?? 20);
+    const half = Math.round(top / 2);
+    return half >= 1 && half !== top ? [half, top] : [top];
+  })();
+  const customOn = !free && price !== "" && !quickPrices.includes(Number(price));
   const overSuggest = suggestion?.max != null && priceNum != null && priceNum > suggestion.max;
   const timeWord = scenario === "dining" ? "叫號" : "走";
-
-  // 發佈掣上面嗰行：一眼睇到會發咩出去
-  const summary = useMemo(() => {
-    if (!s || missing || !leaveAt) return null;
-    const parts: string[] = [];
-    if (s.id === "parking" && direction === "have" && suggestion?.hours)
-      parts.push(`可換 ${suggestion.hours} 個鐘`);
-    if (s.id === "parking" && direction === "have" && suggestion?.fragment)
-      parts.push(`未夠數・差 $${suggestion.fragment.shortBy}`);
-    if (s.id === "parking" && direction === "want" && fields.hours)
-      parts.push(`要 ${fields.hours} 個鐘`);
-    if (s.id === "dining" && fields.queueNo)
-      parts.push(`${fields.queueNo}・${fields.partySize} 位`);
-    if (s.id === "groupbuy") parts.push(`${fields.deal}・搵 ${needCount} 個人`);
-    if (s.hasPrice)
-      parts.push(effPrice && effPrice > 0 ? `$${effPrice}・${payLabel(effPay)}` : "免費");
-    parts.push(s.id === "dining" ? `預計 ${fmtClock(leaveAt)} 前叫號` : `有效至 ${fmtClock(leaveAt)}`);
-    return parts.join("・");
-  }, [s, missing, leaveAt, direction, suggestion, fields, needCount, effPrice, effPay]);
 
   const submitLabel = submitting
     ? "發佈緊…"
@@ -688,14 +693,14 @@ function NewPost() {
           : overFace
             ? `唔可以高過面值 $${faceCap}`
             : priceBlocked && pc
-            ? `價錢太高：最多 $${pc.cap}`
-            : missing
-              ? `仲要${missing}`
-              : s?.hasPrice && priceNum == null && quickPrice != null
-                ? quickPrice > 0
-                  ? `以 $${quickPrice} 放出去`
-                  : "免費放出去"
-                : "發佈";
+              ? `價錢太高：最多 $${pc.cap}`
+              : missing
+                ? `仲要${missing}`
+                : s?.hasPrice && priceNum == null && quickPrice != null
+                  ? quickPrice > 0
+                    ? `以 $${quickPrice} 放出去`
+                    : "免費放出去"
+                  : "放出去";
 
   // 「更多設定」入面揀咗咩：收埋都睇到
   const moreSummary = useMemo(() => {
@@ -705,23 +710,12 @@ function NewPost() {
       parts.push(`${fields.receiptCount ?? "1 張"}${fields.receiptType ?? ""}`);
     if (s.id === "groupbuy") parts.push(`搵 ${needCount} 個人`);
     if (s.hasPrice && effPrice && effPrice > 0) parts.push(payLabel(effPay));
-    if (leaveAt) parts.push(s.id === "dining" ? `預計 ${fmtClock(leaveAt)} 前叫號（可以改）` : `有效至 ${fmtClock(leaveAt)}`);
-    if (s.id !== "groupbuy") parts.push(acceptEnRoute ? "去緊嘅人都接" : "只限喺場嘅人");
+    if (s.id !== "groupbuy") parts.push(acceptEnRoute ? "未到嘅都接" : "只限喺場嘅人");
     if (autoAccept) parts.push("自動配對");
     return parts.join("・");
-  }, [
-    s,
-    direction,
-    fields,
-    needCount,
-    effPrice,
-    effPay,
-    leaveAt,
-    timeWord,
-    acceptEnRoute,
-    autoAccept,
-  ]);
+  }, [s, direction, fields, needCount, effPrice, effPay, acceptEnRoute, autoAccept]);
 
+  const clockMode = s?.id === "parking" && direction === "have";
   const essentialField = (f: FieldDef) => !MORE_KEYS.has(f.key);
   const shownFields = s
     ? s.fields.filter((f) => fieldShown(f) && !(s.id === "groupbuy" && f.key === "deal"))
@@ -735,17 +729,13 @@ function NewPost() {
         hint={
           f.key === "receiptAmount"
             ? parts
-              ? `${parts.length} 張單加埋嘅總數（喺上面逐張改）`
-              : "實際俾咗嘅總數；幾張單就加埋"
-            : f.key === "receiptCount"
-              ? "好多商場最多合併 2 張，有啲唔收合併"
-              : f.key === "receiptType"
-                ? "有啲商場只收電子單或者只收紙單"
-                : f.key === "receiptCategory" && diningExtra
-                  ? `呢個商場只要其中一張係食肆單，可以額外多換 ${diningExtra} 個鐘`
-                  : f.key === "receiptCategory" && diningTier
-                    ? `呢個商場今日消費滿 $${diningTier.threshold} 要其中一張係食肆（餐飲）單，先換到 ${diningTier.hours} 個鐘`
-                    : undefined
+              ? `${parts.length} 張單加埋`
+              : undefined
+            : f.key === "receiptCategory" && diningExtra
+              ? `有食肆單，多換 ${diningExtra} 個鐘`
+              : f.key === "receiptCategory" && diningTier
+                ? `滿 $${diningTier.threshold} 要有食肆單先換到 ${diningTier.hours} 個鐘`
+                : undefined
         }
       >
         {f.type === "choice" ? (
@@ -769,37 +759,65 @@ function NewPost() {
               )}
           </>
         ) : (
-          <div className="flex items-center gap-2 h-12 px-4 rounded-2xl border border-border bg-card">
-            <input
-              inputMode={f.type === "number" ? (f.decimal ? "decimal" : "numeric") : "text"}
-              value={fields[f.key] ?? ""}
-              onChange={(e) =>
-                setFields({
-                  ...fields,
-                  [f.key]:
-                    f.type !== "number"
-                      ? e.target.value.slice(0, 40)
-                      : f.decimal
-                        ? cleanMoneyInput(e.target.value)
-                        : e.target.value.replace(/[^\d]/g, "").slice(0, 6),
-                })
-              }
-              placeholder={f.placeholder}
-              aria-label={f.label}
-              readOnly={f.key === "receiptAmount" && !!parts}
-              className="flex-1 bg-transparent outline-none"
-            />
-            {f.suffix && <span className="text-sm text-muted-foreground">{f.suffix}</span>}
+          <div className="flex gap-2.5">
+            <div
+              className={cn(
+                "flex-1 min-w-0 flex items-center gap-2 px-4 bg-card",
+                f.key === "receiptAmount"
+                  ? "h-16 rounded-[20px] text-[26px] font-black"
+                  : "h-14 rounded-[18px] text-[18px] font-bold",
+              )}
+            >
+              {f.key === "receiptAmount" && <span>$</span>}
+              <input
+                inputMode={f.type === "number" ? (f.decimal ? "decimal" : "numeric") : "text"}
+                value={fields[f.key] ?? ""}
+                onChange={(e) =>
+                  setFields({
+                    ...fields,
+                    [f.key]:
+                      f.type !== "number"
+                        ? e.target.value.slice(0, 40)
+                        : f.decimal
+                          ? cleanMoneyInput(e.target.value)
+                          : e.target.value.replace(/[^\d]/g, "").slice(0, 6),
+                  })
+                }
+                placeholder={f.placeholder}
+                aria-label={f.label}
+                readOnly={f.key === "receiptAmount" && !!parts}
+                className="flex-1 min-w-0 w-full bg-transparent outline-none placeholder:text-[17px] placeholder:font-medium"
+              />
+              {f.suffix && f.key !== "receiptAmount" && (
+                <span className="text-[16px] text-muted-foreground">{f.suffix}</span>
+              )}
+            </div>
+            {f.key === "receiptAmount" && direction === "have" && (
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={ocrBusy}
+                data-testid="snap-receipt"
+                className="w-[112px] h-16 shrink-0 rounded-[20px] bg-[#CFE6DA] text-[17px] font-black inline-flex items-center justify-center gap-2"
+              >
+                {ocrBusy ? (
+                  <Loader2 className="w-6 h-6 animate-spin" />
+                ) : (
+                  <Camera className="w-6 h-6" strokeWidth={2.6} />
+                )}
+                {ocrBusy ? "讀緊" : "影單"}
+              </button>
+            )}
           </div>
         )}
-        {suggestion?.field === f.key && suggestion.headline && (
+        {suggestion?.field === f.key && suggestion.headline && !clockMode && (
           <div
             data-testid="calc-card"
             className={cn(
               "rounded-xl px-3 py-2.5 border",
               suggestion.warn
                 ? "bg-amber-50 text-amber-900 border-amber-200"
-                : "bg-[#E3F5EC] text-[#1d6b47] border-[#c5e8d5]",
+                : "bg-[#E3F5EC] text-[#0B5C43] border-[#c5e8d5]",
             )}
           >
             <div className="flex items-baseline justify-between gap-3">
@@ -812,25 +830,6 @@ function NewPost() {
             </div>
             {suggestion.detail && (
               <div className="text-xs mt-1 leading-relaxed opacity-90">{suggestion.detail}</div>
-            )}
-            {s?.id === "parking" && direction === "have" && hasDiningRule && (
-              <button
-                type="button"
-                onClick={() =>
-                  setFields((x) => ({
-                    ...x,
-                    receiptCategory: diningFlag(x) ? "冇食肆單" : "有食肆單",
-                  }))
-                }
-                className={cn(
-                  "mt-2 h-8 px-3 rounded-full text-xs font-bold border",
-                  diningFlag(fields)
-                    ? "bg-[#1d6b47] text-white border-[#1d6b47]"
-                    : "bg-white border-[#c5e8d5]",
-                )}
-              >
-                {diningFlag(fields) ? "✓ 入面有食肆單" : "入面有食肆單？撳呢度"}
-              </button>
             )}
             {mall?.source === "sample" && (
               <div className="mt-1">
@@ -852,21 +851,7 @@ function NewPost() {
 
   return (
     <AppLayout hideNav>
-      {/* 揀類別嗰陣用：泊車收據一撳就開相機 */}
-      <input
-        ref={pickFileRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        data-testid="give-receipt-input"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (f) void onPhoto(f, "receiptAmount");
-        }}
-      />
-      <header className="sticky top-0 z-30 bg-background/95 backdrop-blur px-4 pt-4 pb-3 flex items-center gap-3 border-b border-border/60">
+      <header className="sticky top-0 z-30 bg-background px-3.5 pb-2 pt-[max(0.9rem,env(safe-area-inset-top))] flex items-center gap-3">
         <button
           onClick={() =>
             scenario && !quick
@@ -877,78 +862,104 @@ function NewPost() {
                 : navigate({ to: "/give" })
           }
           aria-label="返回"
-          className="w-11 h-11 -ml-2 grid place-items-center rounded-full hover:bg-accent"
+          className="w-[46px] h-[46px] shrink-0 grid place-items-center rounded-full bg-card"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-6 h-6" strokeWidth={2.8} />
         </button>
         <div>
-          <div className="font-black text-lg leading-tight">
-            {wantMode && scenario ? "話人知你要" : "放出去"}
+          <div className="font-black text-[22px] leading-tight">
+            {!s
+              ? "放咩出去？"
+              : wantMode
+                ? catName
+                : s.id === "groupbuy"
+                  ? "搵人夾單"
+                  : `放${CAT_STYLE[s.id].short}`}
           </div>
-          <div className="text-xs text-muted-foreground">
-            {mall
-              ? `📍 ${mall.name}${current.test ? "（測試位置）" : ""}`
-              : "未喺商場：可以先睇吓點放"}
-          </div>
+          {(!mall || current.test) && (
+            <div className="text-[14px] text-muted-foreground">
+              {mall ? `測試位置：${shortMall(mall.name)}` : "去到商場先放得"}
+            </div>
+          )}
         </div>
       </header>
 
       <div className="px-4 pt-4 pb-4 space-y-6">
         {!scenario ? (
           <div className="space-y-3">
-            <h1 className="text-xl font-black">放咩出去？</h1>
-            {SCENARIO_LIST.map((id) => (
-              <button
-                key={id}
-                onClick={() => {
-                  pickScenario(id);
-                  if (id === "parking") pickFileRef.current?.click();
-                }}
-                className="w-full flex items-center gap-3 rounded-3xl p-4 text-left text-white active:scale-[0.99] transition-transform"
-                style={{ background: GIVE_TILE_COLOR[id] }}
-              >
-                <span className="text-3xl shrink-0" aria-hidden="true">
-                  {SCENARIOS[id].emoji}
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-xs font-bold opacity-90">
-                    {GIVE_CATS[id].name}
-                  </span>
-                  <span className="block font-black text-lg leading-snug">
-                    {GIVE_CATS[id].head}
-                  </span>
-                  <span className="block text-xs opacity-90">{GIVE_CATS[id].sub}</span>
-                </span>
-                {id === "parking" && (
-                  <Camera className="w-5 h-5 shrink-0 opacity-90" aria-label="影相" />
-                )}
-              </button>
-            ))}
-            {!mall && (
-              <p className="text-xs text-muted-foreground px-1">
-                放出去要喺商場先發佈得，因為對方會即刻嚟搵你見面交收。可以先睇吓點放。
-              </p>
-            )}
+            <div className="grid grid-cols-2 gap-3">
+              {SCENARIO_LIST.map((id) => (
+                <button
+                  key={id}
+                  onClick={() => pickScenario(id)}
+                  className="h-[200px] rounded-[28px] bg-card flex flex-col items-center justify-center gap-3 text-[20px] font-black"
+                >
+                  {id === "offer" || id === "parking" ? (
+                    <span className="rounded-2xl bg-[#CFE6DA] p-1">{GiveArt[id]}</span>
+                  ) : (
+                    GiveArt[id]
+                  )}
+                  {GIVE_CATS[id].name}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           s && (
             <>
-              <div className="flex items-center gap-2">
-                <span
-                  className="text-sm font-bold px-3 py-1.5 rounded-full text-white"
-                  style={{ background: GIVE_TILE_COLOR[s.id] }}
+              {clockMode && (
+                <div
+                  className="rounded-[26px] bg-[#094E3C] text-white px-5 py-5 text-center"
+                  data-testid="calc-card"
                 >
-                  {s.emoji} {catName}
-                </span>
-                {!quick && (
-                  <button
-                    onClick={() => setScenario(null)}
-                    className="text-xs text-muted-foreground underline"
-                  >
-                    換類別
-                  </button>
-                )}
-              </div>
+                  <div className="flex justify-center gap-2.5 flex-wrap">
+                    {Array.from(
+                      { length: Math.max(3, Math.min(6, Math.ceil(suggestion?.hours ?? 0))) },
+                      (_, i) => (
+                        <ClockArt key={i} size={54} on={i < (suggestion?.hours ?? 0)} />
+                      ),
+                    )}
+                  </div>
+                  <div className="text-[24px] font-black mt-3 leading-tight">
+                    {!suggestion
+                      ? "張單換到幾多鐘？"
+                      : suggestion.hours
+                        ? `換到 ${suggestion.hours} 個鐘`
+                        : suggestion.fragment
+                          ? `仲差 $${suggestion.fragment.shortBy} 先換到`
+                          : suggestion.headline}
+                  </div>
+                  {suggestion && (suggestion.saving || suggestion.warn) ? (
+                    <div className="text-[15px] text-[#CFE3DA] mt-1">
+                      {suggestion.warn
+                        ? suggestion.fragment
+                          ? "照放得，要對方加埋自己張單"
+                          : suggestion.detail
+                        : `值 $${suggestion.saving} 泊車費`}
+                    </div>
+                  ) : null}
+                  {suggestion && hasDiningRule && (
+                    <button
+                      type="button"
+                      aria-pressed={!!diningFlag(fields)}
+                      onClick={() =>
+                        setFields((x) => ({
+                          ...x,
+                          receiptCategory: diningFlag(x) ? "冇食肆單" : "有食肆單",
+                        }))
+                      }
+                      className={cn(
+                        "mt-3 h-11 px-4 rounded-full text-[15px] font-bold",
+                        diningFlag(fields)
+                          ? "bg-[#FEE64E] text-[#10352A]"
+                          : "bg-[#1C6350] text-white",
+                      )}
+                    >
+                      {diningFlag(fields) ? "✓ 有餐廳單" : "入面有餐廳單？"}
+                    </button>
+                  )}
+                </div>
+              )}
 
               {limitMsg && (
                 <div
@@ -996,6 +1007,7 @@ function NewPost() {
                 </Section>
               )}
 
+              {clockMode && shownFields.filter(essentialField).map(renderField)}
               {((s.id === "parking" && direction === "have") ||
                 (s.id === "offer" && direction === "have")) && (
                 <div>
@@ -1007,36 +1019,24 @@ function NewPost() {
                     className="hidden"
                     onChange={(e) => onPhoto(e.target.files?.[0])}
                   />
-                  {s.id === "parking" && !fields.receiptAmount && !ocrBusy ? (
-                    <button
-                      onClick={() => fileRef.current?.click()}
-                      className="w-full h-16 rounded-2xl border-2 border-dashed border-[#1E7F52] bg-[#E3F5EC] text-[#1d6b47] flex items-center justify-center gap-2 font-black"
-                    >
-                      <Camera className="w-5 h-5" /> 影單據，自動讀金額
-                    </button>
-                  ) : null}
-                  {s.id === "parking" && !fields.receiptAmount && !ocrBusy ? (
-                    <div className="text-xs text-muted-foreground mt-1.5">
-                      幾張單加埋先夠數？先影第一張，之後會出「＋ 加多張單」影埋其他。
-                    </div>
-                  ) : (
+                  {s.id === "offer" && (
                     <button
                       onClick={() => fileRef.current?.click()}
                       disabled={ocrBusy}
-                      className="h-10 px-4 rounded-full border border-border bg-card inline-flex items-center gap-2 text-sm font-semibold"
+                      className="h-12 px-5 rounded-full bg-[#CFE6DA] inline-flex items-center gap-2 text-[16px] font-black"
                     >
                       {ocrBusy ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Loader2 className="w-5 h-5 animate-spin" />
                       ) : (
-                        <Camera className="w-4 h-4" />
+                        <Camera className="w-5 h-5" />
                       )}
-                      {ocrBusy ? "讀緊張相…" : s.id === "parking" ? "再影過" : "影張券，自動讀面值"}
+                      {ocrBusy ? "讀緊…" : "影張券"}
                     </button>
                   )}
                   {ocrNote && <div className="text-xs text-muted-foreground mt-1.5">{ocrNote}</div>}
                   {s.id === "offer" && direction === "have" && (
                     <div className="text-xs text-muted-foreground mt-1.5">
-                      張相只係喺你部電話讀面值，唔會上傳俾人睇。唔好喺備註寫兌換碼。
+                      張相唔會上傳。唔好寫兌換碼。
                     </div>
                   )}
                   {s.id === "parking" && receiptCheck && (
@@ -1074,10 +1074,10 @@ function NewPost() {
                           讀唔到張單日期。記得要係今日嘅單據先放。
                         </div>
                       ) : (
-                        <div className="text-xs text-[#1d6b47] font-semibold">✓ 張單係今日嘅</div>
+                        <div className="text-xs text-[#0B5C43] font-semibold">✓ 張單係今日嘅</div>
                       )}
                       {receiptCheck.shop ? (
-                        <div className="text-xs text-[#1d6b47] font-semibold">
+                        <div className="text-xs text-[#0B5C43] font-semibold">
                           ✓ 張單係 {receiptCheck.shop.name}
                         </div>
                       ) : receiptCheck.otherMall && mall ? (
@@ -1106,7 +1106,9 @@ function NewPost() {
                       stacking={mall?.stacking}
                       onAdd={() => addFileRef.current?.click()}
                       onChange={(i, amount) =>
-                        setParts((cur) => cur && cur.map((r, k) => (k === i ? { ...r, amount } : r)))
+                        setParts(
+                          (cur) => cur && cur.map((r, k) => (k === i ? { ...r, amount } : r)),
+                        )
                       }
                       onRemove={removePart}
                       onDateOk={() => setDateOverride(true)}
@@ -1171,7 +1173,7 @@ function NewPost() {
                 </Section>
               )}
 
-              {shownFields.filter(essentialField).map(renderField)}
+              {!clockMode && shownFields.filter(essentialField).map(renderField)}
 
               {s.hasPrice && (
                 <Section
@@ -1180,46 +1182,71 @@ function NewPost() {
                       ? "你願意俾幾多錢？"
                       : s.id === "dining"
                         ? "想收幾多多謝金？"
-                        : "你想收幾多錢？"
+                        : "想收幾多？"
                   }
-                  hint={
-                    s.id === "dining"
-                      ? "多謝金係對方直接俾你、多謝你讓張飛，唔係賣飛；唔係俾餐廳或者啱啱好"
-                      : "見面交收時直接俾，唔經平台"
-                  }
+                  hint={s.id === "dining" ? "多謝你讓飛，唔係賣飛" : undefined}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="grid grid-cols-[1fr_1fr_1fr_1.25fr] gap-2">
+                    {[0, ...quickPrices].map((v) => {
+                      const on =
+                        v === 0
+                          ? free || (price === "" && quickPrice === 0)
+                          : !free && (price === "" ? quickPrice === v : Number(price) === v);
+                      return (
+                        <button
+                          key={v}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => {
+                            setFree(v === 0);
+                            setPrice(v === 0 ? "" : String(v));
+                          }}
+                          className={cn(
+                            "h-14 rounded-[18px] text-[19px] font-black",
+                            on ? "bg-[#094E3C] text-white" : "bg-card",
+                          )}
+                        >
+                          {v === 0 ? "免費" : `$${v}`}
+                        </button>
+                      );
+                    })}
                     <div
                       className={cn(
-                        "flex-1 min-w-0 flex items-center gap-2 h-12 px-4 rounded-2xl border bg-card",
+                        "min-w-0 flex items-center gap-1 h-14 px-3 rounded-[18px] border-2 bg-card",
+                        quickPrices.length === 0
+                          ? "col-span-3"
+                          : quickPrices.length === 1
+                            ? "col-span-2"
+                            : "",
                         priceBlocked
                           ? "border-red-400"
                           : overSuggest || pc?.level === "over"
                             ? "border-amber-400"
-                            : "border-border",
+                            : customOn
+                              ? "border-[#094E3C]"
+                              : "border-transparent",
                       )}
                     >
-                      <span className="font-bold text-muted-foreground">$</span>
+                      {customOn && <span className="font-black">$</span>}
                       <input
                         inputMode="numeric"
-                        value={free ? "" : price}
-                        disabled={free}
-                        onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, "").slice(0, 5))}
-                        placeholder={free ? "免費" : s.id === "dining" ? "多謝金" : "自己填"}
+                        value={customOn ? price : ""}
+                        onChange={(e) => {
+                          setFree(false);
+                          setPrice(e.target.value.replace(/[^\d]/g, "").slice(0, 5));
+                        }}
+                        placeholder="自己填"
                         aria-label="價錢"
-                        className="flex-1 min-w-0 w-full bg-transparent outline-none text-lg font-bold"
+                        className="flex-1 min-w-0 w-full bg-transparent outline-none text-[18px] font-black placeholder:text-[15px] placeholder:font-bold placeholder:text-[#4C6459]"
                       />
                     </div>
-                    <Chip active={free} onClick={() => setFree(!free)}>
-                      免費
-                    </Chip>
                   </div>
                   {!mall && s.id === "parking" && direction !== "want" && (
                     <div
                       data-testid="no-mall-price"
                       className="text-xs rounded-xl px-3 py-2 leading-relaxed bg-background text-muted-foreground"
                     >
-                      去到商場會自動認到你喺邊，到時會按嗰個商場嘅換泊車規則同時租，計埋可以換幾多個鐘同建議價。
+                      去到商場先計到幾多鐘同建議價。
                     </div>
                   )}
                   {noRate && (
@@ -1227,11 +1254,10 @@ function NewPost() {
                       data-testid="no-rate"
                       className="text-xs rounded-xl px-3 py-2 leading-relaxed bg-amber-50 text-amber-900"
                     >
-                      我哋未有{mall?.name ?? "呢個商場"}
-                      嘅停車場時租資料，所以冇參考價。放之前請確認呢個商場有「消費換免費泊車」，同埋張單換得到。
+                      呢個商場未有時租資料，放之前問清楚換唔換到。
                     </div>
                   )}
-                  {pc && (
+                  {pc && pc.level !== "ok" && (
                     <div
                       data-testid="fair-price"
                       className={cn(
@@ -1248,40 +1274,26 @@ function NewPost() {
                           <b>{limitText.priceTooHigh(pc.cap, rules.priceBlockMultiple)}</b> 參考價 $
                           {pc.ref}（{pc.basis}）。
                         </>
-                      ) : pc.level === "over" ? (
-                        <>
-                          呢個價高過參考價 <b>${pc.ref}</b>（{pc.basis}
-                          ）。啱啱好唔支持炒飛，價錢合理啲會快啲有人要。
-                        </>
                       ) : (
                         <>
-                          建議收 ${pc.ref}（{pc.basis}）。你可以自己定價；為免有人開高價，最多收 ${pc.cap}。
+                          高過參考價 <b>${pc.ref}</b>，可能冇人要。
                         </>
                       )}
                     </div>
                   )}
-                  {suggestion?.max != null && suggestion.max > 0 && (
+                  {overSuggest && pc?.level !== "over" && pc?.level !== "blocked" && (
                     <div
                       data-testid="price-hint"
-                      className={cn(
-                        "text-xs rounded-xl px-3 py-2",
-                        overSuggest ? "bg-amber-50 text-amber-800" : "bg-[#E3F5EC] text-[#1d6b47]",
-                      )}
+                      className="text-[15px] rounded-xl px-3 py-2 bg-amber-50 text-amber-900"
                     >
-                      建議唔好超過 <b className="text-sm">${suggestion.max}</b>
-                      {suggestion.basis && <span>（{suggestion.basis}）</span>}
-                      {overSuggest
-                        ? "。而家高過建議價，可能較難有人接。"
-                        : price === ""
-                          ? "。唔填就用建議價，想改自己填。"
-                          : "。價錢由你自己定。"}
+                      高過建議價 ${suggestion?.max}，可能冇人要。
                     </div>
                   )}
                 </Section>
               )}
 
               {/* 更多設定：有預設，唔改都得 */}
-              <div className="bg-card rounded-2xl">
+              <div className="bg-card rounded-[20px]">
                 <button
                   type="button"
                   onClick={() => setMoreOpen(!moreOpen)}
@@ -1289,8 +1301,11 @@ function NewPost() {
                   className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"
                 >
                   <span className="min-w-0">
-                    <span className="block font-bold text-sm">其他設定（已幫你揀好，可以改）</span>
-                    <span className="block text-xs text-muted-foreground truncate">
+                    <span className="block text-[17px] font-bold">
+                      {leaveAt ? `等到 ${fmtClock(leaveAt)}` : "幾時走？"}
+                      {mall ? `・${shortMall(mall.name)}` : ""}
+                    </span>
+                    <span className="block text-[14px] text-muted-foreground truncate">
                       {moreSummary}
                     </span>
                   </span>
@@ -1321,7 +1336,10 @@ function NewPost() {
                     {shownFields.filter((f) => !essentialField(f)).map(renderField)}
 
                     {s.hasPrice && !free && !(price === "" && quickPrice === 0) && (
-                      <Section title={direction === "want" ? "你可以點俾錢" : "你收邊種錢"} hint="下次會自動記住">
+                      <Section
+                        title={direction === "want" ? "你可以點俾錢" : "你收邊種錢"}
+                        hint="下次會自動記住"
+                      >
                         <div className="flex flex-wrap gap-2">
                           {PAY_METHODS.map((p) => {
                             const on = pay.includes(p.id);
@@ -1416,22 +1434,15 @@ function NewPost() {
                 )}
               </div>
 
-              {s.id === "parking" && <ParkingHandover collapsible mall={mall} />}
-              <ScenarioTips
-                scenario={s.id}
-                role={authorRole(direction)}
-                mall={mall}
-                title="放之前要知"
-              />
-              <p className="text-xs text-muted-foreground">
-                {s.id === "groupbuy"
-                  ? "放出去即係你確認：會跟舖頭同商場規則。啱啱好唔收費、唔經手錢。"
-                  : direction === "want"
-                    ? "放出去即係你確認：有人有就會去見面，亦會跟商場規則。啱啱好唔收費、唔經手錢。"
-                    : s.id === "parking"
-                      ? "放出去即係你確認：張單係真，亦會跟商場規則；收費唔可以超過建議價兩倍。啱啱好唔收費、唔經手錢。"
-                      : `放出去即係你確認：${s.id === "dining" ? "張飛" : "張券"}係真、轉得俾人，亦會跟商場規則。啱啱好唔收費、唔經手錢。`}
-              </p>
+              <Fold title="放之前要知">
+                {s.id === "parking" && <ParkingHandover mall={mall} />}
+                <ScenarioTips
+                  scenario={s.id}
+                  role={authorRole(direction)}
+                  mall={mall}
+                  title="留意"
+                />
+              </Fold>
             </>
           )
         )}
@@ -1439,25 +1450,27 @@ function NewPost() {
 
       {scenario && (
         <BottomBar>
-            {summary && (
-              <div data-testid="publish-summary" className="truncate text-center text-xs font-semibold text-muted-foreground">
-                {summary}
-              </div>
-            )}
-            <button
-              onClick={submit}
-              disabled={
-                !!missing ||
-                submitting ||
-                !!limitMsg ||
-                priceBlocked ||
-                receiptBlocked ||
-                fragBlocked
-              }
-              className="w-full h-14 rounded-2xl bg-[#F5C518] text-[#1a1a1a] font-black text-base shadow-lg disabled:bg-[#E9E4DE] disabled:text-[#5f5a55] disabled:shadow-none"
-            >
-              {submitLabel}
-            </button>
+          <button
+            onClick={submit}
+            disabled={
+              !!missing || submitting || !!limitMsg || priceBlocked || receiptBlocked || fragBlocked
+            }
+            className="w-full h-[60px] rounded-full bg-[#FDB801] text-[#10352A] font-black text-[20px] disabled:bg-[#E6EAE4] disabled:text-[#4C6459]"
+          >
+            {submitLabel}
+          </button>
+          <div
+            className="text-center text-[14px] text-muted-foreground"
+            data-testid="publish-summary"
+          >
+            {s?.id === "groupbuy"
+              ? "一齊買，各自俾"
+              : wantMode
+                ? `${s?.id === "parking" ? "換到" : "攞到"}先俾錢`
+                : s?.id === "parking"
+                  ? "確認係今日真單；張單自己揸住"
+                  : `確認張${s?.id === "dining" ? "飛" : "券"}係真、轉得俾人`}
+          </div>
         </BottomBar>
       )}
 
@@ -1504,7 +1517,9 @@ function ReceiptParts({
   const total = parts?.reduce((a, r) => a + (Number(r.amount) || 0), 0) ?? 0;
   const shopIds = (parts ?? []).map((r) => r.shop?.name).filter(Boolean) as string[];
   const sameShop = new Set(shopIds).size < shopIds.length;
-  const small = rule.minEach ? (parts ?? []).filter((r) => (Number(r.amount) || 0) < rule.minEach!) : [];
+  const small = rule.minEach
+    ? (parts ?? []).filter((r) => (Number(r.amount) || 0) < rule.minEach!)
+    : [];
   const badDate = (parts ?? []).some((r) => r.date?.status === "other");
 
   return (
@@ -1530,7 +1545,7 @@ function ReceiptParts({
                 {r.date?.status === "other" ? (
                   <span className="text-red-700 font-semibold"> {r.date.label}・唔係今日</span>
                 ) : r.date?.status === "today" ? (
-                  <span className="text-[#1d6b47]"> ✓今日</span>
+                  <span className="text-[#0B5C43]"> ✓今日</span>
                 ) : null}
               </span>
               <button
@@ -1579,14 +1594,16 @@ function ReceiptParts({
           onClick={onAdd}
           disabled={busy}
           data-testid="add-receipt"
-          className="h-10 px-4 rounded-full border border-dashed border-[#1E7F52] bg-[#E3F5EC] text-[#1d6b47] inline-flex items-center gap-1.5 text-sm font-bold disabled:opacity-50"
+          className="h-10 px-4 rounded-full border border-dashed border-[#14704F] bg-[#E3F5EC] text-[#0B5C43] inline-flex items-center gap-1.5 text-sm font-bold disabled:opacity-50"
         >
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
           加多張其他舖頭嘅單
         </button>
       )}
       {(parts?.length ?? 0) > 1 && (
-        <div className="text-xs text-muted-foreground">有啲商場唔收幾張單加埋計，放之前最好問清楚。</div>
+        <div className="text-xs text-muted-foreground">
+          有啲商場唔收幾張單加埋計，放之前最好問清楚。
+        </div>
       )}
     </div>
   );

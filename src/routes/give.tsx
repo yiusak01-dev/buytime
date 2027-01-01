@@ -1,18 +1,13 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { Camera } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { TabHeader } from "@/components/aah/TabHeader";
-import { LiveBanner } from "@/components/aah/LiveBanner";
 import { rowTitle } from "@/components/aah/FeedRow";
-import { CatIcon, LiveDot } from "@/components/aah/CatIcon";
-import { CatGroup } from "@/components/aah/Group";
+import { GiveArt } from "@/components/aah/Tix";
 import { priceLabel } from "@/components/aah/PostCard";
 import { useAahState } from "@/lib/aah/store";
-import { setPendingPhoto } from "@/lib/aah/pendingPhoto";
-import { useAahMalls } from "@/lib/aah/malls";
-import { fmtAgo, fmtLeft, useNow, useViewMall } from "@/lib/aah/geo";
-import { PARKING_EXPLAIN, VERBS } from "@/lib/aah/theme";
+import { fmtLeft, useNow } from "@/lib/aah/geo";
+import { VERBS } from "@/lib/aah/theme";
 import type { Post, ScenarioId } from "@/lib/aah/types";
 import type { QuickKind } from "./post.new";
 
@@ -29,15 +24,9 @@ export const Route = createFileRoute("/give")({
   component: Give,
 });
 
-const G = VERBS.give;
-
 function Give() {
-  const navigate = useNavigate();
   const { user, posts } = useAahState();
-  const { malls } = useAahMalls();
-  const view = useViewMall(malls);
   const now = useNow(15000);
-  const mall = view.mall;
 
   const mine = useMemo(
     () =>
@@ -53,155 +42,87 @@ function Give() {
         : [],
     [posts, user.id, user.registered, now],
   );
-  const ACTIONS: { id: ScenarioId; sub: string; quick: QuickKind; action: string }[] = [
-    { id: "dining", sub: "唔去食？張飛轉俾人", quick: "dining", action: "放出去" },
-    { id: "offer", sub: "用唔晒嘅優惠券", quick: "offer", action: "放出去" },
-    { id: "groupbuy", sub: "一個人買唔抵？搵人一齊買", quick: "groupbuy", action: "開夾單" },
-  ];
-
-  const mineRows = (id: ScenarioId) => {
-    const list = mine.filter((p) => p.scenario === id);
-    if (!list.length) return null;
-    return (
-      <div className="space-y-2 pt-2">
-        <div className="text-xs font-black text-muted-foreground">你放咗嘅</div>
-        {list.map((p) => (
-          <MyPost key={p.id} post={p} now={now} />
-        ))}
-      </div>
-    );
-  };
-
   return (
     <AppLayout tint={VERBS.give.page}>
-      <TabHeader active="give" />
-      <div className="px-4 space-y-3">
-        <LiveBanner />
-        <CatGroup tone="give" scenario="parking">
-          {/* 泊車單：一撳就開相機，影完自動讀總數 */}
-          <label
-            className="flex items-center gap-3 py-2 cursor-pointer active:scale-[0.99] transition-transform"
-            data-testid="give-parking"
-          >
-            <span className="flex-1 min-w-0 text-sm text-muted-foreground">{PARKING_EXPLAIN}</span>
-            <span
-              className="h-11 px-3.5 rounded-[14px] text-white text-sm font-black flex items-center gap-1.5 shrink-0"
-              style={{ background: G.strong }}
-            >
-              <Camera className="w-4 h-4" />
-              影相放出去
-            </span>
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="sr-only"
-              data-testid="give-camera"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                setPendingPhoto(f);
-                navigate({ to: "/post/new", search: { quick: "receipt" } });
-              }}
-            />
-          </label>
-          {/* 冇相（例如電子單、張單唔喺手）都放得：自己入金額 */}
-          <Link
-            to="/post/new"
-            search={{ quick: "receipt" }}
-            className="block text-right text-sm font-semibold underline underline-offset-2 text-muted-foreground pb-1"
-            data-testid="give-manual"
-          >
-            冇相？自己輸入金額
-          </Link>
-          {mineRows("parking")}
-        </CatGroup>
-
-        {ACTIONS.map((a) => (
-          <CatGroup tone="give" key={a.id} scenario={a.id}>
-            <Link
-              to="/post/new"
-              search={{ quick: a.quick }}
-              className="flex items-center gap-3 py-2 active:scale-[0.99] transition-transform"
-            >
-              <span className="flex-1 min-w-0 text-sm text-muted-foreground">{a.sub}</span>
-              <span
-                className="h-11 px-3.5 rounded-[14px] text-sm font-black grid place-items-center shrink-0"
-                style={{ background: G.soft, color: G.text }}
-              >
-                {a.action}
-              </span>
-            </Link>
-            {mineRows(a.id)}
-          </CatGroup>
+      <TabHeader active="give" title="你有咩用唔着？" />
+      <div className="px-4 pt-2 space-y-3">
+        {mine.map((p) => (
+          <MyPost key={p.id} post={p} now={now} />
         ))}
+        <div className="grid grid-cols-2 gap-3">
+          {TILES.map((x) => (
+            <Link
+              key={x.id}
+              to="/post/new"
+              search={{ quick: x.quick }}
+              data-testid={`give-${x.id}`}
+              className="rounded-[28px] flex flex-col items-center justify-center gap-3 text-[22px] font-black shadow-[var(--shadow-card)] active:scale-[0.97] transition-transform"
+              style={{
+                background: x.bg,
+                color: x.fg,
+                height: mine.length ? 168 : "clamp(190px, calc((100dvh - 290px) / 2), 250px)",
+              }}
+            >
+              {GiveArt[x.id]}
+              {x.label}
+            </Link>
+          ))}
+        </div>
       </div>
     </AppLayout>
   );
 }
 
+const TILES: { id: ScenarioId; quick: QuickKind; label: string; bg: string; fg: string }[] = [
+  { id: "parking", quick: "receipt", label: "泊車單", bg: "#094E3C", fg: "#FFFFFF" },
+  { id: "dining", quick: "dining", label: "排隊飛", bg: "#FEE64E", fg: "#10352A" },
+  { id: "offer", quick: "offer", label: "優惠券", bg: "#BFE3D0", fg: "#10352A" },
+  { id: "groupbuy", quick: "groupbuy", label: "搵人夾單", bg: "#FFFFFF", fg: "#10352A" },
+];
+
+/** 你放緊嘅：一行，有人想要就變黃掣 */
 function MyPost({ post, now }: { post: Post; now: number }) {
-  const pending = post.interests.filter((i) => i.status === "pending");
-  const latest = pending.reduce((a, i) => Math.max(a, i.at), 0);
-  const price = priceLabel(post);
+  const pending = post.interests.filter((i) => i.status === "pending").length;
   const matched = post.status === "matched" && post.matchId;
-  return (
-    <div
-      className="bg-card rounded-3xl p-4 space-y-3 shadow-[var(--shadow-card)]"
+  const hot = matched || pending > 0;
+  const price = priceLabel(post);
+  const inner = (
+    <>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[17px] font-black truncate">
+          {rowTitle(post)}
+          {price ? `・${price}` : ""}
+        </span>
+        <span className="block text-[15px] text-muted-foreground truncate">
+          {matched
+            ? "約咗人"
+            : pending
+              ? `${pending} 個人想要`
+              : `等緊人・${fmtLeft(post.leaveAt - now)}`}
+        </span>
+      </span>
+      <span
+        className="h-11 px-4 rounded-full text-[16px] font-black grid place-items-center shrink-0"
+        style={{ background: hot ? "#FDB801" : "#EFF5F1" }}
+      >
+        {matched ? "去見面" : pending ? "揀人" : "睇吓"}
+      </span>
+    </>
+  );
+  const cls =
+    "flex items-center gap-3 bg-card rounded-[22px] pl-4 pr-3 py-3 shadow-[var(--shadow-card)]";
+  return matched ? (
+    <Link
+      to="/match/$matchId"
+      params={{ matchId: post.matchId! }}
+      className={cls}
       data-testid="my-post"
     >
-      <div className="flex items-center gap-3">
-        <CatIcon tone="give" scenario={post.scenario} />
-        <div className="flex-1 min-w-0">
-          <div className="font-black text-[15px] truncate">
-            {rowTitle(post)}
-            {price ? `・${price}` : ""}
-          </div>
-          <div className="text-xs text-muted-foreground truncate">
-            {matched
-              ? "已經配對"
-              : pending.length
-                ? `最新一個 ${fmtAgo(latest, now)}撳咗有興趣`
-                : `等緊人撳有興趣・${fmtLeft(post.leaveAt - now)}`}
-          </div>
-        </div>
-        {pending.length > 0 && !matched && (
-          <span
-            className="h-7 px-2.5 rounded-full text-xs font-black flex items-center gap-1.5 shrink-0"
-            style={{ background: G.soft, color: G.text }}
-          >
-            <LiveDot />
-            {pending.length} 人有興趣
-          </span>
-        )}
-      </div>
-      {matched ? (
-        <Link
-          to="/match/$matchId"
-          params={{ matchId: post.matchId! }}
-          className="h-12 rounded-2xl text-white font-black grid place-items-center"
-          style={{ background: VERBS.find.strong }}
-        >
-          去見面
-        </Link>
-      ) : pending.length > 0 ? (
-        <Link
-          to="/post/$postId"
-          params={{ postId: post.id }}
-          className="h-12 rounded-2xl text-white font-black grid place-items-center"
-          style={{ background: G.strong }}
-        >
-          揀人
-        </Link>
-      ) : (
-        <Link
-          to="/post/$postId"
-          params={{ postId: post.id }}
-          className="h-11 rounded-2xl border border-border font-bold grid place-items-center text-sm"
-        >
-          睇吓
-        </Link>
-      )}
-    </div>
+      {inner}
+    </Link>
+  ) : (
+    <Link to="/post/$postId" params={{ postId: post.id }} className={cls} data-testid="my-post">
+      {inner}
+    </Link>
   );
 }

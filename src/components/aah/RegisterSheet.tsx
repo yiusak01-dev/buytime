@@ -17,7 +17,7 @@ type Step = "start" | "otp" | "signup" | "login" | "checkEmail" | "profile" | "p
 const STRONG = VERBS.find.strong;
 const SOFT = VERBS.find.soft;
 const input =
-  "w-full h-12 border border-border rounded-2xl px-4 bg-card outline-none text-base focus:border-[#3B2F8F]";
+  "w-full h-12 border border-border rounded-2xl px-4 bg-card outline-none text-base focus:border-[#094E3C]";
 const primary =
   "w-full h-12 rounded-2xl font-black disabled:opacity-40 inline-flex items-center justify-center gap-2 text-white";
 const outline =
@@ -142,8 +142,10 @@ export function RegisterSheet({
               >
                 <Lock className="w-5 h-5" />
               </span>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                免費，填 email、密碼同暱稱就得。其他用戶睇唔到你嘅 email 同電話。要年滿 18 歲（未滿要家長同意）。
+              <p className="text-[16px] leading-snug">
+                免費。人哋睇唔到你 email。
+                <br />
+                18 歲以上；未滿要家長同意。
               </p>
             </div>
             <div className="flex gap-2">
@@ -250,8 +252,10 @@ export function RegisterSheet({
                 >
                   <Lock className="w-5 h-5" />
                 </span>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  免費，填 email、密碼同暱稱就得。其他用戶睇唔到你嘅 email 同電話。要年滿 18 歲（未滿要家長同意）。
+                <p className="text-[16px] leading-snug">
+                  免費。人哋睇唔到你 email。
+                  <br />
+                  18 歲以上；未滿要家長同意。
                 </p>
               </div>
             )}
@@ -295,7 +299,8 @@ export function RegisterSheet({
                   if (r === "confirm") {
                     setSentAt(Date.now());
                     setStep("checkEmail");
-                  } else if (reason) finish(); // 同下面一樣：為咗撳掣先登記就唔彈問卷
+                  } else if (reason)
+                    finish(); // 同下面一樣：為咗撳掣先登記就唔彈問卷
                   else setStep("prefs");
                 })
               }
@@ -351,7 +356,7 @@ export function RegisterSheet({
                 })
               }
               className={primary}
-              style={{ background: "#2B2433" }}
+              style={{ background: "#094E3C" }}
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}登入
             </button>
@@ -382,7 +387,7 @@ export function RegisterSheet({
 
         {step === "checkEmail" && (
           <div className="space-y-4 text-center">
-            <MailCheck className="w-12 h-12 mx-auto text-[#1E5C3F]" />
+            <MailCheck className="w-12 h-12 mx-auto text-[#094E3C]" />
             <div className="font-bold">確認連結已經寄去 {email}</div>
             <p className="text-sm text-muted-foreground">
               打開 email，撳「確認 email」掣，再撳「確認我嘅 email」。確認完返嚟呢度登入，就會用「
@@ -396,7 +401,7 @@ export function RegisterSheet({
             <button
               onClick={() => go("login")}
               className={primary}
-              style={{ background: "#2B2433" }}
+              style={{ background: "#094E3C" }}
             >
               已經確認，去登入
             </button>
@@ -531,7 +536,7 @@ function Prefs({ onDone }: { onDone: () => void }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-2 text-sm">
-        <span className="h-7 px-2.5 rounded-full bg-[#D6F2E2] text-[#1E5C3F] font-black inline-flex items-center gap-1">
+        <span className="h-7 px-2.5 rounded-full bg-[#CFE6DA] text-[#094E3C] font-black inline-flex items-center gap-1">
           <Check className="w-3.5 h-3.5" strokeWidth={3} />
           登記好喇
         </span>
@@ -609,7 +614,7 @@ function Prefs({ onDone }: { onDone: () => void }) {
           type="checkbox"
           checked={promo}
           onChange={(e) => setPromo(e.target.checked)}
-          className="w-5 h-5 mt-0.5 shrink-0 accent-[#3B2F8F]"
+          className="w-5 h-5 mt-0.5 shrink-0 accent-[#094E3C]"
         />
         <span>
           附近有人放嘢同商戶消息，通知我

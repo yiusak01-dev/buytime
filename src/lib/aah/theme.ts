@@ -1,13 +1,13 @@
 import type { ScenarioId } from "./types";
 
-/** 10C 柔和風格：搵＝紫、放＝橙、夾＝綠，去到邊頁都同一個色 */
-export const INK = "#2B2433";
-export const MUTED = "#5E5568";
-export const GROUND = "#FFF4EC";
-export const LINE = "#EADFD3";
-export const DIVIDER = "#F3ECE4";
-export const LIVE = "#1FA463";
-export const LIVE_TEXT = "#16774A";
+/** 跟品牌：深綠、黃、暖白，去到邊頁都同一套色 */
+export const INK = "#10352A";
+export const MUTED = "#4C6459";
+export const GROUND = "#FBF6EA";
+export const LINE = "#E2DDCB";
+export const DIVIDER = "#EFE9D8";
+export const LIVE = "#14704F";
+export const LIVE_TEXT = "#14704F";
 
 export type Verb = "find" | "give" | "join";
 
@@ -25,30 +25,30 @@ export const VERBS: Record<
   }
 > = {
   find: {
-    page: "#F1EEFF",
+    page: "#FBF6EA",
     word: "搵",
     sub: "我想要",
-    soft: "#E8E4FF",
-    strong: "#3B2F8F",
-    text: "#3B2F8F",
+    soft: "#FEE64E",
+    strong: "#094E3C",
+    text: "#10352A",
     to: "/",
   },
   give: {
-    page: "#FFEFE3",
+    page: "#FBF6EA",
     word: "放",
     sub: "我有，放出去",
-    soft: "#FFD9C2",
-    strong: "#9A3B0E",
-    text: "#6E2F0C",
+    soft: "#FEE64E",
+    strong: "#094E3C",
+    text: "#10352A",
     to: "/give",
   },
   join: {
-    page: "#EAF7F0",
+    page: "#FBF6EA",
     word: "夾",
     sub: "搵人一齊買",
-    soft: "#D6F2E2",
-    strong: "#1E5C3F",
-    text: "#1E5C3F",
+    soft: "#FEE64E",
+    strong: "#094E3C",
+    text: "#10352A",
     to: "/join",
   },
 };
@@ -58,10 +58,10 @@ export const CAT_STYLE: Record<
   ScenarioId,
   { name: string; short: string; bg: string; fg: string }
 > = {
-  parking: { name: "泊車單", short: "泊車單", bg: "#E5EEFC", fg: "#2F55B5" },
-  dining: { name: "餐廳排隊飛", short: "排隊飛", bg: "#FFF0C2", fg: "#8A5A00" },
-  offer: { name: "優惠券", short: "優惠券", bg: "#FBE6EF", fg: "#A12D5E" },
-  groupbuy: { name: "夾單", short: "夾單", bg: "#D6F2E2", fg: "#1E5C3F" },
+  parking: { name: "泊車單", short: "泊車單", bg: "#094E3C", fg: "#FFFFFF" },
+  dining: { name: "餐廳排隊飛", short: "排隊飛", bg: "#FEE64E", fg: "#10352A" },
+  offer: { name: "優惠券", short: "優惠券", bg: "#BFE3D0", fg: "#10352A" },
+  groupbuy: { name: "夾單", short: "夾單", bg: "#FDB801", fg: "#10352A" },
 };
 
 /** 「搵」入面嘅類別（「夾」頁已經併入嚟：夾單係其中一個類別） */

@@ -4,7 +4,14 @@ import { aah, useAahState } from "@/lib/aah/store";
 import { useNow } from "@/lib/aah/geo";
 import { rowTitle } from "./FeedRow";
 
-type Item = { key: string; to: "/match/$matchId" | "/post/$postId"; id: string; title: string; sub: string; hot: boolean };
+type Item = {
+  key: string;
+  to: "/match/$matchId" | "/post/$postId";
+  id: string;
+  title: string;
+  sub: string;
+  hot: boolean;
+};
 
 /**
  * 「搵」「放」頂部：進行中嘅配對、等緊回覆嘅對話、有人想要你個 post。
@@ -22,7 +29,7 @@ export function LiveBanner() {
     const last = m.messages.filter((x) => x.from !== "system").at(-1);
     const myRead = m.readAt?.[user.id];
     const unread = !!last && last.from !== user.id && (myRead == null || last.at > myRead);
-    const who = last ? m.participants.find((p) => p.userId === last.from)?.name ?? "對方" : "";
+    const who = last ? (m.participants.find((p) => p.userId === last.from)?.name ?? "對方") : "";
     items.push({
       key: `m:${m.id}`,
       to: "/match/$matchId",
@@ -60,7 +67,9 @@ export function LiveBanner() {
       to: "/post/$postId",
       id: p.id,
       title: rowTitle(p),
-      sub: replied ? `${p.authorName || "對方"}：${last!.text}` : `等緊 ${p.authorName || "對方"} 覆`,
+      sub: replied
+        ? `${p.authorName || "對方"}：${last!.text}`
+        : `等緊 ${p.authorName || "對方"} 覆`,
       hot: replied && last!.at > (mine.buyerReadAt ?? 0),
     });
   }
@@ -77,7 +86,10 @@ export function LiveBanner() {
     )
     .sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt))[0];
   const rateCard = rateMe ? (
-    <div className="flex items-center gap-2 rounded-2xl bg-card px-4 py-2.5 shadow-sm" data-testid="rate-card">
+    <div
+      className="flex items-center gap-2 rounded-2xl bg-card px-4 py-2.5 shadow-sm"
+      data-testid="rate-card"
+    >
       <div className="min-w-0 flex-1 text-[13px] font-semibold truncate">
         啱啱喺 {rateMe.mallName} {rateMe.scenario === "groupbuy" ? "夾單" : "交收"}順唔順利？
       </div>
@@ -91,7 +103,7 @@ export function LiveBanner() {
       <button
         onClick={() => void aah.rateMatch(rateMe.id, "up").catch(() => {})}
         aria-label="順利"
-        className="w-10 h-9 rounded-xl bg-[#1a1a1a] text-lg"
+        className="w-10 h-9 rounded-xl bg-[#094E3C] text-lg"
       >
         👍
       </button>
@@ -116,9 +128,11 @@ export function LiveBanner() {
           key={it.key}
           to={it.to}
           params={it.to === "/match/$matchId" ? { matchId: it.id } : { postId: it.id }}
-          className="flex items-center gap-3 rounded-2xl bg-[#1a1a1a] text-white px-4 py-3"
+          className="flex items-center gap-3 rounded-2xl bg-[#094E3C] text-white px-4 py-3"
         >
-          {it.hot && <span className="w-2 h-2 rounded-full bg-[#F5C518] shrink-0" aria-label="新訊息" />}
+          {it.hot && (
+            <span className="w-2 h-2 rounded-full bg-[#FDB801] shrink-0" aria-label="新訊息" />
+          )}
           <div className="min-w-0 flex-1">
             <div className="text-[13px] font-black truncate">{it.title}</div>
             <div className="text-xs opacity-75 truncate">{it.sub}</div>

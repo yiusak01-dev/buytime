@@ -1,14 +1,25 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Eye, Send, Pin, Clock, Flag } from "lucide-react";
+import { ArrowLeft, Pin, Flag } from "lucide-react";
 import { toast } from "sonner";
 import { AppLayout } from "@/components/AppLayout";
 import { PushPrompt } from "@/components/aah/PushPrompt";
-import { BottomSheet, Chip, DemoBadge, ScenarioTag } from "@/components/aah/ui";
+import { BottomSheet, Chip, DemoBadge } from "@/components/aah/ui";
 import { RegisterSheet } from "@/components/aah/RegisterSheet";
-import { LiveDot } from "@/components/aah/CatIcon";
 import { rowTitle } from "@/components/aah/FeedRow";
-import { postSaving, priceLabel } from "@/components/aah/PostCard";
+import { priceLabel } from "@/components/aah/PostCard";
+import { ChatRow, ChatSheet } from "@/components/aah/ChatSheet";
+import {
+  Face,
+  FactRow,
+  Fold,
+  Radar,
+  StepStrip,
+  TicketHero,
+  groupLeft,
+  shortMall,
+  stepsFor,
+} from "@/components/aah/Tix";
 import {
   aah,
   aahErrorText,
@@ -76,7 +87,7 @@ function PostPage() {
           <p className="text-sm text-muted-foreground">可能已經過期或者被取消。</p>
           <Link
             to="/"
-            className="inline-block h-11 px-5 leading-[44px] rounded-2xl bg-[#1a1a1a] text-white font-bold"
+            className="inline-block h-11 px-5 leading-[44px] rounded-2xl bg-[#094E3C] text-white font-bold"
           >
             返去首頁
           </Link>
@@ -87,25 +98,25 @@ function PostPage() {
   return post.authorId === user.id ? <MyPostView post={post} /> : <PostDetailView post={post} />;
 }
 
-function TopBar({ title, onReport }: { title: string; onReport?: () => void }) {
+function TopBar({ title, onReport }: { title?: string; onReport?: () => void }) {
   const navigate = useNavigate();
   return (
-    <header className="sticky top-0 z-30 bg-background/95 backdrop-blur px-4 pt-4 pb-3 flex items-center gap-3 border-b border-border/60">
+    <header className="sticky top-0 z-30 bg-background px-3.5 pb-2 pt-[max(0.9rem,env(safe-area-inset-top))] flex items-center gap-3">
       <button
         onClick={() => (window.history.length > 1 ? window.history.back() : navigate({ to: "/" }))}
         aria-label="返回"
-        className="w-11 h-11 -ml-2 grid place-items-center rounded-full hover:bg-accent"
+        className="w-[46px] h-[46px] grid place-items-center rounded-full bg-card"
       >
-        <ArrowLeft className="w-5 h-5" />
+        <ArrowLeft className="w-6 h-6" strokeWidth={2.8} />
       </button>
-      <div className="font-black text-lg flex-1">{title}</div>
+      <div className="font-black text-[22px] flex-1 truncate">{title}</div>
       {onReport && (
         <button
           onClick={onReport}
           aria-label="舉報或封鎖"
-          className="w-9 h-9 grid place-items-center rounded-full hover:bg-accent text-muted-foreground"
+          className="w-[46px] h-[46px] grid place-items-center rounded-full bg-card"
         >
-          <Flag className="w-4 h-4" />
+          <Flag className="w-5 h-5" />
         </button>
       )}
     </header>
@@ -125,7 +136,9 @@ function detailLine(p: Post): string {
             f.fragment ? "未夠數（要加埋其他單）" : "",
             f.receiptShop ? `${f.receiptShop}單` : "",
             f.receiptDate ? "今日單據（影相讀到）" : "",
-            f.receiptCount && f.receiptCount !== "1 張" && !f.receiptSplit ? `${f.receiptCount}單` : "",
+            f.receiptCount && f.receiptCount !== "1 張" && !f.receiptSplit
+              ? `${f.receiptCount}單`
+              : "",
             f.receiptType ? String(f.receiptType) : "",
           ]
             .filter(Boolean)
@@ -140,7 +153,10 @@ function detailLine(p: Post): string {
         f.note ? String(f.note) : "",
         p.needCount
           ? (() => {
-              const left = Math.max(0, p.needCount - p.interests.filter((i) => i.status === "accepted").length);
+              const left = Math.max(
+                0,
+                p.needCount - p.interests.filter((i) => i.status === "accepted").length,
+              );
               return left > 0 ? `仲要 ${left} 人` : "人齊";
             })()
           : "",
@@ -172,83 +188,28 @@ function FairPriceNote({ post, who }: { post: Post; who: "buyer" | "seller" }) {
   );
 }
 
-function PostSummary({ post, now }: { post: Post; now: number }) {
-  const { malls } = useAahMalls();
-  const mall = malls.find((m) => m.id === post.mallId);
-  const s = SCENARIOS[post.scenario];
-  const saving = postSaving(post, mall, now);
-  const { user } = useAahState();
-  const mine = post.authorId === user.id;
+/** 收埋嘅小字資料：備註、單據、多謝金講法 */
+function SmallPrint({ post }: { post: Post }) {
+  const line = detailLine(post);
   return (
-    <div
-      className="bg-card rounded-2xl shadow-[var(--shadow-card)] overflow-hidden border-l-[6px]"
-      style={{ borderLeftColor: s.color }}
-    >
-      <div className="p-4 space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <ScenarioTag scenario={post.scenario} direction={post.direction} />
-          <div className="text-xl font-black">{priceLabel(post)}</div>
+    <>
+      {line && <div className="text-[16px]">{line}</div>}
+      {post.fields.remark && (
+        <div className="text-[16px] bg-[#EFF5F1] rounded-2xl px-4 py-3 whitespace-pre-wrap break-words">
+          {String(post.fields.remark)}
         </div>
-        <div className="font-black text-lg leading-snug">{rowTitle(post)}</div>
-        <div className="text-sm text-muted-foreground">
-          📍 {post.mallName}
-          {post.scenario === "parking" ? " 停車場" : ""}・{post.authorName}
+      )}
+      {post.scenario === "dining" && (post.price ?? 0) > 0 && (
+        <div className="text-[15px] text-muted-foreground">
+          ${post.price} 係多謝讓飛嗰位，唔係俾餐廳。
         </div>
-        {detailLine(post) && <div className="text-[15px]">{detailLine(post)}</div>}
-        {post.fields.remark && (
-          <div className="text-sm bg-muted/60 rounded-xl px-3 py-2 whitespace-pre-wrap break-words">
-            <span className="font-semibold">備註：</span>
-            {String(post.fields.remark)}
-          </div>
-        )}
-        {saving != null && saving > 0 && (
-          // 價錢同慳幾多並排：慳幾多最大，但唔會誤會係價錢
-          <div className="grid grid-cols-2 gap-2 pt-1" data-testid="price-saving">
-            <div className="rounded-xl bg-muted/50 px-3 py-2">
-              <div className="text-xs text-muted-foreground">
-                {(post.direction === "want") !== mine ? "佢俾" : "你俾"}
-              </div>
-              <div className="text-xl font-black">{post.price ? `$${post.price}` : "免費"}</div>
-            </div>
-            <div className="rounded-xl bg-[#E7F5EE] px-3 py-2">
-              <div className="text-xs text-[#1F6B47]">{post.scenario === "parking" ? "最多慳" : "大約慳"}</div>
-              <div className="text-2xl font-black text-[#2E9E6A]">${saving}</div>
-            </div>
-          </div>
-        )}
-        {post.payMethods.length > 0 && post.price != null && post.price > 0 && (
-          <div className="text-sm text-muted-foreground">
-            {mine ? (post.direction === "want" ? "你俾錢方法" : "你收") : post.direction === "want" ? "佢俾錢方法" : "佢收"}：
-            {payLabel(post.payMethods)}
-          </div>
-        )}
-        {post.scenario === "dining" && (post.price ?? 0) > 0 && (
-          <div className="text-xs text-muted-foreground">
-            多謝金 ${post.price} 係直接俾放飛嗰位，多謝佢讓位；唔係俾餐廳或者啱啱好。
-          </div>
-        )}
-        <div className="flex items-center gap-3 text-xs flex-wrap pt-1">
-          <span className="text-muted-foreground">
-            ⏰ {post.scenario === "dining" ? `${mine ? "你" : "佢"}估 ${fmtClock(post.leaveAt)} 前叫到號` : `${mine ? "你" : "佢話"}會喺 ${post.mallName} 等到 ${fmtClock(post.leaveAt)}`}（
-            {fmtLeft(post.leaveAt - now)}）
-          </span>
-          {post.verifiedOnSite && (
-            <span className="text-muted-foreground">📍 放上嚟嗰陣 GPS 顯示{mine ? "你" : "佢"}喺 {post.mallName}</span>
-          )}
-        </div>
-        <div className="flex items-center gap-2 flex-wrap pt-1" data-testid="live-chips">
-          <span className="h-7 px-2.5 rounded-full bg-background text-xs font-bold inline-flex items-center gap-1.5">
-            <LiveDot />
-            {fmtAgo(post.createdAt, now)}放上嚟
-          </span>
-          {post.viewCount >= 3 && (
-            <span className="h-7 px-2.5 rounded-full bg-background text-xs font-bold inline-flex items-center">
-              {post.viewCount} 人睇過
-            </span>
-          )}
-        </div>
+      )}
+      <div className="text-[15px] text-muted-foreground">
+        {post.verifiedOnSite
+          ? `放嗰陣 GPS 顯示喺 ${shortMall(post.mallName)}`
+          : "放嗰陣未確認到位置"}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -270,7 +231,7 @@ function PostDetailView({ post }: { post: Post }) {
   } | null>(null);
   const [entry, setEntry] = useState("");
   const [pickTime, setPickTime] = useState(false);
-  const [draft, setDraft] = useState("");
+  const [chatOpen, setChatOpen] = useState(false);
   const geo = useGeo();
   const [eta, setEta] = useState<number | null>(null);
 
@@ -278,28 +239,18 @@ function PostDetailView({ post }: { post: Post }) {
   const [reportOpen, setReportOpen] = useState(false);
   const lastSent = useRef<{ text: string; at: number } | null>(null);
 
-  // 自己傳咗訊息或者對方覆：捲落對話度（唔好俾底部嗰排掣遮住）
-  const chatEnd = useRef<HTMLDivElement>(null);
-  const seenMsgs = useRef<number | null>(null);
-  useEffect(() => {
-    const n = mine?.messages.length ?? 0;
-    if (seenMsgs.current != null && n > seenMsgs.current)
-      chatEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-    seenMsgs.current = n;
-  }, [mine?.messages.length]);
-
   // 已讀：開住畫面，對方講咗嘢就當睇咗
   const visible = useDocVisible();
   const markedRef = useRef<string | null>(null);
   const lastFromAuthor = mine?.messages.filter((x) => x.from !== user.id).at(-1);
   useEffect(() => {
-    if (!visible || !mine?.id || mine.status !== "pending" || !lastFromAuthor) return;
+    if (!visible || !chatOpen || !mine?.id || mine.status !== "pending" || !lastFromAuthor) return;
     if (lastFromAuthor.at <= (mine.buyerReadAt ?? 0)) return;
     const k = `${mine.id}:${lastFromAuthor.at}`;
     if (markedRef.current === k) return;
     markedRef.current = k;
     aah.markRead("interest", mine.id);
-  }, [visible, mine?.id, mine?.status, lastFromAuthor?.at, mine?.buyerReadAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [visible, chatOpen, mine?.id, mine?.status, lastFromAuthor?.at, mine?.buyerReadAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 排第幾：每 10 秒問一次（睇唔到其他人嘅興趣，要問伺服器）
   const [queue, setQueue] = useState<{ ahead: number; total: number } | null>(null);
@@ -319,7 +270,7 @@ function PostDetailView({ post }: { post: Post }) {
   // 對方揀咗你 → 去配對畫面
   useEffect(() => {
     if (mine?.status === "accepted" && post.matchId) {
-      done("配對成功！");
+      
       navigate({ to: "/match/$matchId", params: { matchId: post.matchId } });
     }
   }, [mine?.status, post.matchId, navigate]);
@@ -375,7 +326,7 @@ function PostDetailView({ post }: { post: Post }) {
     try {
       const matchId = await aah.expressInterest(post.id, text, off, opts);
       if (matchId) {
-        done("配對成功！");
+        
         navigate({ to: "/match/$matchId", params: { matchId } });
       }
     } catch (e) {
@@ -420,49 +371,136 @@ function PostDetailView({ post }: { post: Post }) {
     return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   };
 
-  function sendDraft() {
-    const t = draft.trim();
-    if (!t) return;
+  function chatSend(t: string) {
     if (CONTACT_RE.test(t)) toast.warning(CONTACT_WARNING, { duration: 6000 });
     send(t);
-    setDraft("");
   }
 
   const joinWord = post.scenario === "groupbuy" ? "我夾" : "有興趣";
 
+  const report = (
+    <ReportBlockSheet
+      open={reportOpen}
+      onClose={() => setReportOpen(false)}
+      targets={[{ userId: post.authorId, name: post.authorName }]}
+      postId={post.id}
+      onBlocked={() => navigate({ to: "/", replace: true })}
+    />
+  );
+  const mallShort = shortMall(post.mallName);
+
+  // 撳咗有興趣：成版淨係講一件事 —— 等佢揀
+  if (mine?.status === "pending" && open) {
+    const last = mine.messages.at(-1);
+    const seen = !!last && last.from === user.id && (mine.authorReadAt ?? 0) >= last.at;
+    const unread = !!lastFromAuthor && lastFromAuthor.at > (mine.buyerReadAt ?? 0);
+    return (
+      <AppLayout hideNav tint="#094E3C">
+        {report}
+        <div className="text-white px-5 pt-[max(1rem,env(safe-area-inset-top))] flex flex-col items-center text-center">
+          <div className="w-full flex justify-between">
+            <button
+              onClick={() => navigate({ to: "/" })}
+              aria-label="返回"
+              className="w-[46px] h-[46px] grid place-items-center rounded-full bg-[#1C6350]"
+            >
+              <ArrowLeft className="w-6 h-6" strokeWidth={2.8} />
+            </button>
+            <button
+              onClick={() => setReportOpen(true)}
+              aria-label="舉報或封鎖"
+              className="w-[46px] h-[46px] grid place-items-center rounded-full bg-[#1C6350]"
+            >
+              <Flag className="w-5 h-5" />
+            </button>
+          </div>
+          <h1 className="text-[30px] font-black mt-3">等 {post.authorName} 揀你</h1>
+          <div className="text-[17px] text-[#CFE3DA] mt-1" data-testid="queue">
+            {queue && queue.total > 1
+              ? queue.ahead === 0
+                ? "你排第一"
+                : `前面仲有 ${queue.ahead} 個人`
+              : seen
+                ? "佢睇咗喇"
+                : "有消息即刻通知你"}
+          </div>
+          <div className="py-6">
+            <Radar who={post.authorName} />
+          </div>
+          <div className="text-[17px] font-bold">
+            {rowTitle(post)}
+            {priceLabel(post) ? `・${priceLabel(post)}` : ""}
+          </div>
+          <div className="text-[15px] text-[#CFE3DA] mt-1">等到 {fmtClock(post.leaveAt)}</div>
+          {!inRange && mine.enRoute && mine.etaAt && (
+            <div className="text-[15px] text-[#FEE64E] mt-1">
+              你話咗 {fmtClock(mine.etaAt)} 前到 {mallShort}
+            </div>
+          )}
+          <div className="w-full text-left text-[#10352A] mt-4">
+            <PushPrompt reason="佢一揀你就通知你。" />
+          </div>
+        </div>
+        <BottomBar>
+          <ChatRow
+            messages={mine.messages}
+            meId={user.id}
+            nameOf={() => post.authorName}
+            unread={unread}
+            onOpen={() => setChatOpen(true)}
+          />
+          <Link
+            to="/"
+            className="w-full h-[56px] rounded-full bg-[#094E3C] text-white grid place-items-center text-[18px] font-black"
+          >
+            睇吓其他
+          </Link>
+          <button
+            onClick={() =>
+              aah.withdrawInterest(post.id).then(
+                () => done("收返咗，唔會罰"),
+                (e) => toast.error(aahErrorText(e)),
+              )
+            }
+            className="w-full h-10 text-[16px] text-muted-foreground"
+            data-testid="withdraw-interest"
+          >
+            唔要喇（唔會罰）
+          </button>
+        </BottomBar>
+        <ChatSheet
+          open={chatOpen}
+          onClose={() => setChatOpen(false)}
+          title={post.authorName}
+          messages={mine.messages}
+          meId={user.id}
+          nameOf={() => post.authorName}
+          isRead={(at) => (mine.authorReadAt ?? 0) >= at}
+          presets={["你仲喺唔喺度？", "我喺附近", "幾時方便？"]}
+          onSend={chatSend}
+        />
+      </AppLayout>
+    );
+  }
+
   return (
     <AppLayout hideNav>
-      <TopBar title="詳情" onReport={() => setReportOpen(true)} />
-      <ReportBlockSheet
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        targets={[{ userId: post.authorId, name: post.authorName }]}
-        postId={post.id}
-        onBlocked={() => navigate({ to: "/", replace: true })}
-      />
-      <div className="px-4 pt-4 pb-4 space-y-4">
-        <PostSummary post={post} now={now} />
+      <TopBar onReport={() => setReportOpen(true)} />
+      {report}
+      <div className="px-5 pt-1 pb-4 space-y-4">
+        <TicketHero post={post} mall={mall} now={now} />
+        <FactRow
+          place={`${mallShort}${post.scenario === "parking" ? " 停車場" : ""}`}
+          until={`${fmtClock(post.leaveAt)} 前`}
+          pay={post.price ? payLabel(post.payMethods).replace(/／/g, "/") || undefined : undefined}
+        />
+        <StepStrip steps={stepsFor(post)} />
         <FairPriceNote post={post} who="buyer" />
-
-        {/* 第一次用（例如朋友傳 link 嚟）：一句講明發生咩事 */}
-        {!user.registered && post.authorId !== user.id && (
-          <div className="text-sm rounded-2xl px-4 py-3 bg-[#FFF7D6] text-[#1a1a1a]">
-            {post.direction === "want"
-              ? `${post.authorName} 想要呢樣嘢。你有就撳「有興趣」，喺商場見面交收，你收返錢。`
-              : post.scenario === "parking"
-                ? `${post.authorName} 用唔着呢張單，想轉俾人。你啱用就撳「有興趣」，喺商場一齊去換泊車，換到先俾錢。`
-                : post.scenario === "groupbuy"
-                  ? `${post.authorName} 想搵人一齊夾單。你都想買就撳「我夾」，喺商場見面一齊去收銀處，各自俾自己嗰份。`
-                  : !post.price
-                    ? `${post.authorName} 用唔着，免費送俾啱用嘅人。你要就撳「有興趣」，喺商場見面攞。`
-                    : `${post.authorName} 用唔着，想轉俾人。你啱用就撳「有興趣」，喺商場見面，攞到先俾錢。`}
-          </div>
-        )}
 
         {post.scenario === "parking" &&
           post.direction === "have" &&
           receiptCountNote(post.fields.receiptCount, "taker", mall?.stacking) && (
-            <div className="text-xs rounded-xl px-3 py-2.5 bg-amber-50 text-amber-900 border border-amber-200">
+            <div className="text-[15px] rounded-2xl px-4 py-3 bg-amber-50 text-amber-900 border border-amber-200">
               ⚠️ {receiptCountNote(post.fields.receiptCount, "taker", mall?.stacking)}
             </div>
           )}
@@ -489,8 +527,8 @@ function PostDetailView({ post }: { post: Post }) {
           !cantRedeem &&
           post.scenario === "parking" &&
           post.direction === "have" && (
-            <div className="bg-card rounded-2xl p-4 space-y-2">
-              <div className="text-sm font-bold">你幾點入咗停車場？我哋幫你計大約慳幾多</div>
+            <Fold title="計吓我實際慳幾多">
+              <div className="text-[16px]">你幾點入停車場？</div>
               <div className="flex gap-2 flex-wrap">
                 {[1, 2, 3].map((h) => (
                   <Chip key={h} onClick={() => setEntry(hoursAgo(h))}>
@@ -509,7 +547,7 @@ function PostDetailView({ post }: { post: Post }) {
                   className="h-11 px-3 rounded-xl border border-border bg-background outline-none"
                 />
               )}
-            </div>
+            </Fold>
           )}
         {parkingCalc && (
           <div
@@ -517,288 +555,167 @@ function PostDetailView({ post }: { post: Post }) {
               "rounded-2xl p-4 text-sm space-y-1",
               // 慳到：綠；打和：灰；蝕：橙紅，唔好用綠色令人以為係好消息
               !post.price || parkingCalc.saving > post.price
-                ? "bg-[#E3F5EC] text-[#1d6b47]"
+                ? "bg-[#E3F5EC] text-[#0B5C43]"
                 : parkingCalc.saving === post.price
                   ? "bg-muted text-foreground"
                   : "bg-[#FDECE6] text-[#9A3412]",
             )}
           >
-            <div>
-              你 {entry} 入場，而家計 {parkingCalc.parked} 個鐘，按今日（{parkingCalc.dayLabel}
-              ）收費要俾 ${parkingCalc.fee}。{fmtClock(parkingCalc.nextChargeAt)} 之後出場會計多一個鐘。
+            <div className="font-black text-[22px] leading-tight">
+              {!post.price || parkingCalc.saving > post.price
+                ? `實慳 $${parkingCalc.saving - (post.price ?? 0)}`
+                : parkingCalc.saving === post.price
+                  ? "啱啱打和，慳唔到"
+                  : `唔抵，蝕 $${post.price - parkingCalc.saving}`}
             </div>
-            <div className="font-black text-base">
-              用呢張單據慳 ${parkingCalc.saving}
-              {post.price
-                ? parkingCalc.saving > post.price
-                  ? `，扣埋 $${post.price} 淨慳 $${parkingCalc.saving - post.price}`
-                  : `，扣埋 $${post.price} 今次唔抵（${parkingCalc.saving === post.price ? "啱啱打和" : `蝕 $${post.price - parkingCalc.saving}`}）；如果本身打算泊耐啲，可以撳「改入場時間」再計`
-                : ""}
+            <div className="text-[15px]">
+              泊咗 {parkingCalc.parked} 個鐘要 ${parkingCalc.fee}，張單慳 ${parkingCalc.saving}
+              {post.price ? `，俾佢 $${post.price}` : ""}
             </div>
+            <div className="text-[15px]">{fmtClock(parkingCalc.nextChargeAt)} 後計多一個鐘</div>
             {parkingCalc.payAfter > 0 && (
-              <div className="text-xs">用咗單據之後，停車場仲要俾 ${parkingCalc.payAfter}。</div>
+              <div className="text-[15px]">停車場仲要俾 ${parkingCalc.payAfter}</div>
             )}
             <button
               onClick={() => {
                 setEntry("");
                 setPickTime(false);
               }}
-              className="text-xs underline"
+              className="text-[15px] underline"
             >
               改入場時間
             </button>
           </div>
         )}
 
-        {post.scenario === "parking" && <ParkingHandover collapsible mall={mall} />}
-        <ScenarioTips
-          scenario={post.scenario}
-          role={
-            post.direction === "join"
-              ? "taker"
-              : authorRole(post.direction) === "giver"
+        <Fold title="詳細同注意事項">
+          <SmallPrint post={post} />
+          {post.scenario === "parking" ? (
+            <ParkingHandover mall={mall} />
+          ) : (
+            <div className="text-[15px]">{s.handoverHint}。</div>
+          )}
+          <ScenarioTips
+            scenario={post.scenario}
+            role={
+              post.direction === "join"
                 ? "taker"
-                : "giver"
-          }
-          mall={mall}
-          title="接之前要知"
-        />
-        {post.scenario !== "parking" && (
-          <div className="text-xs bg-card rounded-xl px-3 py-2.5 text-muted-foreground">
-            💡 {s.handoverHint}。{post.price ? "見面交收時先俾錢，唔好預先轉數。" : ""}
-          </div>
-        )}
-
-        {/* 開通知提示放喺對話上面：捲落去睇對話時一齊見到 */}
-        {mine?.status === "pending" && (
-          <PushPrompt
-            reason="對方一覆你就會通知你，閂咗 app 都收到。"
-            onShown={() => chatEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" })}
+                : authorRole(post.direction) === "giver"
+                  ? "taker"
+                  : "giver"
+            }
+            mall={mall}
+            title="接之前要知"
           />
-        )}
-
-        {/* 對話（配對前） */}
-        {mine && (
-          <div className="bg-card rounded-2xl p-4 space-y-2">
-            <div className="text-xs font-bold text-muted-foreground">
-              同 {post.authorName} 嘅對話
-            </div>
-            {mine.messages.map((m, i) => (
-              <div
-                key={i}
-                className={cn("flex items-end gap-1.5", m.from === user.id ? "justify-end" : "justify-start")}
-              >
-                {m.from === user.id && (mine.authorReadAt ?? 0) >= m.at && (
-                  <span className="text-[10px] text-muted-foreground shrink-0 pb-0.5" data-testid="read-mark">
-                    已讀
-                  </span>
-                )}
-                <div
-                  className={cn(
-                    "px-3 py-2 rounded-2xl text-sm max-w-[80%]",
-                    m.from === user.id ? "bg-[#1a1a1a] text-white" : "bg-accent",
-                  )}
-                >
-                  {m.text}
-                </div>
-              </div>
-            ))}
-            {mine.status === "pending" &&
-              (() => {
-                const last = mine.messages.at(-1);
-                const seen = !!last && last.from === user.id && (mine.authorReadAt ?? 0) >= last.at;
-                return (
-                  <>
-                    <div className="text-xs text-muted-foreground text-center pt-1" data-testid="queue">
-                      {seen ? `${post.authorName} 睇咗，等緊佢揀你…` : `已通知 ${post.authorName}，等緊佢揀你…`}
-                      <span className="block">佢未揀之前可以收返，唔會罰；{fmtClock(post.leaveAt)} 都未揀就會自動完結。</span>
-                      {queue && queue.total > 1 && (
-                        <span className="block mt-0.5 font-semibold text-foreground">
-                          {queue.ahead === 0
-                            ? `你排第一（一共 ${queue.total} 個人有興趣）`
-                            : `前面仲有 ${queue.ahead} 個人（一共 ${queue.total} 個），放單嘅人會揀`}
-                        </span>
-                      )}
-                    </div>
-                  </>
-                );
-              })()}
-            <div ref={chatEnd} className="scroll-mb-44" />
-          </div>
-        )}
+        </Fold>
       </div>
 
       {/* 底部動作 */}
       <BottomBar>
-          {!open ? (
-            <div className="text-center text-sm font-semibold bg-card rounded-2xl py-4">
-              {post.status === "matched" ? "已經俾咗人" : "呢個 post 已經結束"}
+        {!open ? (
+          <div className="text-center text-sm font-semibold bg-card rounded-2xl py-4">
+            {post.status === "matched" ? "已經俾咗人" : "呢個 post 已經結束"}
+          </div>
+        ) : banned ? (
+          <div className="text-center text-sm bg-card rounded-2xl p-4">
+            你暫停緊配對，暫時唔可以接 post。
+            <Link to="/me" className="underline font-semibold">
+              申訴
+            </Link>
+          </div>
+        ) : mine?.status === "declined" ? (
+          <div className="text-center text-sm bg-card rounded-2xl p-4">
+            唔好意思，對方已經俾咗人
+          </div>
+        ) : !inRange && mine?.enRoute && mine.etaAt ? (
+          <div className="bg-card rounded-2xl p-4 text-center space-y-1 shadow-lg">
+            <div className="font-bold">
+              你話咗 {fmtClock(mine.etaAt)} 前到 {post.mallName}
             </div>
-          ) : banned ? (
-            <div className="text-center text-sm bg-card rounded-2xl p-4">
-              你暫停緊配對，暫時唔可以接 post。
-              <Link to="/me" className="underline font-semibold">
-                申訴
-              </Link>
+            <div className="text-xs text-muted-foreground">
+              去到商場會自動話對方知你到咗。過咗 {fmtClock(mine.etaAt + LATE_GRACE_MIN * 60000)}{" "}
+              都未到，對方可以取消，會記你一次遲到。
             </div>
-          ) : mine?.status === "declined" ? (
-            <div className="text-center text-sm bg-card rounded-2xl p-4">
-              唔好意思，對方已經俾咗人
-            </div>
-          ) : mine?.status === "pending" ? (
-            <>
-              {!inRange && mine.enRoute && mine.etaAt && (
-                <div className="text-xs text-center text-muted-foreground">
-                  你話咗 {fmtClock(mine.etaAt)} 前到 {post.mallName}；去到會自動話對方知。
-                </div>
+          </div>
+        ) : !inRange && enRouteOk && !mine ? (
+          <div className="bg-card rounded-2xl p-4 space-y-3 shadow-lg">
+            <div>
+              <div className="font-black text-[18px]">未到 {mallShort}？話佢知你去緊</div>
+              {myDist != null && (
+                <div className="text-[15px] text-muted-foreground">你離呢度約 {fmtKm(myDist)}</div>
               )}
-              <div className="flex gap-2 overflow-x-auto scrollbar-hide">
-                <button
-                  onClick={() => send("你仲喺唔喺附近？")}
-                  className="shrink-0 h-9 px-3 rounded-full border border-border bg-card text-sm font-semibold"
-                >
-                  你仲喺唔喺附近？
-                </button>
-                <button
-                  onClick={() => aah.withdrawInterest(post.id).then(() => done("已收返，唔會罰"), (e) => toast.error(aahErrorText(e)))}
-                  className="shrink-0 h-9 px-3 rounded-full border border-border bg-card text-sm font-semibold text-muted-foreground"
-                  data-testid="withdraw-interest"
-                >
-                  唔要喇（收返）
-                </button>
+            </div>
+            {choices.length === 0 ? (
+              <div className="text-sm text-amber-800">
+                趕唔切喇：呢個 post {fmtClock(post.leaveAt)} 就完，要早 5 分鐘到。
               </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  sendDraft();
+            ) : (
+              <>
+                <div className="flex gap-2 flex-wrap">
+                  {choices.map((m) => (
+                    <Chip key={m} active={eta === m} onClick={() => setEta(m)}>
+                      {m} 分鐘到
+                    </Chip>
+                  ))}
+                </div>
+                <div className="text-[14px] text-muted-foreground">
+                  應承咗就要到；無故唔嚟，重犯會暫停配對。
+                </div>
+                <button
+                  disabled={eta == null}
+                  onClick={() => eta != null && goEnRoute(eta)}
+                  className="w-full h-[56px] rounded-full bg-[#FDB801] text-[#10352A] text-[18px] font-black disabled:opacity-50"
+                >
+                  {eta != null ? `我去緊・${fmtClock(now + eta * 60000)} 前到` : "揀幾耐到"}
+                </button>
+              </>
+            )}
+          </div>
+        ) : !inRange ? (
+          <div className="text-center text-sm bg-card rounded-2xl p-4 space-y-3 shadow-lg">
+            <div>
+              去到 {post.mallName}
+              {s.pushNearby ? " 或者附近商場" : ""} 就撳得「{joinWord}」
+              {current.test && !testLocationAllowed()
+                ? "（GPS 確認咗你喺度就得）"
+                : !enRouteOk && post.scenario !== "groupbuy"
+                  ? "（對方揀咗只限喺場嘅人）"
+                  : ""}
+            </div>
+            {geo.status !== "ok" && (
+              <button
+                onClick={() => {
+                  if (!user.onboarded) aah.updateUser({ onboarded: true });
+                  void geoStore.start();
                 }}
-                className="flex gap-2"
+                className="w-full h-[56px] rounded-full bg-[#FDB801] text-[#10352A] text-[18px] font-black"
               >
-                <input
-                  data-testid="interest-input"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  maxLength={80}
-                  placeholder={`同 ${post.authorName} 講…（喺 app 傾就夠，唔使留電話）`}
-                  className="flex-1 min-w-0 h-12 px-4 rounded-2xl border border-border bg-card outline-none text-sm"
-                />
-                <button
-                  type="submit"
-                  disabled={!draft.trim()}
-                  aria-label="傳送"
-                  className="h-12 px-4 rounded-2xl bg-[#1a1a1a] text-white font-bold disabled:opacity-40"
-                >
-                  <Send className="w-4 h-4" />
-                </button>
-              </form>
-            </>
-          ) : !inRange && mine?.enRoute && mine.etaAt ? (
-            <div className="bg-card rounded-2xl p-4 text-center space-y-1 shadow-lg">
-              <div className="font-bold">
-                你話咗 {fmtClock(mine.etaAt)} 前到 {post.mallName}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                去到商場會自動話對方知你到咗。過咗 {fmtClock(mine.etaAt + LATE_GRACE_MIN * 60000)}{" "}
-                都未到，對方可以取消，會記你一次遲到。
-              </div>
-            </div>
-          ) : !inRange && enRouteOk && !mine ? (
-            <div className="bg-card rounded-2xl p-4 space-y-3 shadow-lg">
-              <div>
-                <div className="font-bold">未到 {post.mallName}？話對方知你去緊</div>
-                <div className="text-xs text-muted-foreground">
-                  {myDist != null ? `你而家距離約 ${fmtKm(myDist)}。` : ""}
-                  對方會見到你幾點到，由佢揀接唔接。
-                </div>
-              </div>
-              {choices.length === 0 ? (
-                <div className="text-sm text-amber-800">
-                  趕唔切喇：呢個 post {fmtClock(post.leaveAt)} 就完，要早 5 分鐘到。
-                </div>
-              ) : (
-                <>
-                  <div className="flex gap-2 flex-wrap">
-                    {choices.map((m) => (
-                      <Chip key={m} active={eta === m} onClick={() => setEta(m)}>
-                        {m} 分鐘到
-                      </Chip>
-                    ))}
-                  </div>
-                  <div className="text-xs text-amber-800">
-                    配對咗之後中途唔嚟會記一次臨時取消；過咗講好時間 5 分鐘都未到會記一次遲到。偶然一次只係提醒，30
-                    日內多次會暫停配對。出 post 嘅人喺你去緊時無故取消，佢都會被記。
-                  </div>
-                  <button
-                    disabled={eta == null}
-                    onClick={() => eta != null && goEnRoute(eta)}
-                    className="w-full h-12 rounded-2xl bg-[#F5C518] text-[#1a1a1a] font-black disabled:opacity-50"
-                  >
-                    {eta != null ? `我去緊・${fmtClock(now + eta * 60000)} 前到` : "揀幾耐到"}
-                  </button>
-                </>
-              )}
-            </div>
-          ) : !inRange ? (
-            <div className="text-center text-sm bg-card rounded-2xl p-4 space-y-3 shadow-lg">
-              <div>
-                去到 {post.mallName}
-                {s.pushNearby ? " 或者附近商場" : ""} 就撳得「{joinWord}」
-                {current.test && !testLocationAllowed()
-                  ? "（GPS 確認咗你喺度就得）"
-                  : !enRouteOk && post.scenario !== "groupbuy"
-                    ? "（對方揀咗只限喺場嘅人）"
-                    : ""}
-              </div>
-              {geo.status !== "ok" && (
-                <button
-                  onClick={() => {
-                    if (!user.onboarded) aah.updateUser({ onboarded: true });
-                    void geoStore.start();
-                  }}
-                  className="w-full h-12 rounded-2xl bg-[#F5C518] text-[#1a1a1a] font-black"
-                >
-                  我已經喺度：用定位確認
-                </button>
-              )}
-            </div>
-          ) : (
-            <>
-              {post.autoAccept && post.price != null && post.price > 0 && !mine && (
-                <div className="text-xs text-muted-foreground text-center">
-                  對方開咗自動配對：撳「有興趣」就即刻配對。
-                </div>
-              )}
-              <button
-                onClick={() => send("你仲喺唔喺附近？")}
-                className="self-start h-9 px-3 rounded-full border border-border bg-card text-sm font-semibold"
-              >
-                {/* 撳呢個都會當有興趣：講明，費事以為淨係問下 */}
-                有興趣，問佢仲喺唔喺度
+                我已經喺度：用定位確認
               </button>
-              {!mine && !post.autoAccept && (
-                <div className="text-xs text-muted-foreground text-center">
-                  {post.scenario === "groupbuy"
-                    ? "撳咗未算成交：對方揀你先配對，之後約見面一齊去買"
-                    : post.direction === "want"
-                      ? "撳咗未算成交：對方揀你先配對，見面交收先收錢"
-                      : !post.price
-                        ? "撳咗未算成交：對方揀你先配對，之後約見面攞"
-                        : `撳咗未算成交：對方揀你先配對，見面${post.scenario === "parking" ? "換到" : "攞到"}先俾錢`}
-                </div>
-              )}
-              <button
-                onClick={() => send(joinWord)}
-                disabled={!!mine}
-                className="w-full h-14 rounded-2xl bg-[#F5C518] text-[#1a1a1a] font-black text-base shadow-lg disabled:opacity-60"
-              >
-                {mine
-                  ? "已經話咗有興趣"
-                  : post.price != null && post.price > 0
-                    ? `${joinWord}（$${post.price}）`
-                    : joinWord}
-              </button>
-            </>
-          )}
+            )}
+          </div>
+        ) : (
+          <>
+            <button
+              onClick={() => send(joinWord)}
+              disabled={!!mine}
+              className="w-full h-[60px] rounded-full bg-[#FDB801] text-[#10352A] font-black text-[21px] disabled:opacity-60 active:scale-[0.98] transition-transform"
+            >
+              {mine
+                ? "已經話咗有興趣"
+                : post.price != null && post.price > 0
+                  ? `${joinWord}・$${post.price}`
+                  : post.scenario === "groupbuy"
+                    ? joinWord
+                    : `${joinWord}・免費`}
+            </button>
+            {!mine && (
+              <div className="text-[15px] text-muted-foreground text-center">
+                {post.autoAccept ? "一撳就即刻配對" : `${post.authorName} 揀咗你先算`}
+              </div>
+            )}
+          </>
+        )}
       </BottomBar>
 
       <RegisterSheet
@@ -899,84 +816,78 @@ function MyPostView({ post }: { post: Post }) {
 
   return (
     <AppLayout hideNav>
-      <TopBar title="你嘅 post" />
       <ReportBlockSheet
         open={!!reportTarget}
         onClose={() => setReportTarget(null)}
         targets={reportTarget ? [reportTarget] : []}
         postId={post.id}
       />
-      <div className="px-4 pt-4 pb-10 space-y-4">
-        {/* 狀態 */}
+      <header className="bg-[#094E3C] text-white px-5 pb-6 rounded-b-[34px] pt-[max(0.9rem,env(safe-area-inset-top))]">
+        <button
+          onClick={() => navigate({ to: "/give" })}
+          aria-label="返回"
+          className="w-[46px] h-[46px] -ml-1.5 grid place-items-center rounded-full bg-[#1C6350]"
+        >
+          <ArrowLeft className="w-6 h-6" strokeWidth={2.8} />
+        </button>
+        {post.status !== "open" ? (
+          <h1 className="text-[28px] font-black mt-2">
+            {post.status === "expired"
+              ? "過咗時間"
+              : post.status === "cancelled"
+                ? "收返咗"
+                : "約咗人"}
+          </h1>
+        ) : pending.length ? (
+          <>
+            <h1 className="text-[32px] font-black mt-2 leading-tight">
+              <b className="text-[42px] text-[#FEE64E]">{pending.length}</b> 個人想要
+            </h1>
+            <div className="text-[17px] text-[#CFE3DA]">揀一個見面</div>
+          </>
+        ) : (
+          <div className="text-center -mt-6" data-testid="posted-next">
+            <Radar />
+            <h1 className="text-[28px] font-black mt-3">放咗喇，等緊人</h1>
+            <div className="text-[17px] text-[#CFE3DA] mt-1">
+              {post.viewCount > 0 ? `${post.viewCount} 人睇過・` : ""}
+              {fmtLeft(post.leaveAt - now)}
+            </div>
+          </div>
+        )}
+      </header>
+      <div className="px-4 pt-4 pb-10 space-y-3">
         {post.status === "open" ? (
-          <div className="bg-[#1a1a1a] text-white rounded-2xl p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="font-black text-lg">{pending.length ? `${pending.length} 個人有興趣，等你揀` : "等緊有人接"}</div>
-              <div className="text-xs flex items-center gap-1 opacity-80">
-                <Clock className="w-3.5 h-3.5" />
-                {fmtLeft(post.leaveAt - now)}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div className="bg-white/10 rounded-xl p-3">
-                <div className="flex items-center gap-1 opacity-70 text-xs">
-                  <Send className="w-3.5 h-3.5" />
-                  {mode === "remote" ? "附近用戶" : "已通知"}
-                </div>
-                <div className="text-xl font-black">{post.pushedCount} 人</div>
-              </div>
-              <div className="bg-white/10 rounded-xl p-3">
-                <div className="flex items-center gap-1 opacity-70 text-xs">
-                  <Eye className="w-3.5 h-3.5" />
-                  睇過
-                </div>
-                <div className="text-xl font-black">{post.viewCount} 人</div>
-              </div>
-            </div>
-            {mode === "remote" ? (
-              <div className="text-xs opacity-70">
-                而家喺 {post.mallName}、有訂閱呢類嘅用戶。佢哋開 app 就會見到
-                {pinEnabled ? "；置頂可以即刻推送通知俾佢哋" : ""}。
-              </div>
-            ) : (
-              <div className="text-xs opacity-70 flex items-center gap-1.5">
-                <DemoBadge /> 示範數字；正式版顯示真實推送人數。
-              </div>
-            )}
+          <>
             {pinned && (
-              <div className="text-xs bg-[#F5C518] text-[#1a1a1a] rounded-lg px-2 py-1 font-bold inline-block">
+              <div className="text-[15px] font-bold text-center">
                 置頂中・仲有 {Math.max(1, Math.round(((post.pinnedUntil ?? 0) - now) / 60000))} 分鐘
               </div>
             )}
-            {post.scenario === "groupbuy" && (
-              <div className="text-sm">
-                已經有 {joined} 人加入，仲要 {Math.max(0, (post.needCount ?? 1) - joined)} 人
+            {post.scenario === "groupbuy" && joined > 0 && (
+              <div className="bg-card rounded-[22px] p-4 flex items-center justify-between gap-3">
+                <span className="text-[17px] font-black">
+                  {groupLeft(post) > 0 ? `夾咗 ${joined} 個，仲爭 ${groupLeft(post)} 個` : "人齊喇"}
+                </span>
+                {post.matchId && (
+                  <Link
+                    to="/match/$matchId"
+                    params={{ matchId: post.matchId }}
+                    className="h-11 px-4 rounded-full bg-[#FDB801] font-black grid place-items-center shrink-0"
+                  >
+                    去傾偈
+                  </Link>
+                )}
               </div>
             )}
-            {post.scenario === "groupbuy" && post.matchId && (
-              <Link
-                to="/match/$matchId"
-                params={{ matchId: post.matchId }}
-                className="block text-center h-10 leading-[40px] rounded-xl bg-[#F5C518] text-[#1a1a1a] font-bold"
-              >
-                同已加入嘅人傾
-              </Link>
-            )}
-          </div>
+          </>
         ) : (
-          <div className="bg-card rounded-2xl p-4 space-y-3">
-            <div className="font-black text-lg">
-              {post.status === "expired"
-                ? "已經過咗預計時間"
-                : post.status === "cancelled"
-                  ? "已經取消"
-                  : "已經配對"}
-            </div>
+          <div className="bg-card rounded-[22px] p-4 space-y-3">
             {post.status === "expired" && (
               <div className="flex gap-2">
                 <button
                   onClick={() => act(aah.extendPost(post.id, 15))}
-                  className="flex-1 h-11 rounded-2xl bg-[#1a1a1a] text-white font-bold"
+                  className="flex-1 h-11 rounded-2xl bg-[#094E3C] text-white font-bold"
                 >
                   延長 15 分鐘
                 </button>
@@ -992,7 +903,7 @@ function MyPostView({ post }: { post: Post }) {
               <Link
                 to="/match/$matchId"
                 params={{ matchId: post.matchId }}
-                className="block text-center h-11 leading-[44px] rounded-2xl bg-[#F5C518] font-bold"
+                className="block text-center h-11 leading-[44px] rounded-2xl bg-[#FDB801] font-bold"
               >
                 去配對畫面
               </Link>
@@ -1002,15 +913,22 @@ function MyPostView({ post }: { post: Post }) {
 
         {/* 冇人理：自己減價，減完再推俾附近嘅人（取代講價） */}
         {showDropPrompt && (
-          <div className="bg-[#FFF6D6] border border-[#F5C518] rounded-2xl p-4 space-y-2" data-testid="price-drop">
-            <div className="font-bold">{Math.round(age / 60000)} 分鐘都未有人理</div>
-            <div className="text-sm">減少少價再推俾而家喺{s.pushNearby ? "呢度同附近商場" : ` ${post.mallName} `}嘅人？</div>
+          <div
+            className="bg-[#FFF6CC] border border-[#FDB801] rounded-2xl p-4 space-y-2"
+            data-testid="price-drop"
+          >
+            <div className="font-black text-[17px]">未有人要，減少少？</div>
             <div className="flex flex-wrap gap-2">
               {dropOptions.map((v) => (
                 <button
                   key={v}
-                  onClick={() => void act(aah.lowerPrice(post.id, v), v === 0 ? "已改做免費，再推咗俾附近嘅人" : `已減到 $${v}，再推咗俾附近嘅人`)}
-                  className="h-11 px-4 rounded-2xl bg-[#1a1a1a] text-white font-bold"
+                  onClick={() =>
+                    void act(
+                      aah.lowerPrice(post.id, v),
+                      v === 0 ? "已改做免費，再推咗俾附近嘅人" : `已減到 $${v}，再推咗俾附近嘅人`,
+                    )
+                  }
+                  className="h-11 px-4 rounded-2xl bg-[#094E3C] text-white font-bold"
                 >
                   {v === 0 ? "改做免費" : `減到 $${v}`}
                 </button>
@@ -1019,7 +937,7 @@ function MyPostView({ post }: { post: Post }) {
           </div>
         )}
         {showPinPrompt && (
-          <div className="bg-[#FFF6D6] border border-[#F5C518] rounded-2xl p-4 space-y-2">
+          <div className="bg-[#FFF6CC] border border-[#FDB801] rounded-2xl p-4 space-y-2">
             <div className="font-bold">15 分鐘都未有人理</div>
             <div className="text-sm">
               置頂 15 分鐘，同時推送俾而家喺{s.pushNearby ? "呢度同附近商場" : ` ${post.mallName} `}
@@ -1027,30 +945,107 @@ function MyPostView({ post }: { post: Post }) {
             </div>
             <button
               onClick={() => setPinOpen(true)}
-              className="h-11 px-4 rounded-2xl bg-[#1a1a1a] text-white font-bold"
+              className="h-11 px-4 rounded-2xl bg-[#094E3C] text-white font-bold"
             >
               {pinIsFree(mode) ? "免費置頂 15 分鐘" : "置頂 15 分鐘"}
             </button>
           </div>
         )}
 
-
         {/* 有興趣名單 */}
         {post.status === "open" && (
-          <section className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="font-bold">有興趣嘅人（{pending.length}）</div>
-            </div>
-            {/* 唔得閒望住部機：開咗就自動俾第一個喺場、照原價嘅人 */}
-            <label className="flex items-center justify-between gap-3 bg-card rounded-2xl px-4 py-3" data-testid="auto-accept">
-              <div>
-                <div className="font-semibold text-sm">自動配對</div>
-                <div className="text-xs text-muted-foreground">
-                  {post.autoAccept
-                    ? `開咗：第一個喺場、照原價${post.price ? `（$${post.price}）` : ""}嘅人一撳「有興趣」就即刻配對，唔使你揀`
-                    : `唔得閒望住部機？開咗就自動俾第一個喺場撳「${post.scenario === "groupbuy" ? "我夾" : "有興趣"}」嘅人`}
+          <section className="space-y-3">
+            {pending.map((it) => {
+              const last = it.messages.filter((m) => !["有興趣", "我夾"].includes(m.text)).at(-1);
+              return (
+                <div
+                  key={it.userId}
+                  className="bg-card rounded-[24px] p-4 space-y-3 shadow-[var(--shadow-card)]"
+                >
+                  <div className="flex items-center gap-3">
+                    <Face name={it.name} />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[19px] font-black truncate flex items-center gap-1.5">
+                        <span className="truncate">{it.name}</span>
+                        {suggested?.userId === it.userId && (
+                          <span className="text-[13px] font-black bg-[#FEE64E] px-2 py-0.5 rounded-full shrink-0">
+                            建議
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[15px] font-bold text-[#14704F] leading-snug">
+                        {it.enRoute
+                          ? `去緊・${it.etaAt ? `${fmtClock(it.etaAt)} 到` : ""}`
+                          : "喺場"}
+                        {it.completed != null &&
+                          `・${it.completed > 0 ? `成功 ${it.completed} 次` : "第一次用"}`}
+                        {(it.noShows ?? 0) > 0 && (
+                          <span className="text-destructive">・失約 {it.noShows} 次</span>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => accept(it.userId, post.price ?? undefined)}
+                      className="h-[52px] px-5 rounded-full bg-[#FDB801] text-[18px] font-black shrink-0 active:scale-95 transition-transform"
+                    >
+                      {post.scenario === "groupbuy" ? "一齊夾" : "揀佢"}
+                    </button>
+                  </div>
+                  {last && (
+                    <div className="text-[16px] bg-[#EFF5F1] rounded-2xl px-4 py-2.5 break-words">
+                      {last.from === user.id ? "你：" : ""}
+                      {last.text}
+                    </div>
+                  )}
+                  <div className="flex justify-between text-[15px] text-muted-foreground">
+                    <button
+                      onClick={() => act(aah.declineInterest(post.id, it.userId))}
+                      className="h-9 underline underline-offset-4"
+                    >
+                      唔揀佢
+                    </button>
+                    <button
+                      onClick={() => setReportTarget({ userId: it.userId, name: it.name })}
+                      aria-label={`舉報或封鎖 ${it.name}`}
+                      className="h-9 inline-flex items-center gap-1.5"
+                    >
+                      <Flag className="w-4 h-4" /> 舉報
+                    </button>
+                  </div>
                 </div>
-              </div>
+              );
+            })}
+          </section>
+        )}
+
+        <FairPriceNote post={post} who="seller" />
+
+        {post.status === "open" && <PushPrompt reason="有人想要就通知你。" />}
+
+        {post.status === "open" && (
+          <div className="space-y-3">
+            <Fold
+              title={
+                <span className="block truncate">
+                  {rowTitle(post)}
+                  {priceLabel(post) ? `・${priceLabel(post)}` : ""}
+                </span>
+              }
+            >
+              <SmallPrint post={post} />
+              {post.scenario === "parking" && <ParkingHandover mall={mall} compact />}
+            </Fold>
+            {/* 唔得閒望住部機：開咗就自動俾第一個喺場、照原價嘅人 */}
+            <label
+              className="flex items-center justify-between gap-3 bg-card rounded-[20px] px-4 min-h-[60px] shadow-[var(--shadow-card)]"
+              data-testid="auto-accept"
+            >
+              <span>
+                <span className="block font-bold text-[17px]">自動配對</span>
+                <span className="block text-[14px] text-muted-foreground">
+                  第一個喺場嘅人就得，唔使揀
+                </span>
+              </span>
               <Switch
                 checked={!!post.autoAccept}
                 onCheckedChange={(on) =>
@@ -1058,135 +1053,6 @@ function MyPostView({ post }: { post: Post }) {
                 }
               />
             </label>
-            {pending.length > 1 && (
-              <div className="text-xs text-muted-foreground">
-                已喺場嘅排前；去緊嘅按邊個快到排。⭐
-                係系統建議（穩陣交收為主，唔睇價錢），最後由你揀。
-              </div>
-            )}
-            {pending.length === 0 ? (
-              <div className="bg-card rounded-2xl p-5 text-sm space-y-1.5" data-testid="posted-next">
-                <div className="font-black text-base">放好喇！{post.mallName} 嘅人睇到</div>
-                <div className="text-muted-foreground">
-                  有人撳「{post.scenario === "groupbuy" ? "我夾" : "有興趣"}」會即刻通知你，{post.autoAccept ? "第一個喺場嘅人會自動配對" : "你揀邊個就同邊個配對"}；
-                  {post.scenario === "groupbuy"
-                    ? "配對之後約見面，一齊去收銀處。"
-                    : post.direction === "want"
-                      ? `配對之後約見面，${post.scenario === "parking" ? "換到泊車" : "攞到"}先俾錢。`
-                      : !post.price
-                        ? "配對之後約見面交俾對方。"
-                        : `配對之後約見面，${post.scenario === "parking" ? "換到泊車" : "交收"}先收錢。`}
-                </div>
-                <div className="text-muted-foreground">
-                  未配對之前可以隨時落架；{fmtClock(post.leaveAt)} 會自動落架。
-                  {acceptsEnRoute(post) ? "未到商場、去緊嘅人都可以撳。" : ""}
-                </div>
-              </div>
-            ) : (
-              pending.map((it) => (
-                <div
-                  key={it.userId}
-                  className={cn(
-                    "bg-card rounded-2xl p-4 space-y-3",
-                    suggested?.userId === it.userId && "ring-2 ring-[#F5C518]",
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-bold flex items-center gap-1.5 flex-wrap">
-                        {it.name}
-                        {suggested?.userId === it.userId && (
-                          <span className="text-[10px] font-bold bg-[#F5C518] text-[#1a1a1a] px-1.5 py-0.5 rounded-full">
-                            ⭐ 建議
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5 flex-wrap mt-1 text-xs">
-                        {it.enRoute ? (
-                          <span className="font-semibold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-full">
-                            去緊・約 {it.etaAt ? fmtClock(it.etaAt) : "?"} 到
-                            {fmtKm(it.distanceM) ? `（${fmtKm(it.distanceM)}）` : ""}
-                          </span>
-                        ) : (
-                          <span className="font-semibold bg-[#E3F5EC] text-[#1d6b47] px-1.5 py-0.5 rounded-full">
-                            已喺場
-                          </span>
-                        )}
-                        {it.completed != null && (
-                          <span className="text-muted-foreground">
-                            {it.completed > 0 ? `成功交收 ${it.completed} 次` : "新用家，未有交收紀錄"}
-                          </span>
-                        )}
-                        {(it.noShows ?? 0) > 0 && (
-                          <span className="font-semibold text-destructive">
-                            冇出現 {it.noShows} 次
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-xs text-muted-foreground">{fmtAgo(it.at, now)}</span>
-                      <button
-                        onClick={() => setReportTarget({ userId: it.userId, name: it.name })}
-                        aria-label={`舉報或封鎖 ${it.name}`}
-                        className="w-8 h-8 -mr-1 grid place-items-center rounded-full hover:bg-accent text-muted-foreground"
-                      >
-                        <Flag className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    {it.messages.map((m, i) => (
-                      <div
-                        key={i}
-                        className={cn(
-                          "inline-block mr-1.5 px-3 py-1.5 rounded-2xl text-sm",
-                          m.from === user.id ? "bg-[#1a1a1a] text-white" : "bg-accent",
-                        )}
-                      >
-                        {m.text}
-                      </div>
-                    ))}
-                    {(() => {
-                      const last = it.messages.at(-1);
-                      return last && last.from === user.id && (it.buyerReadAt ?? 0) >= last.at ? (
-                        <span className="text-[10px] text-muted-foreground" data-testid="read-mark">
-                          已讀
-                        </span>
-                      ) : null;
-                    })()}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => accept(it.userId, post.price ?? undefined)}
-                      className="h-10 px-3 rounded-full bg-[#F5C518] text-[#1a1a1a] text-sm font-black"
-                    >
-                      {post.scenario === "groupbuy" ? "好呀，一齊夾" : "揀佢，約見面"}
-                    </button>
-                    <button
-                      onClick={() => act(aah.declineInterest(post.id, it.userId))}
-                      className="h-10 px-3 rounded-full border border-border text-sm font-semibold"
-                    >
-                      唔揀佢
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </section>
-        )}
-
-        {/* 自己放咗嘅資料：擺喺有興趣名單下面，有人有興趣第一屏就見到 */}
-        <PostSummary post={post} now={now} />
-        <FairPriceNote post={post} who="seller" />
-        {post.scenario === "parking" && <ParkingHandover collapsible mall={mall} compact />}
-
-        {post.status === "open" && (
-          <PushPrompt reason="有人撳「有興趣」會即刻通知你，閂咗 app 都收到。" />
-        )}
-
-        {post.status === "open" && (
-          <div className="space-y-2">
             {pinEnabled && (
               <button
                 onClick={() => setPinOpen(true)}
@@ -1196,10 +1062,10 @@ function MyPostView({ post }: { post: Post }) {
               </button>
             )}
             <button
-              onClick={() => act(aah.cancelPost(post.id), "已落架")}
-              className="w-full h-11 rounded-2xl text-sm text-destructive font-semibold"
+              onClick={() => act(aah.cancelPost(post.id), "收返咗")}
+              className="w-full h-11 text-[16px] text-destructive font-bold"
             >
-              落架（唔放喇）
+              收返，唔放喇
             </button>
             {mode === "local" && (
               <details className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-sm">
@@ -1319,7 +1185,7 @@ function PinSheet({
             {!pinIsFree(mode) && pinCredits > 0 && (
               <button
                 onClick={() => doPin(true)}
-                className="w-full h-12 rounded-2xl bg-[#F5C518] text-[#1a1a1a] font-black"
+                className="w-full h-12 rounded-2xl bg-[#FDB801] text-[#10352A] font-black"
               >
                 用 1 次積分置頂（你有 {pinCredits} 次）
               </button>
@@ -1327,7 +1193,7 @@ function PinSheet({
             <button
               disabled={busy}
               onClick={() => doPin(false)}
-              className="w-full h-12 rounded-2xl bg-[#1a1a1a] text-white font-black disabled:opacity-50"
+              className="w-full h-12 rounded-2xl bg-[#094E3C] text-white font-black disabled:opacity-50"
             >
               {pinIsFree(mode) ? "免費置頂 15 分鐘" : "置頂 15 分鐘"}
             </button>

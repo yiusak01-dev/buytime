@@ -47,15 +47,15 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
     id: "parking",
     label: "泊車單",
     emoji: "🚗",
-    color: "#2E9E6A",
-    soft: "#E3F5EC",
+    color: "#094E3C",
+    soft: "#CFE6DA",
     directions: ["have", "want"],
     shopLabel: null,
     shopSuggestions: [],
     fields: [
       {
         key: "receiptAmount",
-        label: "單據消費金額",
+        label: "張單幾多錢",
         type: "number",
         placeholder: "例如 520 或 627.6",
         suffix: "元",
@@ -81,7 +81,7 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
       },
       {
         key: "receiptCategory",
-        label: "入面有冇食肆（餐廳）單？",
+        label: "入面有冇餐廳單？",
         type: "choice",
         options: ["有食肆單", "冇食肆單"],
         required: true,
@@ -101,21 +101,21 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
     hasPrice: true,
     timeQuestion: "你大約幾點離開商場？",
     meetPlaces: ["詢問處／換泊車處", "停車場繳費處", "商場正門"],
-    handoverHint:
-      "喺詢問處或者換泊車嘅地方見面，一齊去換；單據同信用卡底單唔使交俾對方，換完由放嘅人攞返",
+    handoverHint: "一齊去換，張單唔使交俾對方",
     tips: {
       giver: [
-        "每個商場換泊車條款唔同：消費金額、換幾多個鐘、平日同假期都唔同，出 post 前睇清楚商場最新條款。",
-        "好多商場要用商場 app 或者電子單據登記先換到泊車；已經登記咗喺你會員帳戶嘅消費通常轉唔到。喺 post 講清楚係紙單定電子單。",
-        "單據一般要即日、喺同一個商場消費；好多商場最多合併 2 張單，有啲完全唔收合併、分拆，或者唔收影印本。",
-        "已經換過泊車嘅單據唔好再俾人。",
-        "單據成日連住信用卡底單，上面有部分卡號同簽名。唔好交俾對方，約喺詢問處或者換泊車嘅地方一齊去換，換完自己攞返。",
+        "條款日日會改，放之前睇清楚",
+        "寫明係紙單定電子單",
+        "要今日、呢個商場嘅單",
+        "換過泊車嘅單唔好再放",
+        "入咗自己會員帳戶嘅消費，通常轉唔到",
+        "底單有卡號同簽名，唔好交俾人",
       ],
       taker: [
-        "睇清楚張單係咪呢個商場嘅單、係咪今日：第二個商場嘅單喺度換唔到。最好約喺換泊車嘅地方，現場一齊換。",
-        "接之前問清楚係紙單定電子單、幾多張單、消費金額同日期，同你要換嘅條款夾唔夾；幾張單加埋計嘅，自己同商場確認收唔收。",
-        "問清楚喺邊度換（客務台、繳費機定商場 app），預留時間喺離場前換。",
-        "一齊去詢問處或者換泊車嘅地方換，換到先俾錢。張單同信用卡底單係對方嘅，換完俾返佢。",
+        "睇清楚：呢個商場、今日嘅單",
+        "問清楚紙單定電子單、幾多張",
+        "預時間喺離場前換",
+        "換到先俾錢，張單還返佢",
       ],
     },
     pushNearby: false,
@@ -124,8 +124,8 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
     id: "dining",
     label: "餐廳排隊飛",
     emoji: "🍜",
-    color: "#3D7BE0",
-    soft: "#E5EEFC",
+    color: "#7A5A00",
+    soft: "#FEE64E",
     directions: ["have"],
     shopLabel: "邊間餐廳？",
     shopSuggestions: ["鼎泰豐", "添好運", "譚仔三哥", "大家樂", "美心皇宮", "一蘭"],
@@ -144,20 +144,15 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
     hasPrice: true,
     timeQuestion: "預計幾點叫到號？",
     meetPlaces: ["餐廳門口", "商場正門"],
-    handoverHint: "喺餐廳門口交飛，對清楚飛號同人數；攞到飛唔代表即刻有位，入座跟餐廳安排",
+    handoverHint: "喺餐廳門口交飛，對清楚飛號同人數",
     tips: {
       giver: [
-        "部分餐廳唔准轉讓飛，或者入座時要核對電話同人數；出 post 前確認轉得。",
-        "用手機排隊、綁咗電話號碼嘅飛通常轉唔到。",
-        "留意叫號進度，過咗號會作廢。",
-        "收嘅錢叫「多謝金」，係多謝對方，唔係賣飛。啱啱好唔支持炒飛：每日放幾多張有上限，多謝金太高會放唔到。",
+        "有啲餐廳唔准轉飛，放之前問清楚",
+        "綁咗電話嘅飛通常轉唔到",
+        "過咗號會作廢",
+        "多謝金唔係賣飛，太高會放唔到",
       ],
-      taker: [
-        "人數要同張飛一樣：2 位嘅飛唔啱 4 個人用。",
-        "問清楚而家叫到幾號，預算時間去到餐廳門口。",
-        "攞到飛唔代表即刻有位，入座要跟餐廳安排。",
-        "餐廳有權唔接受轉讓嘅飛，有爭議以餐廳決定為準。",
-      ],
+      taker: ["人數要同張飛一樣", "睇住叫到幾號", "攞到飛唔等於即刻有位", "餐廳有權唔收轉讓嘅飛"],
     },
     pushNearby: true,
   },
@@ -165,8 +160,8 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
     id: "offer",
     label: "優惠券",
     emoji: "🎟",
-    color: "#D9548F",
-    soft: "#FBE6EF",
+    color: "#14704F",
+    soft: "#BFE3D0",
     directions: ["have", "want"],
     shopLabel: "邊間舖？",
     shopSuggestions: ["百佳", "惠康", "屈臣氏", "萬寧", "UNIQLO", "H&M"],
@@ -194,16 +189,12 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
     handoverHint: "交券或者俾對方掃碼",
     tips: {
       giver: [
-        "睇清楚有效期、使用條款同適用分店。",
-        "綁咗 app 或者會員帳戶嘅電子券通常轉唔到；確認可以轉贈先出 post。",
-        "出 post 前確認張券未用過；實體券、印花要完整。",
-        "唔好喺備註寫兌換碼、唔好俾人睇 QR code 或條碼，見面先轉俾對方。",
+        "睇清楚有效期同分店",
+        "綁咗會員嘅電子券通常轉唔到",
+        "確認未用過",
+        "唔好寫兌換碼，見面先俾人睇",
       ],
-      taker: [
-        "接之前睇清楚券面寫咩、有效期同限制，例如最低消費、指定貨品。",
-        "電子券最好即場轉贈或者用，確認成功先俾錢。",
-        "對方未見面就俾你睇兌換碼，可能已經俾人用咗；即場確認有效先俾錢。",
-      ],
+      taker: ["睇清楚有效期同限制", "即場試到用得先俾錢", "對方預先俾碼你睇，可能已經用咗"],
     },
     pushNearby: true,
   },
@@ -211,8 +202,8 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
     id: "groupbuy",
     label: "夾單",
     emoji: "🛍",
-    color: "#E8642A",
-    soft: "#FDEBE1",
+    color: "#8A5200",
+    soft: "#FFDF9A",
     directions: ["join"],
     shopLabel: "邊間舖？",
     shopSuggestions: ["Nike", "adidas", "UNIQLO", "H&M", "ZARA", "GU"],
@@ -231,16 +222,8 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
     meetPlaces: ["舖頭門口", "商場正門"],
     handoverHint: "見面一齊去收銀處，各自俾自己嗰份",
     tips: {
-      giver: [
-        "條件以舖頭為準，例如要同一張單、指定貨品。",
-        "喺備註講清楚想買咩、優惠點分（例如平嗰件半價、各自俾自己嗰件）、每人大約俾幾多。",
-        "見面一齊去收銀處，講好點樣夾錢先埋單。",
-      ],
-      taker: [
-        "條件以舖頭為準，例如要同一張單、指定貨品。",
-        "加入前講清楚你想買咩、優惠點分、大約俾幾多，唔好去到收銀處先傾。",
-        "見面一齊去收銀處，講好點樣夾錢先埋單。",
-      ],
+      giver: ["條件以舖頭為準", "寫明想買咩、點樣分", "講好點夾先埋單"],
+      taker: ["條件以舖頭為準", "講清楚想買咩、點樣分", "講好點夾先埋單"],
     },
     pushNearby: true,
   },
@@ -341,31 +324,14 @@ export function receiptCountNote(
   role: "giver" | "taker",
   stacking?: string | null,
 ): string | null {
-  const own = "平台只係俾大家配對，換唔換到、有冇風險，要雙方自己衡量。";
   const n = count === "2 張" ? 2 : count === "3 張或以上" ? 3 : 1;
+  if (n === 1) return null;
   const max = maxReceipts(stacking);
-  if (n > 1 && max != null) {
-    const rule = max === 1 ? "唔收合併單" : `最多合併 ${max} 張`;
-    if (n > max) {
-      return role === "giver"
-        ? `呢個商場資料顯示${rule}（參考），你揀咗 ${count}，對方可能換唔到，出 post 前問清楚商場。${own}`
-        : `呢份係 ${count}單加埋計，但呢個商場資料顯示${rule}（參考），可能換唔到，接之前自己同商場確認。${own}`;
-    }
-    return role === "giver"
-      ? `呢個商場資料顯示${rule}（參考），以商場最新規定為準。${own}`
-      : `呢份係 ${count}單加埋計，商場資料顯示${rule}（參考），接之前自己同商場確認。${own}`;
-  }
-  if (count === "2 張") {
-    return role === "giver"
-      ? `唔係個個商場收合併單，出 post 前睇清楚條款。${own}`
-      : `呢份係 2 張單加埋計，唔係個個商場收合併單，接之前自己同商場確認。${own}`;
-  }
-  if (count === "3 張或以上") {
-    return role === "giver"
-      ? `好少商場收 3 張或以上合併，好多最多 2 張。出 post 前問清楚商場，免得對方換唔到。${own}`
-      : `呢份係 3 張或以上單加埋計。好少商場收咁多張（好多最多 2 張），接之前自己同商場確認。${own}`;
-  }
-  return null;
+  const ask = role === "giver" ? "放之前問清楚商場。" : "去換之前問清楚商場。";
+  if (max === 1) return `${count}單加埋計；呢個商場好似唔收，${ask}`;
+  if (max != null && n > max) return `${count}單加埋計；呢個商場最多收 ${max} 張，${ask}`;
+  if (max != null) return `${count}單加埋計；呢個商場最多收 ${max} 張。`;
+  return `${count}單加埋計；唔係個個商場收，${ask}`;
 }
 
 /** 呢個 post 嘅作者係「俾嘢」定「接收」嗰個 */

@@ -19,8 +19,10 @@ function dismissedRecently() {
 
 function resultToast(r: string) {
   if (r === "on") toast.success("已開通知", { description: "閂咗 app 都會收到" });
-  else if (r === "denied") toast.error("瀏覽器封鎖咗通知", { description: "要去瀏覽器或者手機設定開返通知權限" });
-  else if (r === "ios-install") toast("iPhone 要先加到主畫面", { description: "Safari 撳分享 → 加至主畫面，再由主畫面開" });
+  else if (r === "denied")
+    toast.error("瀏覽器封鎖咗通知", { description: "要去瀏覽器或者手機設定開返通知權限" });
+  else if (r === "ios-install")
+    toast("iPhone 要先加到主畫面", { description: "Safari 撳分享 → 加至主畫面，再由主畫面開" });
   else if (r === "unsupported") toast.error("呢個瀏覽器唔支援推送通知");
   else toast.error("開唔到通知，遲啲再試");
 }
@@ -32,7 +34,14 @@ export function PushPrompt({ reason, onShown }: { reason: string; onShown?: () =
   const p = usePush();
   const [hidden, setHidden] = useState(dismissedRecently);
 
-  const visible = mode === "remote" && !!user.registered && p.ready && !p.on && !hidden && p.permission !== "denied" && p.support !== "unsupported";
+  const visible =
+    mode === "remote" &&
+    !!user.registered &&
+    p.ready &&
+    !p.on &&
+    !hidden &&
+    p.permission !== "denied" &&
+    p.support !== "unsupported";
   // 出現之後版面會變長：通知外面重新捲一次（例如對話要喺底部掣上面見到）
   useEffect(() => {
     if (visible) onShown?.();
@@ -52,17 +61,23 @@ export function PushPrompt({ reason, onShown }: { reason: string; onShown?: () =
   if (p.support === "ios-install") {
     return (
       <div className="bg-card rounded-2xl p-4 text-sm space-y-2 shadow-[var(--shadow-card)]">
-        <div className="font-bold flex items-center gap-1.5"><Bell className="w-4 h-4" />想閂咗 app 都收到通知？</div>
-        <div className="text-muted-foreground">
-          iPhone 要先喺 Safari 撳 <Share className="inline w-3.5 h-3.5 -mt-0.5" /> 分享 →「加至主畫面」，再由主畫面個「啱」字開，先可以開通知。
+        <div className="font-bold flex items-center gap-1.5">
+          <Bell className="w-4 h-4" />
+          想閂咗 app 都收到通知？
         </div>
-        <button onClick={dismiss} className="text-xs underline text-muted-foreground">知道喇</button>
+        <div className="text-muted-foreground">
+          iPhone 要先喺 Safari 撳 <Share className="inline w-3.5 h-3.5 -mt-0.5" /> 分享
+          →「加至主畫面」，再由主畫面個「啱」字開，先可以開通知。
+        </div>
+        <button onClick={dismiss} className="text-xs underline text-muted-foreground">
+          知道喇
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="bg-[#FFF6D6] border border-[#F5C518] rounded-2xl p-4 text-sm space-y-3">
+    <div className="bg-[#FFF6CC] border border-[#FDB801] rounded-2xl p-4 text-sm space-y-3">
       <div className="flex items-start gap-2">
         <Bell className="w-4 h-4 mt-0.5 shrink-0" />
         <div>
@@ -71,10 +86,19 @@ export function PushPrompt({ reason, onShown }: { reason: string; onShown?: () =
         </div>
       </div>
       <div className="flex gap-2">
-        <button disabled={p.busy} onClick={() => void p.enable().then(resultToast)} className="flex-1 h-10 rounded-xl bg-[#1a1a1a] text-white font-bold disabled:opacity-50">
+        <button
+          disabled={p.busy}
+          onClick={() => void p.enable().then(resultToast)}
+          className="flex-1 h-10 rounded-xl bg-[#094E3C] text-white font-bold disabled:opacity-50"
+        >
           {p.busy ? "開緊…" : "開通知"}
         </button>
-        <button onClick={dismiss} className="h-10 px-4 rounded-xl border border-[#E5C64A] font-semibold">唔使</button>
+        <button
+          onClick={dismiss}
+          className="h-10 px-4 rounded-xl border border-[#E5C64A] font-semibold"
+        >
+          唔使
+        </button>
       </div>
     </div>
   );
@@ -97,7 +121,12 @@ export function PushSettingRow() {
         : p.permission === "denied"
           ? "瀏覽器封鎖咗通知，要去瀏覽器或者手機設定開返"
           : "有人有興趣、配對成功、對方傳訊息，閂咗 app 都會收到";
-  const disabled = p.busy || !p.ready || p.support === "ios-install" || p.support === "unsupported" || p.permission === "denied";
+  const disabled =
+    p.busy ||
+    !p.ready ||
+    p.support === "ios-install" ||
+    p.support === "unsupported" ||
+    p.permission === "denied";
 
   return (
     <label className="flex items-center justify-between gap-3">

@@ -92,7 +92,7 @@ function ResetPasswordPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <div className="bg-[#F5C518] text-[#1a1a1a] px-4 pt-10 pb-16 rounded-b-3xl">
+      <div className="bg-[#FDB801] text-[#10352A] px-4 pt-10 pb-16 rounded-b-3xl">
         <h1 className="text-2xl font-bold">重設密碼</h1>
         <p className="text-sm text-[#5c4a00] mt-1">設定新密碼，之後用新密碼登入</p>
       </div>
@@ -104,7 +104,7 @@ function ResetPasswordPage() {
               <p className="text-sm text-muted-foreground">
                 重設密碼連結只可以用一次，而且有時限。可能已經喺另一部機撳過，或者撳咗舊嗰封 email。返去 app 再撳「唔記得密碼」，用最新嗰封 email 嘅連結就得。
               </p>
-              <button onClick={() => navigate({ to: "/me" })} className="w-full bg-[#1a1a1a] text-white font-semibold rounded-xl py-3 text-sm">
+              <button onClick={() => navigate({ to: "/me" })} className="w-full bg-[#094E3C] text-white font-semibold rounded-xl py-3 text-sm">
                 返去重新申請
               </button>
             </div>
@@ -145,7 +145,7 @@ function ResetPasswordPage() {
               <button
                 onClick={handleReset}
                 disabled={loading}
-                className="w-full bg-[#1a1a1a] text-white font-semibold rounded-xl py-3 text-sm disabled:opacity-60"
+                className="w-full bg-[#094E3C] text-white font-semibold rounded-xl py-3 text-sm disabled:opacity-60"
               >
                 {loading ? "改緊…" : "確認重設"}
               </button>

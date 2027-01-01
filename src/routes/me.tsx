@@ -1,17 +1,8 @@
-import { POINTS } from "@/lib/aah/points";
+import { Fold, Stamp, initial } from "@/components/aah/Tix";
+import { useStamps } from "@/lib/aah/stamps";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import {
-  Ban,
-  ChevronRight,
-  KeyRound,
-  Loader2,
-  LogOut,
-  MessageSquareText,
-  Pencil,
-  ShieldAlert,
-  Trash2,
-} from "lucide-react";
+import { ChevronRight, KeyRound, Loader2, LogOut, Pencil, ShieldAlert, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { Match } from "@/lib/aah/types";
@@ -124,52 +115,51 @@ function MePage() {
   // 最近一次紀錄（對方報冇出現／系統暫停）：48 小時內可以申訴
   const penaltyAt = user.penaltyAt ?? 0;
   // 只計今次紀錄之後提交嘅申訴（舊嘅申訴唔應該擋住今次）
-  const appeal = user.appeal && penaltyAt && user.appeal.at >= penaltyAt - 60000 ? user.appeal : undefined;
+  const appeal =
+    user.appeal && penaltyAt && user.appeal.at >= penaltyAt - 60000 ? user.appeal : undefined;
   const recentRecord = !!penaltyAt && now - penaltyAt < 2 * DAY;
   const canAppeal = recentRecord && !appeal;
   const showPenalty = banned || recentRecord || (!!appeal && appeal.status === "pending");
   const mode = useAahMode();
 
+  // 印花簿：儲到嘅排前，後面擺幾個常去／熱門商場做「未儲到」
+  const { stamps, saved, total } = useStamps(malls);
+  const [allStamps, setAllStamps] = useState(false);
+  const book = useMemo(() => {
+    const have = new Set(stamps.map((x) => x.mallId));
+    const fav = (user.favMalls ?? [])
+      .map((id) => malls.find((m) => m.id === id))
+      .filter((m) => !!m);
+    const hot = [...malls].sort((a, b) => (b.traffic ?? 0) - (a.traffic ?? 0));
+    const rest = [...fav, ...hot].filter(
+      (m, i, arr) => !have.has(m.id) && arr.findIndex((x) => x.id === m.id) === i,
+    );
+    const want = Math.max(6, Math.ceil((stamps.length + 1) / 3) * 3);
+    return [
+      ...stamps.map((x) => ({ id: x.mallId, name: x.name, count: x.count })),
+      ...rest.slice(0, want - stamps.length).map((m) => ({ id: m.id, name: m.name, count: 0 })),
+    ];
+  }, [stamps, malls, user.favMalls]);
+
   return (
     <AppLayout>
-      {/* 同「搵」「放」一樣嘅頭：左邊個名，下面一張卡 */}
-      <header className="px-4 pt-4 pb-2 space-y-3">
-        <div className="flex items-center justify-between gap-2 h-9">
-          <span className="text-[22px] font-black tracking-tight">啱啱好</span>
-          <span className="text-[13px] font-bold text-muted-foreground">我的</span>
-        </div>
+      <header className="px-5 pt-[max(1.2rem,env(safe-area-inset-top))] pb-1 flex items-center gap-4">
+        <span className="w-[60px] h-[60px] rounded-full bg-[#FDB801] grid place-items-center text-[25px] font-black shrink-0">
+          {user.registered ? initial(user.nickname) : "?"}
+        </span>
         {user.registered ? (
-          <div className="flex items-center justify-between bg-card shadow-[var(--shadow-card)] rounded-2xl px-4 py-3">
-            <div>
-              <div className="font-black text-lg">{user.nickname}</div>
-              <div className="text-xs opacity-70">
-                {user.email ?? user.phone?.replace(/(\+852)(\d{4})(\d{4})/, "$1 $2 ••••")}
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-sm font-bold">成功交收 {user.completed} 次</div>
-              <div className="text-xs opacity-70" data-testid="points">
-                積分 {user.points}（{POINTS.pinCost} 分換一次置頂）
-              </div>
-            </div>
-          </div>
+          <h1 className="text-[27px] font-black truncate">{user.nickname}</h1>
         ) : (
           <button
             onClick={() => setRegOpen(true)}
-            className="w-full flex items-center justify-between bg-card shadow-[var(--shadow-card)] rounded-2xl px-4 py-3 text-left"
+            className="h-[54px] px-6 rounded-full bg-[#094E3C] text-white text-[18px] font-black"
           >
-            <div>
-              <div className="font-black">{user.signedIn ? "未完成註冊" : "未註冊"}</div>
-              <div className="text-xs opacity-70">
-                {user.signedIn ? "改個暱稱就可以開始用" : "用 email 註冊或者登入"}
-              </div>
-            </div>
-            <ChevronRight className="w-5 h-5" />
+            {user.signedIn ? "改個暱稱就用得" : "登記／登入"}
           </button>
         )}
       </header>
 
-      <div className="px-4 pt-2 pb-10 space-y-5">
+      <div className="px-4 pt-3 pb-10 space-y-3">
         {/* 暫停配對／冇出現紀錄 + 申訴 */}
         {showPenalty && (
           <div className="bg-red-50 border border-red-200 rounded-2xl p-4 space-y-3">
@@ -217,16 +207,9 @@ function MePage() {
         )}
 
         {/* 進行中 */}
-        <section className="space-y-2">
-          <div className="font-bold">進行中</div>
-          {activeMatches.length === 0 && myOpenPosts.length === 0 ? (
-            <div className="bg-card rounded-2xl p-5 text-sm text-muted-foreground text-center">
-              暫時冇。
-              <Link to="/" className="underline font-semibold">
-                去睇吓附近有咩
-              </Link>
-            </div>
-          ) : (
+        {(activeMatches.length > 0 || myOpenPosts.length > 0) && (
+          <section className="space-y-2">
+            <h2 className="text-[20px] font-black px-1">進行中</h2>
             <>
               {activeMatches.map((m) => (
                 <Link
@@ -239,9 +222,12 @@ function MePage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <ScenarioTag scenario={m.scenario} />
-                      <span className="text-xs font-bold text-[#E8642A]">
+                      <span className="text-xs font-bold text-[#C8432A]">
                         {(() => {
-                          const gp = m.scenario === "groupbuy" ? posts.find((x) => x.id === m.postId) : undefined;
+                          const gp =
+                            m.scenario === "groupbuy"
+                              ? posts.find((x) => x.id === m.postId)
+                              : undefined;
                           if (gp?.needCount && m.participants.length < gp.needCount + 1)
                             return `未齊人・仲欠 ${gp.needCount + 1 - m.participants.length} 人`;
                           const ids = m.participants.map((x) => x.userId);
@@ -258,7 +244,10 @@ function MePage() {
                       {m.scenario === "parking" ? "泊車單" : m.shop}
                       {/* 夾單未齊人仲未約見面，唔好顯示預設地點時間 */}
                       {(() => {
-                        const gp = m.scenario === "groupbuy" ? posts.find((x) => x.id === m.postId) : undefined;
+                        const gp =
+                          m.scenario === "groupbuy"
+                            ? posts.find((x) => x.id === m.postId)
+                            : undefined;
                         return gp?.needCount && m.participants.length < gp.needCount + 1
                           ? ""
                           : `・${m.meetPlace} ${fmtClock(m.meetAt)}`;
@@ -300,19 +289,50 @@ function MePage() {
                 </Link>
               ))}
             </>
+          </section>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-[24px] bg-[#094E3C] text-white px-5 py-4">
+            <div className="text-[16px]">慳咗大約</div>
+            <div className="text-[36px] font-black leading-tight text-[#FEE64E]">${saved}</div>
+          </div>
+          <div className="rounded-[24px] bg-card px-5 py-4">
+            <div className="text-[16px]">成功交收</div>
+            <div className="text-[36px] font-black leading-tight">
+              {Math.max(total, user.completed)} 次
+            </div>
+          </div>
+        </div>
+
+        {/* 商場印花：喺邊個商場成功交收過就有，冇獎、冇排名 */}
+        <section className="bg-card rounded-[26px] px-4 pt-4 pb-5" data-testid="stamps">
+          <div className="flex items-baseline justify-between px-1 pb-3.5">
+            <h2 className="text-[20px] font-black">商場印花</h2>
+            <span className="text-[16px] font-bold text-[#14704F]">{stamps.length} 個</span>
+          </div>
+          <div className="grid grid-cols-3 gap-y-3.5 justify-items-center">
+            {(allStamps ? book : book.slice(0, 9)).map((x) => (
+              <Stamp key={x.id} name={x.name} count={x.count} />
+            ))}
+          </div>
+          {book.length > 9 && (
+            <button
+              onClick={() => setAllStamps((v) => !v)}
+              className="w-full h-11 mt-2 text-[16px] font-bold underline underline-offset-4"
+            >
+              {allStamps ? "收埋" : "睇晒"}
+            </button>
           )}
+          <div className="text-[14px] text-muted-foreground text-center mt-3">
+            {stamps.length ? "5 次變銀印，10 次變金印" : "喺商場成功交收一次，就有印花"}
+          </div>
         </section>
 
         {/* 紀錄：一張卡、按日分組、預設淨係睇最近 5 個（好多就撳「睇晒」） */}
         {history.length > 0 && (
-          <section className="space-y-2" data-testid="history">
-            <div className="flex items-baseline justify-between">
-              <div className="font-bold">紀錄</div>
-              <div className="text-xs text-muted-foreground">
-                完成 {history.filter((h) => h.status === "completed").length} 次・共 {history.length} 個
-              </div>
-            </div>
-            <div className="bg-card rounded-2xl divide-y divide-border overflow-hidden">
+          <Fold title="紀錄" testid="history" right={`${history.length}`}>
+            <div className="divide-y divide-border -mx-4">
               {(showAllHistory ? history : history.slice(0, HISTORY_PREVIEW)).map((h, i, arr) => {
                 const day = dayLabel(h.at, now);
                 const newDay = i === 0 || dayLabel(arr[i - 1].at, now) !== day;
@@ -340,7 +360,7 @@ function MePage() {
                         className={cn(
                           "text-xs shrink-0 px-2 py-0.5 rounded-full",
                           h.status === "completed"
-                            ? "bg-[#E3F5EC] text-[#1d6b47]"
+                            ? "bg-[#E3F5EC] text-[#0B5C43]"
                             : "bg-muted text-muted-foreground",
                         )}
                       >
@@ -359,12 +379,11 @@ function MePage() {
                 {showAllHistory ? "收埋" : `睇晒全部（${history.length}）`}
               </button>
             )}
-          </section>
+          </Fold>
         )}
 
         {/* 設定 */}
-        <section className="bg-card rounded-2xl p-4 space-y-4">
-          <div className="font-bold">通知設定</div>
+        <Fold title="通知">
           <PushSettingRow />
           <div className="flex flex-wrap gap-2">
             {SCENARIO_LIST.map((id) => {
@@ -387,43 +406,23 @@ function MePage() {
             })}
           </div>
           <label className="flex items-center justify-between">
-            <span className="text-sm">到商場時通知我附近有咩着數</span>
+            <span className="text-[16px]">去到商場，話我知有咩着數</span>
             <Switch
               checked={user.notifyOpportunities}
               onCheckedChange={(v) => aah.updateUser({ notifyOpportunities: v })}
             />
           </label>
-          <label className="flex items-center justify-between">
-            <span className="text-sm">
-              推廣通知（商戶消息、廣告）
-              <span className="block text-xs text-muted-foreground">
-                預設唔開；開咗先會收，隨時可以熄
-              </span>
-            </span>
-            <Switch
-              checked={user.notifyPromotions}
-              onCheckedChange={(v) => aah.updateUser({ notifyPromotions: v })}
-            />
-          </label>
-        </section>
+        </Fold>
 
         {/* 安全：封鎖名單（舉報／封鎖喺 post 同配對畫面右上角） */}
         {user.registered && (
-          <section className="bg-card rounded-2xl px-4 py-1">
-            <button
-              onClick={() => setBlocksOpen(true)}
-              className="w-full flex items-center gap-3 py-3 text-left"
-            >
-              <Ban className="w-4 h-4 text-muted-foreground" />
-              <span className="flex-1">
-                <span className="text-sm block">封鎖名單</span>
-                <span className="text-xs text-muted-foreground block">
-                  喺 post 或者配對畫面撳旗仔，可以舉報或者封鎖用戶
-                </span>
-              </span>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
-            </button>
-          </section>
+          <button
+            onClick={() => setBlocksOpen(true)}
+            className="w-full bg-card rounded-[20px] min-h-[54px] px-4 flex items-center justify-between text-[17px] font-bold shadow-[var(--shadow-card)]"
+          >
+            封鎖名單
+            <ChevronRight className="w-5 h-5 text-muted-foreground" strokeWidth={2.6} />
+          </button>
         )}
 
         {testLocationAllowed(mode) && (
@@ -458,8 +457,8 @@ function MePage() {
         )}
 
         {mode === "remote" && user.signedIn && (
-          <section className="bg-card rounded-2xl p-4 space-y-1">
-            <div className="font-bold pb-1">帳戶</div>
+          <Fold title="帳戶">
+            {user.email && <div className="text-[15px] text-muted-foreground">{user.email}</div>}
             {user.registered && (
               <button
                 onClick={() => {
@@ -469,7 +468,7 @@ function MePage() {
                 className="w-full flex items-center gap-3 py-2.5 text-left"
               >
                 <Pencil className="w-4 h-4 text-muted-foreground" />
-                <span className="flex-1 text-sm">暱稱</span>
+                <span className="flex-1 text-[16px]">暱稱</span>
                 <span className="text-sm text-muted-foreground">{user.nickname}</span>
                 <ChevronRight className="w-4 h-4 text-muted-foreground" />
               </button>
@@ -488,7 +487,7 @@ function MePage() {
                 className="w-full flex items-center gap-3 py-2.5 text-left"
               >
                 <KeyRound className="w-4 h-4 text-muted-foreground" />
-                <span className="flex-1 text-sm">改密碼</span>
+                <span className="flex-1 text-[16px]">改密碼</span>
                 <ChevronRight className="w-4 h-4 text-muted-foreground" />
               </button>
             )}
@@ -502,7 +501,7 @@ function MePage() {
               className="w-full flex items-center gap-3 py-2.5 text-left"
             >
               <LogOut className="w-4 h-4 text-muted-foreground" />
-              <span className="flex-1 text-sm">登出</span>
+              <span className="flex-1 text-[16px]">登出</span>
             </button>
             <button
               onClick={() => {
@@ -512,14 +511,14 @@ function MePage() {
               className="w-full flex items-center gap-3 py-2.5 text-left text-destructive"
             >
               <Trash2 className="w-4 h-4" />
-              <span className="flex-1 text-sm">刪除帳戶</span>
+              <span className="flex-1 text-[16px]">刪除帳戶</span>
             </button>
-          </section>
+          </Fold>
         )}
 
         <FeedbackCard registered={user.registered} onRegister={() => setRegOpen(true)} />
 
-        <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-[15px] text-muted-foreground [&>a]:h-10 [&>a]:grid [&>a]:place-items-center">
           <Link to="/" search={{ how: "1" }} className="underline">
             點樣用
           </Link>
@@ -638,7 +637,7 @@ function MePage() {
                 nickDraft.trim() === user.nickname ||
                 !!nicknameProblem(nickDraft)
               }
-              className="w-full h-12 rounded-2xl bg-[#1a1a1a] text-white font-bold disabled:opacity-40"
+              className="w-full h-12 rounded-2xl bg-[#094E3C] text-white font-bold disabled:opacity-40"
             >
               {nickBusy ? "儲存緊…" : "儲存"}
             </button>
@@ -669,14 +668,7 @@ function FeedbackCard({ registered, onRegister }: { registered: boolean; onRegis
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <section className="bg-card rounded-2xl p-4 space-y-2" data-testid="feedback-card">
-      <div className="font-bold flex items-center gap-1.5">
-        <MessageSquareText className="w-4 h-4" />
-        話我哋知
-      </div>
-      <p className="text-xs text-muted-foreground">
-        邊度唔好用、搵唔到嘢、想加咩，直接講。我哋會逐條睇，用嚟改 app。
-      </p>
+    <Fold title="話我哋知邊度唔好用" testid="feedback-card">
       {registered ? (
         <>
           <textarea
@@ -701,7 +693,7 @@ function FeedbackCard({ registered, onRegister }: { registered: boolean; onRegis
                 setBusy(false);
               }
             }}
-            className="w-full h-11 rounded-xl bg-[#2B2433] text-white font-bold disabled:opacity-40 inline-flex items-center justify-center gap-2"
+            className="w-full h-11 rounded-xl bg-[#094E3C] text-white font-bold disabled:opacity-40 inline-flex items-center justify-center gap-2"
           >
             {busy && <Loader2 className="w-4 h-4 animate-spin" />}傳送
           </button>
@@ -710,7 +702,7 @@ function FeedbackCard({ registered, onRegister }: { registered: boolean; onRegis
         <div className="flex gap-2">
           <button
             onClick={onRegister}
-            className="flex-1 h-11 rounded-xl bg-[#2B2433] text-white font-bold text-sm"
+            className="flex-1 h-11 rounded-xl bg-[#094E3C] text-white font-bold text-sm"
           >
             登記咗就可以話我哋知
           </button>
@@ -722,7 +714,7 @@ function FeedbackCard({ registered, onRegister }: { registered: boolean; onRegis
           </a>
         </div>
       )}
-    </section>
+    </Fold>
   );
 }
 

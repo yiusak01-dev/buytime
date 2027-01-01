@@ -2,7 +2,14 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { BottomSheet } from "./ui";
 import { useGeo } from "@/lib/aah/geo";
-import { distanceM, fmtDistance, hotMalls, nearestMalls, trafficLabel, useLiveCounts } from "@/lib/aah/malls";
+import {
+  distanceM,
+  fmtDistance,
+  hotMalls,
+  nearestMalls,
+  trafficLabel,
+  useLiveCounts,
+} from "@/lib/aah/malls";
 import { testLocationAllowed } from "@/lib/aah/store";
 import type { AahMall } from "@/lib/aah/types";
 
@@ -30,7 +37,10 @@ export function MallPicker({
   const geo = useGeo();
   const counts = useLiveCounts();
   const [q, setQ] = useState("");
-  const here = geo.status === "ok" && geo.lat != null && geo.lng != null ? { lat: geo.lat, lng: geo.lng } : null;
+  const here =
+    geo.status === "ok" && geo.lat != null && geo.lng != null
+      ? { lat: geo.lat, lng: geo.lng }
+      : null;
   const dist = (m: AahMall) => (here ? distanceM(here.lat, here.lng, m.lat, m.lng) : -1);
 
   const sections = useMemo(() => {
@@ -39,7 +49,14 @@ export function MallPicker({
       ? nearestMalls(malls, here.lat, here.lng, malls.length)
       : [...malls].sort((a, b) => a.name.localeCompare(b.name, "zh-HK"));
     if (s) {
-      return [{ title: null as string | null, items: byDistance.filter((m) => m.name.toLowerCase().includes(s) || (m.district ?? "").toLowerCase().includes(s)) }];
+      return [
+        {
+          title: null as string | null,
+          items: byDistance.filter(
+            (m) => m.name.toLowerCase().includes(s) || (m.district ?? "").toLowerCase().includes(s),
+          ),
+        },
+      ];
     }
     const near = here ? byDistance.slice(0, 5) : [];
     const used = new Set(near.map((m) => m.id));
@@ -66,11 +83,18 @@ export function MallPicker({
         </p>
         <div className="flex items-center gap-2 border border-border rounded-2xl px-3 h-11">
           <Search className="w-4 h-4 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋商場或者地區" className="flex-1 bg-transparent outline-none text-sm" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="搜尋商場或者地區"
+            className="flex-1 bg-transparent outline-none text-sm"
+          />
         </div>
         {sections.map((sec, i) => (
           <div key={sec.title ?? i}>
-            {sec.title && <div className="text-xs font-bold text-muted-foreground pt-2">{sec.title}</div>}
+            {sec.title && (
+              <div className="text-xs font-bold text-muted-foreground pt-2">{sec.title}</div>
+            )}
             {sec.items.length === 0 ? (
               <div className="py-6 text-center text-sm text-muted-foreground">搵唔到相關商場</div>
             ) : (
@@ -80,16 +104,26 @@ export function MallPicker({
                   const t = trafficLabel(m.traffic);
                   const d = dist(m);
                   return (
-                    <button key={m.id} onClick={() => onPick(m)} className="w-full py-3 flex items-center justify-between gap-3 text-left">
+                    <button
+                      key={m.id}
+                      onClick={() => onPick(m)}
+                      className="w-full py-3 flex items-center justify-between gap-3 text-left"
+                    >
                       <div className="min-w-0">
                         <div className="font-semibold text-sm truncate">{m.name}</div>
                         <div className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
                           {m.district && <span>{m.district}</span>}
-                          {n > 0 && <span className="font-bold text-[#E8642A]">🔥 而家 {n} 樣等緊人接</span>}
+                          {n > 0 && (
+                            <span className="font-bold text-[#C8432A]">🔥 而家 {n} 樣等緊人接</span>
+                          )}
                           {t && <span>{t}</span>}
                         </div>
                       </div>
-                      {d >= 0 && <div className="text-xs text-muted-foreground shrink-0">{d < 150 ? "你喺度" : fmtDistance(d)}</div>}
+                      {d >= 0 && (
+                        <div className="text-xs text-muted-foreground shrink-0">
+                          {d < 150 ? "你喺度" : fmtDistance(d)}
+                        </div>
+                      )}
                     </button>
                   );
                 })}
@@ -98,7 +132,10 @@ export function MallPicker({
           </div>
         ))}
         {hasTest && (
-          <button onClick={onClear} className="w-full h-11 rounded-2xl border border-border text-sm font-semibold">
+          <button
+            onClick={onClear}
+            className="w-full h-11 rounded-2xl border border-border text-sm font-semibold"
+          >
             {testing ? "取消測試位置" : "返去用 GPS 位置"}
           </button>
         )}

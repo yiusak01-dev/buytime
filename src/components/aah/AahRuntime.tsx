@@ -2,7 +2,15 @@ import { readHowSeen } from "./Onboarding";
 import { useEffect, useRef } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { aah, getRules, testLocationAllowed, useAahMode, useAahState, LEAVE_GRACE_MIN, PIN_PROMPT_AFTER_MIN } from "@/lib/aah/store";
+import {
+  aah,
+  getRules,
+  testLocationAllowed,
+  useAahMode,
+  useAahState,
+  LEAVE_GRACE_MIN,
+  PIN_PROMPT_AFTER_MIN,
+} from "@/lib/aah/store";
 import { useAahMalls, nearbyMalls } from "@/lib/aah/malls";
 import { useAutoStartGeo, useCurrentMall, useGeo, useNow } from "@/lib/aah/geo";
 import { syncPush } from "@/lib/aah/push";
@@ -42,7 +50,12 @@ export function AahRuntime() {
   }, [current.mall?.id, malls, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     // 只計真係喺場（GPS 確認）嘅人；揀商場睇吓唔算（即時人數唔可以虛報）
-    if (current.mall && user.registered && (current.verified || (current.test && testLocationAllowed()))) aah.touchPresence(current.mall.id);
+    if (
+      current.mall &&
+      user.registered &&
+      (current.verified || (current.test && testLocationAllowed()))
+    )
+      aah.touchPresence(current.mall.id);
   }, [current.mall?.id, user.registered, now, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   // 推送：登入後確保呢部裝置登記咗；舊金鑰嘅訂閱會換走
   useEffect(() => {
@@ -89,7 +102,14 @@ export function AahRuntime() {
     aah.ensureDemoPosts(m);
     const count = aah
       .get()
-      .posts.filter((p) => p.mallId === m.id && p.status === "open" && p.leaveAt > Date.now() && p.authorId !== user.id && user.notifyCats.includes(p.scenario)).length;
+      .posts.filter(
+        (p) =>
+          p.mallId === m.id &&
+          p.status === "open" &&
+          p.leaveAt > Date.now() &&
+          p.authorId !== user.id &&
+          user.notifyCats.includes(p.scenario),
+      ).length;
     if (count === 0) return;
     aah.markArrivalShown(m.id);
     // 已經喺搵／放頁（/join 而家轉去搵）：列表同即時動態已經見到，唔使再彈
@@ -112,7 +132,10 @@ export function AahRuntime() {
           toasted.current.add(k);
           toast("你仲喺度？要唔要延長？", {
             description: `${p.shop} 個 post 已經過咗預計離開時間`,
-            action: { label: "延長 15 分鐘", onClick: () => void aah.extendPost(p.id, 15).catch(() => {}) },
+            action: {
+              label: "延長 15 分鐘",
+              onClick: () => void aah.extendPost(p.id, 15).catch(() => {}),
+            },
             duration: 15000,
           });
         }
@@ -121,11 +144,20 @@ export function AahRuntime() {
       // 15 分鐘冇人理先提示置頂
       const age = now - p.createdAt;
       const k2 = `pin:${p.id}`;
-      if (getRules().pinEnabled && age >= PIN_PROMPT_AFTER_MIN * MIN && p.interests.length === 0 && !((p.pinnedUntil ?? 0) > now) && !toasted.current.has(k2)) {
+      if (
+        getRules().pinEnabled &&
+        age >= PIN_PROMPT_AFTER_MIN * MIN &&
+        p.interests.length === 0 &&
+        !((p.pinnedUntil ?? 0) > now) &&
+        !toasted.current.has(k2)
+      ) {
         toasted.current.add(k2);
         toast("15 分鐘都未有人理", {
           description: "置頂 15 分鐘，同時推送俾附近嘅人？",
-          action: { label: "睇吓", onClick: () => navigate({ to: "/post/$postId", params: { postId: p.id } }) },
+          action: {
+            label: "睇吓",
+            onClick: () => navigate({ to: "/post/$postId", params: { postId: p.id } }),
+          },
           duration: 10000,
         });
       }
@@ -186,7 +218,8 @@ export function AahRuntime() {
       });
     }
     if (away >= (LEAVE_GRACE_MIN + 2) * MIN) {
-      for (const p of mine) if (p.mallId !== current.mall?.id) void aah.cancelPost(p.id).catch(() => {});
+      for (const p of mine)
+        if (p.mallId !== current.mall?.id) void aah.cancelPost(p.id).catch(() => {});
       toast("已自動取消你嘅 post", { description: "因為你已經離開咗商場" });
       leftSince.current = null;
       leaveWarned.current = false;
@@ -201,7 +234,13 @@ export function AahRuntime() {
     for (const m of matches) {
       const before = map.get(m.id);
       map.set(m.id, m.status);
-      if (!first && before === "active" && m.status === "noshow" && m.participants.some((p) => p.userId === user.id) && !m.arrived[user.id]) {
+      if (
+        !first &&
+        before === "active" &&
+        m.status === "noshow" &&
+        m.participants.some((p) => p.userId === user.id) &&
+        !m.arrived[user.id]
+      ) {
         toast.error("對方報告你冇出現", {
           description:
             user.bannedUntil && user.bannedUntil > Date.now()
@@ -213,9 +252,17 @@ export function AahRuntime() {
         continue;
       }
       if (first || before !== "active" || m.status !== "cancelled") continue;
-      if (!m.participants.some((p) => p.userId === user.id) || !m.cancelledBy || m.cancelledBy === user.id) continue;
+      if (
+        !m.participants.some((p) => p.userId === user.id) ||
+        !m.cancelledBy ||
+        m.cancelledBy === user.id
+      )
+        continue;
       notify("對方取消咗配對，撳睇附近仲有咩", {
-        body: m.lateCancel && m.arrived[user.id] ? "你已經到咗，已記錄對方臨時取消" : `${m.shop}・${m.mallName}`,
+        body:
+          m.lateCancel && m.arrived[user.id]
+            ? "你已經到咗，已記錄對方臨時取消"
+            : `${m.shop}・${m.mallName}`,
         onOpen: () => navigate({ to: "/", search: { cat: m.scenario } }),
         duration: 10000,
       });
@@ -311,7 +358,12 @@ export function AahRuntime() {
     if (wasBanned.current === true && !banned && user.appeal?.status === "approved") {
       toast.success("申訴成功", { description: "已經撤銷冇出現，帳戶已經恢復", duration: 12000 });
     }
-    if (wasBanned.current === true && banned && user.appeal?.status === "rejected" && !toasted.current.has("appeal-rejected")) {
+    if (
+      wasBanned.current === true &&
+      banned &&
+      user.appeal?.status === "rejected" &&
+      !toasted.current.has("appeal-rejected")
+    ) {
       toasted.current.add("appeal-rejected");
       toast("申訴審核咗", { description: "維持紀錄；有暫停嘅話到期會自動恢復", duration: 12000 });
     }

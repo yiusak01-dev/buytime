@@ -1,24 +1,21 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { LiveDot } from "./CatIcon";
+import { PinArt, shortMall } from "./Tix";
 import { MallPicker } from "./MallPicker";
 import { RegisterSheet } from "./RegisterSheet";
 import { Onboarding, readHowSeen } from "./Onboarding";
 import { aah, useAahState } from "@/lib/aah/store";
 import { useAahMalls } from "@/lib/aah/malls";
 import { useCurrentMall, useViewMall } from "@/lib/aah/geo";
-import { useLivePeople } from "@/lib/aah/live";
-import { VERBS, type Verb } from "@/lib/aah/theme";
+import type { Verb } from "@/lib/aah/theme";
 
-/** 搵／放兩個版面共用嘅頭：商場掣（即時人數）、未登入就出登入掣；切換頁面用底部列（每頁一樣）；第一次開先出新手教學 */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function TabHeader({ active }: { active: Verb }) {
+/** 搵／放兩個版面共用嘅頭：商場掣、一句大字；未登入就出登入掣；第一次開先出新手教學 */
+export function TabHeader({ active, title }: { active: Verb; title: ReactNode }) {
   const { user } = useAahState();
   const { malls } = useAahMalls();
   const current = useCurrentMall(malls);
   const view = useViewMall(malls);
-  const live = useLivePeople();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [regOpen, setRegOpen] = useState(false);
   const navigate = useNavigate();
@@ -32,39 +29,47 @@ export function TabHeader({ active }: { active: Verb }) {
   const [howSeen, setHowSeen] = useState(readHowSeen);
   const showHow = replay || (!howSeen && !user.onboarded);
 
-  const n = live.at(view.mall?.id);
-  const label = view.mall
-    ? `${view.mall.name}${n ? `・${n} 人喺度用緊` : ""}`
-    : `全港${live.total ? ` ${live.total} 人用緊` : ""}`;
+  const find = active === "find";
 
   return (
-    <header className="px-4 pt-4 pb-2 space-y-3">
+    <header
+      className={
+        find
+          ? "bg-[#094E3C] text-white px-5 pb-5 rounded-b-[30px] pt-[max(1rem,env(safe-area-inset-top))]"
+          : "px-5 pb-2 pt-[max(1rem,env(safe-area-inset-top))]"
+      }
+    >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[22px] font-black tracking-tight shrink-0">啱啱好</span>
-        <div className="flex items-center gap-2 min-w-0">
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          aria-label={`轉商場，而家睇緊${view.mall?.name ?? "全港"}`}
+          data-testid="mall-chip"
+          className={
+            view.mall
+              ? `h-11 px-4 rounded-full text-[17px] font-bold flex items-center gap-2 min-w-0 ${find ? "bg-[#1C6350]" : "bg-card"}`
+              : "h-11 px-4 rounded-full text-[17px] font-black flex items-center gap-2 min-w-0 bg-[#FEE64E] text-[#10352A]"
+          }
+        >
+          <PinArt size={20} />
+          <span className="truncate max-w-[12rem]">
+            {view.mall ? shortMall(view.mall.name) : "揀商場"}
+          </span>
+          <ChevronDown className="w-4 h-4 shrink-0" strokeWidth={3} />
+        </button>
+        {!user.registered && (
           <button
             type="button"
-            onClick={() => setPickerOpen(true)}
-            aria-label={`轉商場，而家睇緊${view.mall?.name ?? "全港"}`}
-            data-testid="mall-chip"
-            className="h-9 px-3 rounded-full bg-card shadow-[0_4px_12px_rgba(80,40,20,0.08)] text-[13px] font-bold flex items-center gap-1.5 min-w-0"
+            onClick={() => setRegOpen(true)}
+            className={`h-11 px-4 rounded-full text-[16px] font-bold shrink-0 ${find ? "text-white" : "text-[#094E3C]"}`}
           >
-            <LiveDot />
-            <span className="truncate max-w-[10rem]">{label}</span>
-            <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+            登入
           </button>
-          {!user.registered && (
-            <button
-              type="button"
-              onClick={() => setRegOpen(true)}
-              className="h-9 px-4 rounded-full text-[13px] font-black text-white shrink-0"
-              style={{ background: VERBS.find.strong }}
-            >
-              登入
-            </button>
-          )}
-        </div>
+        )}
       </div>
+      <h1 className="mt-3 text-[28px] font-black leading-tight [&_b]:text-[38px] [&_b]:font-black [&_b]:leading-none [&_b]:text-[#FEE64E]">
+        {title}
+      </h1>
 
       <MallPicker
         open={pickerOpen}
