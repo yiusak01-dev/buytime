@@ -720,7 +720,7 @@ function MatchPage() {
                   約實
                 </button>
                 <div className="text-center text-[15px] text-muted-foreground">
-                  {others.length > 1 ? "全部人" : "兩個"}都撳咗先算。失約重犯會暫停配對，
+                  {others.length > 1 ? "全部人" : "雙方"}確認先算約好。失約重犯會暫停配對，
                   <button
                     onClick={() => setRulesOpen(true)}
                     className="underline underline-offset-2 font-bold h-8"
@@ -776,7 +776,7 @@ function MatchPage() {
             )}
             {allArrived && active && (
               <div className="text-center text-[14px] text-muted-foreground">
-                冇人撳，{fmtClock(lastArrival + HANDOVER_AUTO_MIN * MIN)} 自動完成
+                {fmtClock(lastArrival + HANDOVER_AUTO_MIN * MIN)} 自動完成交收
               </div>
             )}
           </>
@@ -1034,7 +1034,9 @@ function DoneView({
       ? "夾到喇"
       : iTake
         ? saved > 0
-          ? `慳咗大約 $${saved}`
+          ? m.scenario === "parking"
+            ? `最多慳到 $${saved}`
+            : `慳咗 $${saved}`
           : m.scenario === "dining"
             ? "唔使再排隊"
             : "攞到喇"

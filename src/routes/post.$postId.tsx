@@ -711,7 +711,7 @@ function PostDetailView({ post }: { post: Post }) {
             </button>
             {!mine && (
               <div className="text-[15px] text-muted-foreground text-center">
-                {post.autoAccept ? "一撳就即刻配對" : `${post.authorName} 揀咗你先算`}
+                {post.autoAccept ? "一撳就即刻配對" : `${post.authorName} 揀你先配對`}
               </div>
             )}
           </>

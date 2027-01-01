@@ -290,7 +290,6 @@ const local = {
         authorName: "小珊",
         pushedCount: 128,
         needCount: 1,
-        pinnedUntil: now + 12 * MIN,
       },
       {
         ...base,

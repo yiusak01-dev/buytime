@@ -294,7 +294,7 @@ function MePage() {
 
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-[24px] bg-[#094E3C] text-white px-5 py-4">
-            <div className="text-[16px]">慳咗大約</div>
+            <div className="text-[16px]">最多慳咗</div>
             <div className="text-[36px] font-black leading-tight text-[#FEE64E]">${saved}</div>
           </div>
           <div className="rounded-[24px] bg-card px-5 py-4">

@@ -16,7 +16,7 @@ const STEPS = [
   {
     label: "搵到",
     art: (
-      <svg viewBox="0 0 116 112" className="h-full max-h-[104px] w-auto" aria-hidden="true">
+      <svg viewBox="0 0 116 112" className="h-full max-h-[132px] w-auto" aria-hidden="true">
         <path d="M22 8h72v88l-9-7-9 7-9-7-9 7-9-7-9 7-9-7-9 7z" fill="#094E3C" />
         <path d="M36 26h44M36 38h28" stroke="#FEE64E" strokeWidth="6" strokeLinecap="round" />
         <circle cx="80" cy="70" r="21" fill="#FFFFFF" stroke="#FDB801" strokeWidth="8" />
@@ -27,7 +27,7 @@ const STEPS = [
   {
     label: "見面",
     art: (
-      <svg viewBox="0 0 116 112" className="h-full max-h-[104px] w-auto" aria-hidden="true">
+      <svg viewBox="0 0 116 112" className="h-full max-h-[132px] w-auto" aria-hidden="true">
         <path d="M8 92h100" stroke="#DDE9E2" strokeWidth="10" strokeLinecap="round" />
         <circle cx="24" cy="48" r="13" fill="#FDB801" />
         <path d="M8 90c0-32 32-32 32 0z" fill="#FDB801" />
@@ -39,9 +39,9 @@ const STEPS = [
     ),
   },
   {
-    label: "換到先俾錢",
+    label: "換到\n先俾錢",
     art: (
-      <svg viewBox="0 0 116 112" className="h-full max-h-[104px] w-auto" aria-hidden="true">
+      <svg viewBox="0 0 116 112" className="h-full max-h-[132px] w-auto" aria-hidden="true">
         <circle cx="38" cy="46" r="28" fill="#094E3C" />
         <path
           d="M25 47l10 10 17-20"
@@ -83,7 +83,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     >
       <div className="max-w-lg mx-auto h-full flex flex-col gap-4 px-6 pt-[max(calc(env(safe-area-inset-top)+12px),28px)] pb-[max(env(safe-area-inset-bottom),20px)]">
         <div className="flex items-center gap-4">
-          <img src={LOGO_SRC} alt="啱啱好" className="w-16 shrink-0" />
+          <img src={LOGO_SRC} alt="啱啱好" className="w-20 shrink-0" />
           <h1 className="text-[30px] font-black leading-[1.15]">
             唔好嘥，
             <br />
@@ -96,8 +96,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               key={s.label}
               className="flex-1 min-h-0 bg-white rounded-[26px] flex items-center gap-4 px-5 py-3"
             >
-              <span className="w-[116px] h-full grid place-items-center shrink-0">{s.art}</span>
-              <span className="text-[25px] font-black leading-tight">{s.label}</span>
+              <span className="w-[150px] h-full grid place-items-center shrink-0">{s.art}</span>
+              <span className="text-[28px] font-black leading-tight whitespace-pre-line">{s.label}</span>
             </div>
           ))}
         </div>
