@@ -15,7 +15,10 @@ export function savedOf(
     const q = quoteParkingReceipt(mall, Number(d.fields.receiptAmount ?? 0), d.at, {
       dining: diningFlag(d.fields),
     });
-    return Math.max(0, (q.saving ?? 0) - (d.price ?? 0));
+    // 張單寫明換幾多個鐘就跟嗰個計（同列表、詳情一致）
+    const h = Number(d.fields.hours ?? 0);
+    const gross = h > 0 && q.hours > 0 && h !== q.hours ? Math.round(((q.saving ?? 0) / q.hours) * h) : (q.saving ?? 0);
+    return Math.max(0, gross - (d.price ?? 0));
   }
   if (d.scenario === "offer") return Math.max(0, Number(d.fields.faceValue ?? 0) - (d.price ?? 0));
   return 0;

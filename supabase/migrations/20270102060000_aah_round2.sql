@@ -11,6 +11,8 @@ begin
     and not exists (select 1 from aah_match_participants where match_id = p_match and confirmed_at is null and arrived_at is null)
     and exists (select 1 from aah_match_participants where match_id = p_match and user_id = auth.uid() and confirmed_at is not null)
     and exists (');
+    n := replace(n, 'v_late_en_route := m.en_route_user is not null', 'v_late_en_route := m.en_route_user is not null
+    and not exists (select 1 from aah_match_participants where match_id = p_match and confirmed_at is null and arrived_at is null)');
     n := replace(n, '  insert into aah_messages (match_id, from_id, text) values (p_match, auth.uid(), left(p_reason, 80));', '  v_leave := m.scenario = ''groupbuy'' and m.author_id <> auth.uid() and (select count(*) from aah_match_participants where match_id = p_match) > 2;
   if v_leave then
     -- 多人夾單：走一個，其他人留低，重新搵人；見面要再約過
@@ -36,6 +38,15 @@ begin
     -- 未齊人嘅夾單張 post 仲係 open，都要甩開已取消嘅配對
     n := replace(n, 'where id = m.post_id and leave_at > now() and status = ''matched''', 'where id = m.post_id and leave_at > now() and status in (''matched'', ''open'')');
     if n not like '%v_leave :=%' or n not like '%confirmed_at is null and arrived_at is null%' or n not like '%in (''matched'', ''open'')%' then raise exception 'patch cancel failed'; end if;
+    execute n;
+  end if;
+
+  -- 去緊嗰位未確認就唔記遲到
+  select pg_get_functiondef(oid) into d from pg_proc where pronamespace = 'public'::regnamespace and proname = 'aah_release_late';
+  if d not like '%accused not confirmed%' then
+    n := replace(d, '  if them_arrived is not null then raise exception ''accused arrived''; end if;', '  if them_arrived is not null then raise exception ''accused arrived''; end if;
+  if exists (select 1 from aah_match_participants where match_id = p_match and user_id = m.en_route_user and confirmed_at is null) then raise exception ''accused not confirmed''; end if;');
+    if n = d then raise exception 'patch release failed'; end if;
     execute n;
   end if;
 

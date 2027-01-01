@@ -179,7 +179,7 @@ export function TicketCard({
   const matched = mine?.status === "accepted" && post.matchId;
 
   const note = own
-    ? "你放嘅"
+    ? `你放嘅・${fmtClock(post.leaveAt)} 落架`
     : matched
       ? "去見面"
       : mine?.status === "pending"

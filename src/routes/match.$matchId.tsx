@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Flag, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { shortMall } from "@/components/aah/Tix";
 import { DangerHint } from "@/components/aah/DangerHint";
 import { dangerHint } from "@/lib/aah/rules";
 import { GroupCard } from "@/components/aah/GroupCard";
@@ -349,6 +350,7 @@ function MatchPage() {
                   ? "你到咗"
                   : m.meetPlace}
             </h1>
+            <div className="text-[17px] font-bold">{shortMall(m.mallName)}</div>
             <div className="text-[19px] font-bold text-[#14704F] mt-1">
               {allArrived
                 ? m.scenario === "groupbuy"
@@ -649,7 +651,7 @@ function MatchPage() {
               <div className="font-bold">你講咗 {fmtClock(m.etaAt)} 前到</div>
               <div className="text-sm">
                 {now < m.etaAt ? `${fmtLeft(m.etaAt - now)}。` : "已經過咗講好嘅時間。"}
-                {fmtClock(graceEnd)} 都未到，佢可以取消，記你一次遲到。
+                {planning ? "雙方確認咗先算約好，未確認取消唔會罰。" : `${fmtClock(graceEnd)} 都未到，佢可以取消，記你一次遲到。`}
               </div>
             </div>
           ) : (
@@ -1166,7 +1168,7 @@ function ChangeMeetSheet({
           </label>
         </div>
         <button
-          disabled={!at && place === match.meetPlace}
+          disabled={(!at || Math.abs(at - match.meetAt) < MIN) && place === match.meetPlace}
           onClick={() => {
             aah
               .changeMeet(match.id, place, at ?? Math.max(match.meetAt, Date.now() + 3 * MIN))
@@ -1175,10 +1177,9 @@ function ChangeMeetSheet({
           }}
           className="w-full h-[56px] rounded-full bg-[#094E3C] text-white text-[18px] font-black disabled:bg-[#E6EAE4] disabled:text-[#4C6459]"
         >
-          {at ? `改做 ${fmtClock(at)} 見，問對方得唔得` : "改好，問對方得唔得"}
+          {custom && !at ? "要遲過而家先得" : at && Math.abs(at - match.meetAt) >= MIN ? `改做 ${fmtClock(at)} 見，問對方得唔得` : "改好，問對方得唔得"}
         </button>
-        <div className="text-[15px] text-center">改咗，原本 {fmtClock(match.meetAt)} 就取消；對方確認先算約好</div>
-        <p className="text-xs text-muted-foreground">改咗之後，對方要再確認一次。</p>
+        <div className="text-[15px] text-center">{match.participants.every((p) => match.confirmedBy.includes(p.userId)) ? `原本 ${fmtClock(match.meetAt)} 會即刻取消，` : ""}對方確認先算約好</div>
       </div>
     </BottomSheet>
   );

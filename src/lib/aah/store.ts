@@ -894,7 +894,12 @@ const local = {
             status: "open",
             matchId: undefined,
             interests: p.interests.map((i) =>
-              i.status === "accepted" ? { ...i, status: "declined" as const } : i,
+              i.status === "accepted"
+                ? { ...i, status: "declined" as const }
+                : // 之前因為配咗第二個先落選嘅，返返嚟等揀（同伺服器一樣）
+                  i.status === "declined" && i.messages.at(-1)?.text === "唔好意思，已經俾咗人"
+                  ? { ...i, status: "pending" as const }
+                  : i,
             ),
           }
         : {
@@ -935,6 +940,7 @@ const local = {
     if (!m.enRouteUser || !m.etaAt) throw new Error("not en route");
     if (Date.now() < m.etaAt + 5 * MIN) throw new Error("too early");
     if (!m.arrived[state.user.id]) throw new Error("reporter has not arrived");
+    if (!m.confirmedBy.includes(m.enRouteUser)) throw new Error("accused not confirmed");
     const lateName = m.participants.find((pp) => pp.userId === m.enRouteUser)?.name ?? "對方";
     patchMatch(matchId, (x) => ({
       ...x,

@@ -38,11 +38,13 @@ export function ReportBlockSheet({
   // 揀原因唔會即刻送出：先揀、可以補充、再確認（費事撳錯即刻封鎖人）
   const [reason, setReason] = useState<(typeof REASONS)[number] | null>(null);
   const [extra, setExtra] = useState("");
+  const [sureBlock, setSureBlock] = useState(false);
   useEffect(() => {
     if (open) {
       setWho(targets[0]?.userId ?? null);
       setReason(null);
       setExtra("");
+      setSureBlock(false);
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -130,10 +132,14 @@ export function ReportBlockSheet({
         )}
         <button
           disabled={busy || !target}
-          onClick={() => target && run(aah.blockUser(target.userId), `已封鎖「${target.name}」`)}
+          onClick={() => {
+            if (!target) return;
+            if (!sureBlock) return setSureBlock(true);
+            void run(aah.blockUser(target.userId), `已封鎖「${target.name}」`);
+          }}
           className="w-full h-12 rounded-2xl bg-[#094E3C] text-white font-bold flex items-center justify-center gap-2 disabled:opacity-50"
         >
-          <Ban className="w-4 h-4" /> 淨係封鎖，唔舉報
+          <Ban className="w-4 h-4" /> {sureBlock ? `真係封鎖「${target?.name ?? "佢"}」？再撳一下` : "淨係封鎖，唔舉報"}
         </button>
         <p className="text-xs text-muted-foreground text-center">
           可以喺「我的」→「封鎖名單」解除封鎖

@@ -1395,7 +1395,7 @@ function NewPost() {
                 >
                   <span className="min-w-0">
                     <span className="block text-[17px] font-bold">
-                      {leaveAt ? `${fmtClock(leaveAt)} 落架（撳呢度改）` : "幾時走？"}
+                      {leaveAt ? `${fmtClock(leaveAt)} ${scenario === "dining" && direction === "have" ? "叫到" : "落架"}（撳呢度改）` : "幾時走？"}
                       {mall ? `・${shortMall(mall.name)}` : ""}
                     </span>
                     <span className="block text-[14px] text-muted-foreground truncate">

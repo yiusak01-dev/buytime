@@ -73,6 +73,9 @@ function MePage() {
   );
   // 已經約咗人嗰單，淨係顯示嗰張配對卡，唔好出兩張
   const shownPosts = myOpenPosts.filter((p) => !activeMatches.some((m) => m.postId === p.id));
+  const waitingFor = posts.filter(
+    (p) => p.status === "open" && p.leaveAt > now && p.authorId !== user.id && p.interests.some((i) => i.userId === user.id && i.status === "pending"),
+  );
   const pastMatches = myMatches.filter((m) => m.status !== "active");
   const nickBlock = nextNickAt
     ? `暱稱 30 日只可以改一次，${new Date(nextNickAt).toLocaleDateString("zh-HK")} 之後先改得。`
@@ -224,7 +227,7 @@ function MePage() {
         )}
 
         {/* 進行中 */}
-        {(activeMatches.length > 0 || shownPosts.length > 0) && (
+        {(activeMatches.length > 0 || shownPosts.length > 0 || waitingFor.length > 0) && (
           <section className="space-y-2">
             <h2 className="text-[20px] font-black px-1">進行中</h2>
             <>
@@ -252,7 +255,7 @@ function MePage() {
                           const allConfirmed = ids.every((id) => m.confirmedBy.includes(id));
                           if (allArrived) return "大家都到咗";
                           if (allConfirmed) return "約好見面";
-                          if (now > m.meetAt) return "未約好，要再揀時間";
+                          if (now > m.meetAt) return m.confirmedBy.includes(user.id) ? "對方冇確認，未約成" : "過咗時間，未約成";
                           if (m.confirmedBy.includes(user.id)) return "等對方確認，唔好出發住";
                           return "未約好，等你確認";
                         })()}
@@ -279,6 +282,23 @@ function MePage() {
                         .map((p) => p.name)
                         .join("、")}
                     </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                </Link>
+              ))}
+              {waitingFor.map((p) => (
+                <Link
+                  key={p.id}
+                  to="/post/$postId"
+                  params={{ postId: p.id }}
+                  className="flex items-center gap-3 bg-card rounded-2xl p-4 shadow-[var(--shadow-card)] border-l-[6px]"
+                  style={{ borderLeftColor: SCENARIOS[p.scenario].color }}
+                  data-testid="waiting-for"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[14px] font-bold text-[#C8432A]">等 {p.authorName} 揀你，唔好出發住</div>
+                    <div className="font-bold mt-0.5 truncate">{whereLine(p.mallName, p.shop, p.scenario)}</div>
+                    <div className="text-[14px] text-muted-foreground">你想要嘅・佢最遲 {fmtClock(p.leaveAt)} 揀</div>
                   </div>
                   <ChevronRight className="w-5 h-5 text-muted-foreground" />
                 </Link>

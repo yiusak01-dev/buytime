@@ -238,7 +238,6 @@ function PostDetailView({ post }: { post: Post }) {
   const [reEntry, setReEntry] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const [myPrice, setMyPrice] = useState("");
-  const [pickTime, setPickTime] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const geo = useGeo();
   const [eta, setEta] = useState<number | null>(null);
@@ -297,11 +296,11 @@ function PostDetailView({ post }: { post: Post }) {
 
   // 我去緊
   const enRouteOk = acceptsEnRoute(post);
-  const choices = etaChoices(post.leaveAt, now);
   const myDist =
     geo.status === "ok" && geo.lat != null && geo.lng != null && mall
       ? distanceM(geo.lat, geo.lng, mall.lat, mall.lng)
       : null;
+  const choices = etaChoices(post.leaveAt, now, myDist);
   function goEnRoute(m: number) {
     const g = geoStore.get();
     if (g.status !== "ok" || g.lat == null || g.lng == null) {
@@ -580,25 +579,23 @@ function PostDetailView({ post }: { post: Post }) {
           post.scenario === "parking" &&
           post.direction === "have" && (
             <Fold title="計吓我實際慳幾多" open={reEntry}>
-              <div className="text-[16px]">你幾點入停車場？</div>
+              <label className="flex items-center gap-3 text-[17px] font-black">
+                幾點入場？
+                <input
+                  type="time"
+                  aria-label="入場時間"
+                  onChange={(e) => e.target.value && setEntry(e.target.value)}
+                  className="flex-1 h-[54px] px-4 rounded-[18px] bg-[#EFF5F1] text-[18px] font-bold outline-none"
+                />
+              </label>
+              <div className="text-[15px]">唔記得？揀個大約</div>
               <div className="flex gap-2 flex-wrap">
                 {[1, 2, 3].map((h) => (
                   <Chip key={h} onClick={() => setEntry(hoursAgo(h))}>
                     {h} 個鐘前入
                   </Chip>
                 ))}
-                <Chip active={pickTime} onClick={() => setPickTime(true)}>
-                  自己揀入場時間
-                </Chip>
               </div>
-              {pickTime && (
-                <input
-                  type="time"
-                  aria-label="入場時間"
-                  onChange={(e) => setEntry(e.target.value)}
-                  className="h-11 px-3 rounded-xl border border-border bg-background outline-none"
-                />
-              )}
             </Fold>
           )}
         {parkingCalc && (
@@ -621,7 +618,7 @@ function PostDetailView({ post }: { post: Post }) {
                   : `唔抵，蝕 $${post.price - parkingCalc.saving}`}
             </div>
             <div className="text-[15px]">
-              泊咗 {parkingCalc.parked} 個鐘要 ${parkingCalc.fee}，張單慳 ${parkingCalc.saving}
+              {entry} 入場，泊咗 {parkingCalc.parked} 個鐘要 ${parkingCalc.fee}，張單慳 ${parkingCalc.saving}
               {post.price ? `，俾佢 $${post.price}` : ""}
             </div>
             <div className="text-[15px]">{fmtClock(parkingCalc.nextChargeAt)} 後計多一個鐘</div>
@@ -631,7 +628,6 @@ function PostDetailView({ post }: { post: Post }) {
             <button
               onClick={() => {
                 setEntry("");
-                setPickTime(false);
                 setReEntry(true);
               }}
               className="text-[15px] underline"
@@ -700,7 +696,7 @@ function PostDetailView({ post }: { post: Post }) {
             </div>
             {choices.length === 0 ? (
               <div className="text-sm text-amber-800">
-                趕唔切喇：呢個 post {fmtClock(post.leaveAt)} 就完，要早 5 分鐘到。
+                趕唔切喇：{fmtClock(post.leaveAt)} 就完{myDist != null && myDist > 1200 ? `，你離 ${fmtKm(myDist)}` : ""}
               </div>
             ) : (
               <>
@@ -798,6 +794,7 @@ function MyPostView({ post }: { post: Post }) {
   const now = useNow(5000);
   const [pinOpen, setPinOpen] = useState(false);
   const [askBack, setAskBack] = useState(false);
+  const [sureNo, setSureNo] = useState<string | null>(null);
   const [calling, setCalling] = useState("");
   const [callMins, setCallMins] = useState<number | null>(null);
   const group = post.scenario === "groupbuy";
@@ -899,7 +896,7 @@ function MyPostView({ post }: { post: Post }) {
         {post.status !== "open" ? (
           <h1 className="text-[28px] font-black mt-2">
             {post.status === "expired"
-              ? `過咗時間，冇人見到${thing}`
+              ? `過咗時間，${thing}已落架`
               : post.status === "cancelled"
                 ? "收返咗"
                 : "約咗人"}
@@ -1047,6 +1044,9 @@ function MyPostView({ post }: { post: Post }) {
                 </Chip>
               ))}
             </div>
+            {callMins && (
+              <div className="text-[16px] font-bold">{fmtClock(now + callMins * 60000)} 叫到你，到時自動落架</div>
+            )}
             <button
               disabled={!calling.trim() && !callMins}
               onClick={() => {
@@ -1162,10 +1162,13 @@ function MyPostView({ post }: { post: Post }) {
                   </div>
                   <div className="flex justify-between text-[15px] text-muted-foreground">
                     <button
-                      onClick={() => act(aah.declineInterest(post.id, it.userId), `已經話咗俾${it.name}知`)}
+                      onClick={() => {
+                        if (sureNo !== it.userId) return setSureNo(it.userId);
+                        void act(aah.declineInterest(post.id, it.userId), `已經話咗俾${it.name}知`);
+                      }}
                       className="h-9 underline underline-offset-4"
                     >
-                      唔揀佢
+                      {sureNo === it.userId ? "真係唔揀？再撳一下" : "唔揀佢"}
                     </button>
                     <button
                       onClick={() => setReportTarget({ userId: it.userId, name: it.name })}

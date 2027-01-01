@@ -23,7 +23,8 @@ export function cancelIsLate(m: Match, me: string, now: number): boolean {
     m.confirmedBy.includes(me) && m.participants.every((p) => m.confirmedBy.includes(p.userId) || m.arrived[p.userId]);
   const otherArrived =
     agreed && now >= m.meetAt && !m.arrived[me] && m.participants.some((p) => p.userId !== me && m.arrived[p.userId]);
-  const enRoute = !!m.enRouteUser && now > m.createdAt + CANCEL_GRACE_MIN * MIN && !m.arrived[m.enRouteUser];
+  const allSet = m.participants.every((p) => m.confirmedBy.includes(p.userId) || m.arrived[p.userId]);
+  const enRoute = allSet && !!m.enRouteUser && now > m.createdAt + CANCEL_GRACE_MIN * MIN && !m.arrived[m.enRouteUser];
   return otherArrived || enRoute;
 }
 
@@ -33,8 +34,10 @@ export function acceptsEnRoute(post: Post): boolean {
 }
 
 /** 而家揀得邊幾個到達時間（要早過過期前 5 分鐘） */
-export function etaChoices(leaveAt: number, now: number): number[] {
-  return ETA_OPTIONS.filter((m) => now + m * MIN <= leaveAt - ETA_BUFFER_MIN * MIN);
+/** distM：距離太遠嘅時間唔俾揀（當市區行車 24 公里／小時，近嘅當行路） */
+export function etaChoices(leaveAt: number, now: number, distM?: number | null): number[] {
+  const need = distM == null ? 0 : distM < 1200 ? distM / 80 : 4 + distM / 400;
+  return ETA_OPTIONS.filter((m) => m + 2 >= need && now + m * MIN <= leaveAt - ETA_BUFFER_MIN * MIN);
 }
 
 export function fmtKm(m?: number): string | null {
