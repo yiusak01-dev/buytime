@@ -1,3 +1,4 @@
+import { realSaving } from "@/lib/aah/entry";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
@@ -102,13 +103,14 @@ export function tixOf(post: Post, mall: AahMall | undefined, now: number): Tix {
           hero: `$${f.shortBy}`,
         };
       const h = Number(f.hours ?? 0);
+      const real = realSaving(post, mall, now);
       return {
         big: h ? String(h) : `$${f.receiptAmount}`,
         unit: h ? "個鐘泊車" : "消費單",
         long: h ? "個鐘泊車" : "商場消費單",
         title: "泊車單",
         price: money(post),
-        hook: save ? `最多慳 $${save}` : "",
+        hook: real != null ? (real > 0 ? `你實慳 $${real}` : "你唔抵") : save ? `最多慳 $${save}` : "",
         heroLabel: save ? "最多慳" : "你俾",
         hero: save ? `$${save}` : money(post),
       };

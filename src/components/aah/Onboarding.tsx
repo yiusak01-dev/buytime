@@ -25,8 +25,9 @@ const KINDS: [ScenarioId, string][] = [
 /** 第一次開 app：一頁三格漫畫，即刻用得；跟住問定位 */
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const [kind, setKind] = useState<ScenarioId>("parking");
+  const [role, setRole] = useState<"give" | "take">("give");
   function finish() {
-    markHowSeen(`${kind}:give`);
+    markHowSeen(`${kind}:${role}`);
     try {
       localStorage.setItem(HOW_KEY, "1");
     } catch {
@@ -57,7 +58,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               type="button"
               aria-pressed={kind === id}
               onClick={() => {
-                markHowSeen(`${kind}:give`);
+                markHowSeen(`${kind}:${role}`);
                 setKind(id);
               }}
               className={`h-11 rounded-full text-[15px] font-black ${kind === id ? "bg-[#094E3C] text-white" : "bg-white"}`}
@@ -66,7 +67,25 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             </button>
           ))}
         </div>
-        <HowStory id={kind} role="give" fit />
+        {kind !== "groupbuy" && (
+          <div className="grid grid-cols-2 gap-1.5 shrink-0">
+            {(["give", "take"] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={role === r}
+                onClick={() => {
+                  markHowSeen(`${kind}:${role}`);
+                  setRole(r);
+                }}
+                className={`h-10 rounded-full text-[15px] font-black ${role === r ? "bg-[#FDB801]" : "bg-white/60"}`}
+              >
+                {r === "give" ? `我有${kind === "parking" ? "單" : kind === "dining" ? "飛" : "券"}想放` : kind === "parking" ? "我揸車，想要單" : `我想要${kind === "dining" ? "飛" : "券"}`}
+              </button>
+            ))}
+          </div>
+        )}
+        <HowStory id={kind} role={kind === "groupbuy" ? "give" : role} fit />
         <button
           type="button"
           onClick={finish}

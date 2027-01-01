@@ -7,6 +7,7 @@ import { PushPrompt } from "@/components/aah/PushPrompt";
 import { BottomSheet, Chip, DemoBadge } from "@/components/aah/ui";
 import { RegisterSheet } from "@/components/aah/RegisterSheet";
 import { DangerHint } from "@/components/aah/DangerHint";
+import { getEntry, saveEntry } from "@/lib/aah/entry";
 import { GroupCard } from "@/components/aah/GroupCard";
 import { Money } from "@/components/aah/GroupForm";
 import { HowFirst, PathBar, StepPics } from "@/components/aah/HowStory";
@@ -234,7 +235,11 @@ function PostDetailView({ post }: { post: Post }) {
     offer?: number;
     opts?: InterestOpts;
   } | null>(null);
-  const [entry, setEntry] = useState("");
+  // 之前填過入場時間就照用
+  const [entry, setEntry] = useState(() => {
+    const t = getEntry(Date.now());
+    return t ? new Date(t + 8 * 3600_000).toISOString().slice(11, 16) : "";
+  });
   const [reEntry, setReEntry] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const [myPrice, setMyPrice] = useState("");
@@ -370,6 +375,7 @@ function PostDetailView({ post }: { post: Post }) {
       ) -
       8 * 3600 * 1000;
     if (ts > now) ts -= 24 * 3600 * 1000;
+    saveEntry(ts);
     return buyerParkingSaving(mall, offeredHours, ts, now);
   }, [post, mall, entry, now, offeredHours, cantRedeem]);
   // 「N 個鐘前入」：入場時間取下一分鐘，等而家計啱 N 個鐘（唔好因為秒數多咗計多一個鐘）
@@ -545,6 +551,16 @@ function PostDetailView({ post }: { post: Post }) {
           pay={post.price ? payLabel(post.payMethods).replace(/／/g, "/") || undefined : undefined}
         />}
         {post.fields.today === "1" && <div className="text-[16px] font-black text-center text-[#B3261E]">張券今日到期</div>}
+        {post.scenario === "offer" && post.direction === "have" && (
+          <div className="bg-card rounded-[22px] px-4 py-3 text-[16px] space-y-0.5" data-testid="offer-terms">
+            <div>
+              到期：<b>{post.fields.today === "1" ? "今日" : post.fields.today === "0" ? "唔係今日，見面睇清楚" : "冇寫，問清楚先"}</b>
+            </div>
+            <div>
+              限制：<b>{post.fields.remark ? String(post.fields.remark) : "冇寫，問清楚先（最低消費、邊間分店）"}</b>
+            </div>
+          </div>
+        )}
         {!group && <StepPics scenario={post.scenario} price={post.price} role={role} onOpen={() => setHowOpen(true)} />}
         <FairPriceNote post={post} who="buyer" />
 

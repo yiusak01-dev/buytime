@@ -420,6 +420,12 @@ const local = {
         ? { ...p.fields, meetAt: Number(p.fields.meetAt) + Math.max(p.leaveAt, Date.now()) + minutes * MIN - p.leaveAt }
         : p.fields,
     }));
+    // 已經夾咗（未齊人）嗰個配對，見面時間一齊跟
+    const moved = state.posts.find((p) => p.id === id);
+    if (moved?.matchId && moved.fields.meetAt) {
+      const t = Number(moved.fields.meetAt);
+      patchMatch(moved.matchId, (x) => (x.status === "active" ? { ...x, meetAt: t } : x));
+    }
   },
 
   updateCalling(id: string, calling: string, mins?: number) {
@@ -1573,6 +1579,8 @@ export const aah = {
   async unblockUser(userId: string) {
     if (isRemote()) return R().unblockUser(userId);
     writeLocalBlocks(readLocalBlocks().filter((b) => b.userId !== userId));
+    // 示範：重新載入，佢啲嘢即刻返嚟
+    if (typeof window !== "undefined") setTimeout(() => window.location.reload(), 700);
   },
   /** 我封鎖咗邊個 */
   async myBlocks(): Promise<{ userId: string; nickname: string }[]> {
