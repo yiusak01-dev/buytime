@@ -312,7 +312,7 @@ const local = {
         scenario: "parking",
         direction: "have",
         shop: "停車場",
-        fields: { receiptAmount: 320, hours: 1, receiptType: "電子單" },
+        fields: { receiptAmount: 320, hours: quoteParkingReceipt(mall, 320, now).hours || 1, receiptType: "電子單" },
         price: 8,
         payMethods: ["cash", "payme"],
         leaveAt: now + 35 * MIN,
@@ -402,8 +402,15 @@ const local = {
   },
 
   extendPost(id: string, minutes: number) {
+    const cur = state.posts.find((p) => p.id === id);
+    const used = !!cur && (cur.hadInterest || cur.interests.length > 0);
+    if (used && (cur.extendedAfter ?? 0) >= 1) throw new Error("extend used");
     patchPost(id, (p) => ({
       ...p,
+      hadInterest: used,
+      extendedAfter: (p.extendedAfter ?? 0) + (used ? 1 : 0),
+      // 過咗鐘再放：之前嘅人唔會自動入返嚟
+      interests: p.leaveAt <= Date.now() ? p.interests.filter((i) => i.status !== "pending") : p.interests,
       status: p.status === "expired" ? "open" : p.status,
       leaveAt: Math.max(p.leaveAt, Date.now()) + minutes * MIN,
     }));
@@ -630,6 +637,7 @@ const local = {
     const me = state.user.id;
     patchPost(postId, (x) => ({
       ...x,
+      hadInterest: true,
       interests: x.interests.filter((i) => !(i.userId === me && i.status === "pending")),
     }));
   },
@@ -761,7 +769,7 @@ const local = {
     });
   },
 
-  cancelMatch(matchId: string, reason: string) {
+  cancelMatch(matchId: string, reason: string, opts?: { void?: boolean }) {
     const m = state.matches.find((x) => x.id === matchId);
     if (!m) return;
     const me = state.user.id;
@@ -817,6 +825,8 @@ const local = {
       // 出 post 嘅人臨時取消：post 唔再重新開放
       if (late && iAmAuthor)
         return { ...p, status: "cancelled", matchId: undefined, pinnedUntil: undefined };
+      // 張飛／單用唔到：落架，唔好再累第二個
+      if (opts?.void) return { ...p, status: "cancelled", matchId: undefined, pinnedUntil: undefined };
       if (p.leaveAt <= now) return p;
       return iAmAuthor
         ? {
@@ -1451,8 +1461,8 @@ export const aah = {
     if (isRemote()) return R().completeHandover(matchId);
     local.completeMatch(matchId);
   },
-  async cancelMatch(matchId: string, reason: string) {
-    return isRemote() ? R().cancelMatch(matchId, reason) : local.cancelMatch(matchId, reason);
+  async cancelMatch(matchId: string, reason: string, opts?: { void?: boolean }) {
+    return isRemote() ? R().cancelMatch(matchId, reason, opts) : local.cancelMatch(matchId, reason, opts);
   },
   async reportNoShow(matchId: string, accusedId: string) {
     return isRemote()

@@ -683,7 +683,9 @@ export function Fold({
   children,
   testid,
   right,
+  open,
 }: {
+  open?: boolean;
   title: ReactNode;
   children: ReactNode;
   testid?: string;
@@ -693,6 +695,7 @@ export function Fold({
     <details
       className="bg-card rounded-[20px] group shadow-[var(--shadow-card)]"
       data-testid={testid}
+      open={open}
     >
       <summary className="cursor-pointer list-none min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-[17px] font-bold [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">{title}</span>

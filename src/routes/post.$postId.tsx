@@ -230,6 +230,7 @@ function PostDetailView({ post }: { post: Post }) {
     opts?: InterestOpts;
   } | null>(null);
   const [entry, setEntry] = useState("");
+  const [reEntry, setReEntry] = useState(false);
   const [pickTime, setPickTime] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const geo = useGeo();
@@ -527,7 +528,7 @@ function PostDetailView({ post }: { post: Post }) {
           !cantRedeem &&
           post.scenario === "parking" &&
           post.direction === "have" && (
-            <Fold title="計吓我實際慳幾多">
+            <Fold title="計吓我實際慳幾多" open={reEntry}>
               <div className="text-[16px]">你幾點入停車場？</div>
               <div className="flex gap-2 flex-wrap">
                 {[1, 2, 3].map((h) => (
@@ -580,6 +581,7 @@ function PostDetailView({ post }: { post: Post }) {
               onClick={() => {
                 setEntry("");
                 setPickTime(false);
+                setReEntry(true);
               }}
               className="text-[15px] underline"
             >
@@ -721,7 +723,7 @@ function PostDetailView({ post }: { post: Post }) {
       <RegisterSheet
         open={regOpen}
         onClose={() => setRegOpen(false)}
-        reason={`登記咗就撳得「${joinWord}」`}
+        reason={`登記完會即刻話俾${post.authorName}知你${post.scenario === "groupbuy" ? "想夾" : "想要"}`}
         onDone={() => {
           setRegOpen(false);
           if (pending) void doExpress(pending.text, pending.offer, pending.opts);
@@ -743,6 +745,7 @@ function MyPostView({ post }: { post: Post }) {
   const s = SCENARIOS[post.scenario];
   const mall = malls.find((m) => m.id === post.mallId);
   const pinned = (post.pinnedUntil ?? 0) > now;
+  const extendUsed = (post.hadInterest || post.interests.length > 0) && (post.extendedAfter ?? 0) >= 1;
   const pending = sortInterests(post.interests.filter((i) => i.status === "pending"));
   const [reportTarget, setReportTarget] = useState<{ userId: string; name: string } | null>(null);
   const suggested = pending.length > 1 ? suggestedInterest(pending) : undefined;
@@ -833,7 +836,7 @@ function MyPostView({ post }: { post: Post }) {
         {post.status !== "open" ? (
           <h1 className="text-[28px] font-black mt-2">
             {post.status === "expired"
-              ? "過咗時間"
+              ? "過咗時間，而家冇人見到"
               : post.status === "cancelled"
                 ? "收返咗"
                 : "約咗人"}
@@ -883,19 +886,23 @@ function MyPostView({ post }: { post: Post }) {
           </>
         ) : (
           <div className="bg-card rounded-[22px] p-4 space-y-3">
-            {post.status === "expired" && (
+            {post.status === "expired" && extendUsed && (
+              <div className="text-[17px] font-bold text-center">已經加過一次時間，想再放就重新開單</div>
+            )}
+            {post.status === "expired" && !extendUsed && (
               <div className="flex gap-2">
+                {/* 有人撳過就淨係可以再放多一次（伺服器都會擋） */}
                 <button
                   onClick={() => act(aah.extendPost(post.id, 15))}
                   className="flex-1 h-11 rounded-2xl bg-[#094E3C] text-white font-bold"
                 >
-                  延長 15 分鐘
+                  照舊再放 15 分鐘
                 </button>
                 <button
                   onClick={() => act(aah.extendPost(post.id, 30))}
                   className="flex-1 h-11 rounded-2xl border border-border font-bold"
                 >
-                  延長 30 分鐘
+                  照舊再放 30 分鐘
                 </button>
               </div>
             )}

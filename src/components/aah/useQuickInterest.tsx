@@ -28,7 +28,7 @@ export function useQuickInterest() {
     const me = aah.get().user;
     const word = actWord(p);
     if (!me.registered) {
-      ask(`登記咗就撳得「${word}」`, () => void interest(p));
+      ask(`登記完會即刻話俾${p.authorName}知你想要`, () => void interest(p));
       return;
     }
     if (isBanned(me) || !canActOn(p, current, malls)) {

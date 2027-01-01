@@ -1,3 +1,4 @@
+import { progressOf, whereLine } from "@/lib/aah/progress";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, X } from "lucide-react";
 import { aah, useAahState } from "@/lib/aah/store";
@@ -34,8 +35,8 @@ export function LiveBanner() {
       key: `m:${m.id}`,
       to: "/match/$matchId",
       id: m.id,
-      title: `配對緊・${post ? rowTitle(post) : m.scenario === "parking" ? "泊車單" : m.shop}`,
-      sub: unread ? `${who}：${last!.text}` : `見面：${m.meetPlace}`,
+      title: whereLine(m.mallName, m.shop, m.scenario),
+      sub: unread ? `${who}：${last!.text}` : progressOf(m, post, user.id, now).line,
       hot: unread,
     });
   }

@@ -1,3 +1,4 @@
+import { whereLine } from "@/lib/aah/progress";
 import { Fold, Stamp, initial } from "@/components/aah/Tix";
 import { stampName, useStamps } from "@/lib/aah/stamps";
 import { inboxTodo, useAdminInbox } from "@/lib/aah/adminInbox";
@@ -245,15 +246,16 @@ function MePage() {
                           const ids = m.participants.map((x) => x.userId);
                           const allArrived = ids.every((id) => m.arrived[id]);
                           const allConfirmed = ids.every((id) => m.confirmedBy.includes(id));
-                          if (allArrived) return "雙方已到";
+                          if (allArrived) return "大家都到咗";
                           if (allConfirmed) return "約好見面";
-                          if (m.confirmedBy.includes(user.id)) return "等對方確認";
-                          return "已配對・未約好";
+                          if (now > m.meetAt) return "未約好，要再揀時間";
+                          if (m.confirmedBy.includes(user.id)) return "等對方確認，唔好出發住";
+                          return "未約好，等你確認";
                         })()}
                       </span>
                     </div>
                     <div className="font-bold mt-1 truncate">
-                      {m.scenario === "parking" ? "泊車單" : m.shop}
+                      {whereLine(m.mallName, m.shop, m.scenario)}
                       {/* 夾單未齊人仲未約見面，唔好顯示預設地點時間 */}
                       {(() => {
                         const gp =
@@ -287,14 +289,16 @@ function MePage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <ScenarioTag scenario={p.scenario} direction={p.direction} />
-                      <span className="text-xs text-muted-foreground">等緊有人接</span>
+                      <span className="text-xs text-muted-foreground">
+                        {p.interests.some((i) => i.status === "pending") ? "有人想要，等你揀" : "等緊有人接"}
+                      </span>
                     </div>
                     <div className="font-bold mt-1 truncate">
                       {p.scenario === "parking" ? rowTitle(p) : p.shop}・{p.mallName}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {p.interests.filter((i) => i.status === "pending").length} 人有興趣・
-                      {fmtClock(p.leaveAt)} 過期
+                      {fmtClock(p.leaveAt)} 落架
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5 text-muted-foreground" />

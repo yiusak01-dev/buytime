@@ -7,7 +7,7 @@ import { RegisterSheet } from "./RegisterSheet";
 import { Onboarding, readHowSeen } from "./Onboarding";
 import { aah, useAahState } from "@/lib/aah/store";
 import { useAahMalls } from "@/lib/aah/malls";
-import { useCurrentMall, useViewMall } from "@/lib/aah/geo";
+import { browseMall, useCurrentMall, useViewMall } from "@/lib/aah/geo";
 import type { Verb } from "@/lib/aah/theme";
 
 /** 搵／放兩個版面共用嘅頭：商場掣、一句大字；未登入就出登入掣；第一次開先出新手教學 */
@@ -78,13 +78,15 @@ export function TabHeader({ active, title }: { active: Verb; title: ReactNode })
         currentVerified={current.verified}
         onPick={(m) => {
           aah.updateUser({ testMallId: m.id });
+          browseMall(m.id);
           setPickerOpen(false);
         }}
         onClear={() => {
           aah.updateUser({ testMallId: null });
+          browseMall(null);
           setPickerOpen(false);
         }}
-        hasTest={!!user.testMallId}
+        hasTest={!!user.testMallId || view.mall?.id !== current.mall?.id}
       />
       {showHow && (
         <Onboarding

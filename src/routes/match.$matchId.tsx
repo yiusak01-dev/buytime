@@ -256,6 +256,15 @@ function MatchPage() {
   const live = active && groupLeft === 0;
   const meeting = live && allConfirmed;
   const planning = live && !allConfirmed;
+  // 張單／飛／券用唔到：取消之後唔會自動放返出去，唔會累第二個
+  const voidReason =
+    m.scenario === "parking"
+      ? "張單換唔到"
+      : m.scenario === "dining"
+        ? "張飛用唔到（過咗號／唔俾轉）"
+        : m.scenario === "offer"
+          ? "張券用唔到"
+          : null;
   const gotWord = m.scenario === "parking" ? "換到" : "攞到";
   const report = (
     <ReportBlockSheet
@@ -333,7 +342,9 @@ function MatchPage() {
                     : `${gotWord}先${iTake ? "俾" : "收"} $${m.price}`
                 : iArrived
                   ? `等緊 ${missing.map((o) => o.name).join("、")}`
-                  : `${fmtClock(m.meetAt)} 見${pastMeet ? "（過咗時間）" : ""}`}
+                  : pastMeet && now <= m.meetAt + NO_SHOW_GRACE_MIN * MIN
+                    ? "而家見"
+                    : `${fmtClock(m.meetAt)} 見${pastMeet ? "（過咗時間）" : ""}`}
             </div>
             {iArrived &&
               !allArrived &&
@@ -362,7 +373,7 @@ function MatchPage() {
             </div>
             <h1 className="text-[30px] font-black mt-3 px-5 leading-tight">
               {pastMeet
-                ? "過咗時間，再約過"
+                ? "未約好，再揀時間"
                 : iConfirmed
                   ? `等 ${otherNames} 約實`
                   : m.authorId === user.id
@@ -468,7 +479,35 @@ function MatchPage() {
             {m.cancelledBy === user.id && m.lateCancel && (
               <div className="text-sm text-amber-800">佢到咗你先取消，記咗一次。</div>
             )}
-            {cancelledByOther && (
+            <div className="text-[17px] font-bold">唔使俾錢{m.cancelledBy === user.id && m.lateCancel ? "" : "，你冇扣分"}</div>
+            {m.authorId === user.id && matchPost?.status === "open" && matchPost.leaveAt > now && (
+              <div className="bg-card rounded-[24px] p-4 space-y-3 text-left" data-testid="relisted">
+                <div className="text-[17px] font-black">
+                  {m.scenario === "dining" ? "張飛" : m.scenario === "offer" ? "張券" : m.scenario === "groupbuy" ? "個夾單" : "張單"}放返咗出去，{fmtClock(matchPost.leaveAt)} 落架
+                </div>
+                <div className="flex gap-2">
+                  <Link
+                    to="/post/$postId"
+                    params={{ postId: matchPost.id }}
+                    className="flex-1 h-14 rounded-full bg-[#FDB801] text-[17px] font-black grid place-items-center"
+                  >
+                    繼續搵人
+                  </Link>
+                  <button
+                    onClick={() =>
+                      void aah.cancelPost(matchPost.id).then(
+                        () => toast("收返咗"),
+                        (e) => toast.error(aahErrorText(e)),
+                      )
+                    }
+                    className="flex-1 h-14 rounded-full bg-[#EFF5F1] text-[17px] font-black"
+                  >
+                    唔放喇
+                  </button>
+                </div>
+              </div>
+            )}
+            {(cancelledByOther || m.authorId !== user.id) && (
               <Link
                 to="/"
                 search={{ cat: m.scenario }}
@@ -510,8 +549,16 @@ function MatchPage() {
               </Link>
             </div>
           ) : (
-            <div className="bg-red-50 text-red-800 rounded-2xl p-4 font-bold">
-              已記錄對方冇出現，配對已結束
+            <div className="space-y-3">
+              <div className="bg-card rounded-[24px] p-4 text-[17px] font-bold text-center">
+                記低咗對方冇出現。你唔使俾錢，冇扣分
+              </div>
+              <Link
+                to={m.authorId === user.id ? "/give" : "/"}
+                className="h-[60px] rounded-full bg-[#FDB801] text-[19px] font-black grid place-items-center"
+              >
+                {m.authorId === user.id ? "再放過" : "搵另一個"}
+              </Link>
             </div>
           ))}
 
@@ -756,8 +803,12 @@ function MatchPage() {
                     : m.scenario === "groupbuy"
                       ? "買到喇"
                       : free
-                        ? `${gotWord}喇`
-                        : `${gotWord}，${iTake ? "俾" : "收"}咗錢`}
+                        ? iTake || m.scenario === "parking"
+                          ? `${gotWord}喇`
+                          : m.scenario === "dining"
+                            ? "交咗張飛"
+                            : "交咗張券"
+                        : `${iTake || m.scenario === "parking" ? gotWord : "交咗"}，${iTake ? "俾" : "收"}咗錢`}
                 </button>
               ) : iArrived ? (
                 <div className={waiting}>等 {missing.map((o) => o.name).join("、")} 到</div>
@@ -883,7 +934,7 @@ function MatchPage() {
             </p>
           )}
           {[
-            ...(allArrived && m.scenario === "parking" ? ["職員話張單換唔到"] : []),
+            ...(voidReason ? [voidReason] : []),
             "唔好意思，有急事要走",
             "唔好意思，唔需要喇",
             "唔好意思，等唔到要走",
@@ -893,13 +944,17 @@ function MatchPage() {
               onClick={() => {
                 const late = lateIfCancel;
                 setCancelOpen(false);
-                void aah.cancelMatch(m.id, t).then(
+                void aah.cancelMatch(m.id, t, { void: t === voidReason }).then(
                   () =>
                     late
                       ? toast("已取消，記咗一次臨時取消", {
                           description: "第一次只係提醒；30 日內再有會暫停配對",
                         })
-                      : toast("已取消配對"),
+                      : toast(
+                          t === voidReason
+                            ? "已取消，落咗架，冇人再見到"
+                            : "已取消，唔使俾錢，冇扣分",
+                        ),
                   (e) => toast.error(aahErrorText(e)),
                 );
               }}
@@ -1074,6 +1129,9 @@ function DoneView({
         <AnimatedMark width="150px" />
         <h1 className="text-[42px] font-black leading-tight mt-4">啱啱好！</h1>
         <div className="text-[22px] font-black text-[#0B5C43]">{line}</div>
+        {iTake && m.price != null && m.price > 0 && (
+          <div className="text-[17px] font-bold">約定俾對方 ${m.price}</div>
+        )}
 
         <div
           className="w-full bg-card rounded-[26px] px-5 py-4 mt-6 flex items-center gap-5 text-left"

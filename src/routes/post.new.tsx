@@ -71,6 +71,12 @@ import { ClockArt, Fold, GiveArt, shortMall } from "@/components/aah/Tix";
 import { cn } from "@/lib/utils";
 
 /** 直接入去某個場景（例如「搵」唔到時「話人知你要泊車」），用最常見嘅預設，填少啲就發得 */
+/** 快手掣淨係出呢個商場真係有嘅舖；名單冇資料就照出 */
+const ownShops = (list: string[], shops: MallShop[]) => {
+  const ok = list.filter((n) => shopInList(n, shops));
+  return ok.length ? ok : shops.slice(0, 5).map((x) => x.name);
+};
+
 export type QuickKind = "receipt" | "want" | "dining" | "offer" | "offerwant" | "groupbuy";
 const QUICK_KINDS: QuickKind[] = ["receipt", "want", "dining", "offer", "offerwant", "groupbuy"];
 const QUICK_SETUP: Record<QuickKind, { scenario: ScenarioId; direction: Direction }> = {
@@ -985,7 +991,7 @@ function NewPost() {
                   <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 scrollbar-hide">
                     {(shops.length && shop.trim() && shopMatches(shop, shops).length
                       ? shopMatches(shop, shops).map((x) => x.name)
-                      : s.shopSuggestions
+                      : ownShops(s.shopSuggestions, shops)
                     ).map((n) => (
                       <Chip key={n} active={shop === n} onClick={() => setShop(n)}>
                         {n}
@@ -1164,11 +1170,14 @@ function NewPost() {
                       value={
                         fields.deal && !GROUPBUY_DEALS.includes(fields.deal) ? fields.deal : ""
                       }
-                      onChange={(e) => setFields({ ...fields, deal: e.target.value.slice(0, 30) })}
+                      onChange={(e) => setFields({ ...fields, deal: e.target.value.slice(0, 60) })}
                       placeholder="或者自己寫，例如 滿 $500 減 $100"
                       aria-label="自己寫"
                       className="flex-1 min-w-0 bg-transparent outline-none"
                     />
+                    {String(fields.deal ?? "").length > 40 && (
+                      <span className="text-[14px] text-muted-foreground shrink-0">{String(fields.deal).length}/60</span>
+                    )}
                   </div>
                 </Section>
               )}

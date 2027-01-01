@@ -9,6 +9,10 @@ export function postSaving(post: Post, mall: AahMall | undefined, now: number): 
       dining: diningFlag(post.fields),
     });
     if (q.saving == null) return null;
+    // 張單寫明換到幾多鐘就跟嗰個數計，同詳情嘅「實慳」一致
+    const h = Number(post.fields.hours ?? 0);
+    if (h > 0 && q.hours > 0 && h !== q.hours)
+      return Math.max(0, Math.round((q.saving / q.hours) * h) - (post.price ?? 0));
     return Math.max(0, q.saving - (post.price ?? 0));
   }
   if (post.scenario === "offer" && post.direction === "have" && post.fields.faceValue) {

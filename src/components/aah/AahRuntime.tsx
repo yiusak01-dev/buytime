@@ -12,7 +12,7 @@ import {
   PIN_PROMPT_AFTER_MIN,
 } from "@/lib/aah/store";
 import { useAahMalls, nearbyMalls } from "@/lib/aah/malls";
-import { useAutoStartGeo, useCurrentMall, useGeo, useNow } from "@/lib/aah/geo";
+import { useAutoStartGeo, useCurrentMall, useGeo, useNow, useViewMall } from "@/lib/aah/geo";
 import { syncPush } from "@/lib/aah/push";
 import { buzz } from "@/lib/aah/buzz";
 import { done, notify } from "@/lib/aah/notify";
@@ -32,6 +32,7 @@ export function AahRuntime() {
   useAutoStartGeo(user.onboarded || readHowSeen());
   const geo = useGeo();
   const current = useCurrentMall(malls);
+  const view = useViewMall(malls);
   const now = useNow(15000);
 
   const mode = useAahMode();
@@ -40,14 +41,15 @@ export function AahRuntime() {
 
   // 雲端模式：feed 讀本商場同附近商場；記錄「附近用戶」人數（唔儲存確實位置）
   useEffect(() => {
-    const m = current.mall;
+    // 手揀睇第二個商場就讀嗰個；「最近」只係估，唔當揀咗
+    const m = view.nearest ? current.mall : view.mall;
     // 唔喺任何商場：讀全港最新，好奇打開嘅人都見到有人放咩
     if (!m) {
       aah.setFeedMalls(["*"]);
       return;
     }
     aah.setFeedMalls([m.id, ...nearbyMalls(malls, m).map((x) => x.id)]);
-  }, [current.mall?.id, malls, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [current.mall?.id, view.mall?.id, view.nearest, malls, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     // 只計真係喺場（GPS 確認）嘅人；揀商場睇吓唔算（即時人數唔可以虛報）
     if (

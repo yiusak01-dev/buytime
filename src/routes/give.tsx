@@ -3,12 +3,13 @@ import { useMemo } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { TabHeader } from "@/components/aah/TabHeader";
 import { rowTitle } from "@/components/aah/FeedRow";
-import { GiveArt } from "@/components/aah/Tix";
+import { GiveArt, shortMall } from "@/components/aah/Tix";
+import { progressOf } from "@/lib/aah/progress";
 import { priceLabel } from "@/components/aah/PostCard";
 import { useAahState } from "@/lib/aah/store";
 import { fmtLeft, useNow } from "@/lib/aah/geo";
 import { VERBS } from "@/lib/aah/theme";
-import type { Post, ScenarioId } from "@/lib/aah/types";
+import type { Match, Post, ScenarioId } from "@/lib/aah/types";
 import type { QuickKind } from "./post.new";
 
 export const Route = createFileRoute("/give")({
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/give")({
 });
 
 function Give() {
-  const { user, posts } = useAahState();
+  const { user, posts, matches } = useAahState();
   const now = useNow(15000);
 
   const mine = useMemo(
@@ -47,7 +48,7 @@ function Give() {
       <TabHeader active="give" title="你有咩用唔着？" />
       <div className="px-4 pt-2 space-y-3">
         {mine.map((p) => (
-          <MyPost key={p.id} post={p} now={now} />
+          <MyPost key={p.id} post={p} now={now} match={matches.find((x) => x.id === p.matchId && x.status === "active")} meId={user.id} />
         ))}
         <div className="grid grid-cols-2 gap-3">
           {TILES.map((x) => (
@@ -81,10 +82,11 @@ const TILES: { id: ScenarioId; quick: QuickKind; label: string; bg: string; fg: 
 ];
 
 /** 你放緊嘅：一行，有人想要就變黃掣 */
-function MyPost({ post, now }: { post: Post; now: number }) {
+function MyPost({ post, now, match, meId }: { post: Post; now: number; match?: Match; meId: string }) {
   const pending = post.interests.filter((i) => i.status === "pending").length;
   const matched = post.status === "matched" && post.matchId;
-  const hot = matched || pending > 0;
+  const st = match && matched ? progressOf(match, post, meId, now) : null;
+  const hot = st ? st.act : matched || pending > 0;
   const price = priceLabel(post);
   const inner = (
     <>
@@ -94,8 +96,9 @@ function MyPost({ post, now }: { post: Post; now: number }) {
           {price ? `・${price}` : ""}
         </span>
         <span className="block text-[15px] text-muted-foreground truncate">
+          {shortMall(post.mallName)}・
           {matched
-            ? "約咗人"
+            ? (st?.line ?? "約咗人")
             : pending
               ? `${pending} 個人想要`
               : `等緊人・${fmtLeft(post.leaveAt - now)}`}
@@ -105,7 +108,7 @@ function MyPost({ post, now }: { post: Post; now: number }) {
         className="h-11 px-4 rounded-full text-[16px] font-black grid place-items-center shrink-0"
         style={{ background: hot ? "#FDB801" : "#EFF5F1" }}
       >
-        {matched ? "去見面" : pending ? "揀人" : "睇吓"}
+        {matched ? (st?.cta ?? "睇吓") : pending ? "揀人" : "睇吓"}
       </span>
     </>
   );

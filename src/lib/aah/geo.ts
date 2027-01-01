@@ -180,17 +180,38 @@ export function useCurrentMall(malls: AahMall[]): CurrentMall {
  * 睇緊邊個商場：喺商場（或者揀咗）就係嗰個；未到就自動出最近（3 公里內）嗰個；都冇就全港。
  * 「最近」只係睇，唔代表喺場，撳有興趣照樣要 GPS 確認。
  */
+let browsing: { id: string; at: number } | null = null;
+const browseSubs = new Set<() => void>();
+const BROWSE_MS = 60 * 60_000;
+/** 手揀睇第二個商場：GPS 更新唔會搶返；一個鐘後或者揀返自己嗰個就完 */
+export function browseMall(id: string | null) {
+  browsing = id ? { id, at: Date.now() } : null;
+  browseSubs.forEach((f) => f());
+}
+
 export function useViewMall(malls: AahMall[]): CurrentMall & { nearest: boolean } {
   const current = useCurrentMall(malls);
+  const pick = useSyncExternalStore(
+    (f) => {
+      browseSubs.add(f);
+      return () => browseSubs.delete(f);
+    },
+    () => browsing,
+    () => null,
+  );
   const g = useGeo();
   return useMemo(() => {
+    if (pick && Date.now() - pick.at < BROWSE_MS && pick.id !== current.mall?.id) {
+      const m = malls.find((x) => x.id === pick.id);
+      if (m) return { mall: m, verified: false, test: current.test, nearest: false };
+    }
     if (current.mall) return { ...current, nearest: false };
     if (g.status === "ok" && g.lat != null && g.lng != null && malls.length) {
       const [m] = nearestMalls(malls, g.lat, g.lng, 1);
       if (m && m.distance <= 3000) return { mall: m, verified: false, test: false, nearest: true };
     }
     return { ...current, nearest: false };
-  }, [current, g.status, g.lat, g.lng, malls]);
+  }, [current, g.status, g.lat, g.lng, malls, pick]);
 }
 
 /** 每隔一段時間更新「而家」，倒數用 */

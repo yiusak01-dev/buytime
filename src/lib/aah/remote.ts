@@ -730,8 +730,8 @@ export function createRemote(host: Host) {
       scheduleRefresh();
     },
 
-    async cancelMatch(matchId: string, reason: string) {
-      await rpc("aah_cancel_match", { p_match: matchId, p_reason: reason });
+    async cancelMatch(matchId: string, reason: string, opts?: { void?: boolean }) {
+      await rpc(opts?.void ? "aah_cancel_match_void" : "aah_cancel_match", { p_match: matchId, p_reason: reason });
     },
 
     async reportNoShow(matchId: string, accusedId: string) {
@@ -863,6 +863,8 @@ function rowToPost(r: any, interests: any[], imsgs: any[]): Post {
     autoAccept: !!r.auto_accept,
     acceptEnRoute: r.accept_en_route ?? true,
     needCount: r.need_count ?? undefined,
+    hadInterest: !!r.had_interest,
+    extendedAfter: r.extended_after ?? 0,
   };
 }
 
@@ -929,6 +931,8 @@ export function aahErrorText(e: unknown): string {
     [/meet time passed/, "約好嘅時間已經過咗，改個新時間先"],
     [/nothing to withdraw/, "對方已經揀咗，收唔返；可以喺交收頁取消"],
     [/not registered/, "要先註冊"],
+    [/post hidden/, "呢張單被管理員收起咗，有誤會可以喺「我的」話我哋知"],
+    [/extend used/, "已經加過一次時間，唔可以再加"],
     [/post closed/, "呢個 post 已經結束"],
     [/own post/, "唔可以接自己嘅 post"],
     [/dining daily limit/, limitText.dining(3)],

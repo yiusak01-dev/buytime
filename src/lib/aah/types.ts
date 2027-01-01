@@ -64,6 +64,9 @@ export type Post = {
   acceptEnRoute?: boolean;
   /** 夾單：仲要幾多個人 */
   needCount?: number;
+  /** 有人撳過有興趣（收返都計）：之後淨係可以加多一次時間 */
+  hadInterest?: boolean;
+  extendedAfter?: number;
   /** 示範資料（其他用戶） */
   demo?: boolean;
 };
