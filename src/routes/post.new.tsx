@@ -501,7 +501,6 @@ function NewPost() {
         },
         { mallRate },
       );
-      if (pic) keepPic(post.id, pic);
       published.current = true;
       clearGroupDraft();
       logEvent("post_done", { scenario: "groupbuy", direction: "join" });
@@ -589,6 +588,7 @@ function NewPost() {
         },
         { mallRate },
       );
+      if (pic) keepPic(post.id, pic);
       published.current = true;
       logEvent("post_done", { scenario, direction });
       navigate({ to: "/post/$postId", params: { postId: post.id }, replace: true });
