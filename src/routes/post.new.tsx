@@ -35,6 +35,7 @@ import {
   type ReceiptDateCheck,
 } from "@/lib/aah/receipt";
 import { useMallShops } from "@/lib/aah/shops";
+import { keepDraft, takeDraft, type Draft, type QuickKind } from "@/lib/aah/draft";
 import { clearGroupDraft, GroupForm, type GroupInput } from "@/components/aah/GroupForm";
 import { HowFirst } from "@/components/aah/HowStory";
 import type { AahMall } from "@/lib/aah/types";
@@ -79,21 +80,6 @@ const ownShops = (list: string[], shops: MallShop[]) => {
   return ok.length ? ok : shops.slice(0, 5).map((x) => x.name);
 };
 
-export type QuickKind = "receipt" | "want" | "dining" | "offer" | "offerwant" | "groupbuy";
-type Draft = {
-  quick: QuickKind;
-  at: number;
-  fields: Record<string, string>;
-  shop: string;
-  price: string;
-  free: boolean;
-  pay: PayMethod[];
-  remark: string;
-  leaveMode: number | "custom";
-  customTime: string;
-};
-/** 記住未放出去嗰張（淨係喺記憶體） */
-let draft: Draft | null = null;
 const QUICK_KINDS: QuickKind[] = ["receipt", "want", "dining", "offer", "offerwant", "groupbuy"];
 const QUICK_SETUP: Record<QuickKind, { scenario: ScenarioId; direction: Direction }> = {
   receipt: { scenario: "parking", direction: "have" },
@@ -204,7 +190,8 @@ function NewPost() {
     const q = QUICK_SETUP[quick];
     pickScenario(q.scenario, q.direction);
     // 填到一半走開咗（例如睇私隱政策）：返嚟照用返填咗嘅嘢
-    if (draft && draft.quick === quick && Date.now() - draft.at < 10 * MIN) {
+    const draft = q.scenario === "groupbuy" ? null : takeDraft(quick);
+    if (draft) {
       setFields(draft.fields);
       setShop(draft.shop);
       setPrice(draft.price);
@@ -214,7 +201,6 @@ function NewPost() {
       setLeaveMode(draft.leaveMode);
       setCustomTime(draft.customTime);
     }
-    draft = null;
     if (quick === "receipt") {
       const photo = takePendingPhoto();
       if (photo) void onPhoto(photo, "receiptAmount");
@@ -466,7 +452,7 @@ function NewPost() {
   useEffect(
     () => () => {
       const d = draftRef.current;
-      if (quick && snap.current && !published.current) draft = { ...snap.current, quick, at: Date.now() };
+      if (quick && quick !== "groupbuy" && snap.current && !published.current) keepDraft({ ...snap.current, quick, at: Date.now() });
       if (d.scenario && !published.current)
         logEvent("post_abandon", { scenario: d.scenario, direction: d.direction });
     },
@@ -495,6 +481,7 @@ function NewPost() {
       if (f.required && !v) return `${f.type === "choice" ? "揀" : "填"}「${f.label}」`;
       if (f.type === "number" && v && !(Number(v) > 0)) return `填啱「${f.label}」`;
     }
+    if (s.id === "offer" && direction === "have" && !fields.today) return "揀張券幾時到期";
     if (s.hasPrice && effPrice == null)
       return s.id === "dining" ? "填多謝金（可以揀免費）" : "填價錢（可以揀免費）";
     if (s.hasPrice && priceNum != null && priceNum > 0 && pay.length === 0) return "揀收款方式";

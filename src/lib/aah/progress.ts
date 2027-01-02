@@ -14,6 +14,7 @@ export function progressOf(m: Match, post: Post | undefined, me: string, now: nu
   const ids = m.participants.map((x) => x.userId);
   const other = m.participants.find((x) => x.userId !== me && !m.confirmedBy.includes(x.userId))?.name ?? "對方";
   if (ids.every((id) => m.arrived[id])) return { line: "大家都到咗", cta: "交收", go: true, act: true };
+  if (m.arrived[me]) return { line: `你到咗，等緊 ${m.participants.find((x) => !m.arrived[x.userId])?.name ?? "對方"}`, cta: "睇吓", go: true, act: false };
   if (ids.every((id) => m.confirmedBy.includes(id))) return { line: `${fmtClock(m.meetAt)} 見・${m.meetPlace}`, cta: "去見面", go: true, act: true };
   if (now > m.meetAt) return { line: "未約好，要再揀時間", cta: "揀時間", go: false, act: true };
   if (m.confirmedBy.includes(me)) return { line: `等 ${other} 確認，唔好出發住`, cta: "睇吓", go: false, act: false };

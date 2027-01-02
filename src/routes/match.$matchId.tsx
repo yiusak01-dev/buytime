@@ -1079,6 +1079,7 @@ function ChangeMeetSheet({
   const [at, setAt] = useState<number | null>(null);
   const [custom, setCustom] = useState("");
   // 逢 5 分鐘一格，掣直接寫鐘數
+  const soon = Math.ceil((now + 2 * MIN) / MIN) * MIN;
   const first = Math.ceil((now + 3 * MIN) / (5 * MIN)) * 5 * MIN;
   return (
     <BottomSheet open={open} onClose={onClose} title="改地點／時間">
@@ -1096,18 +1097,17 @@ function ChangeMeetSheet({
         <div className="space-y-2">
           <div className="text-sm font-bold">幾時見？</div>
           <div className="flex flex-wrap gap-2">
-            {[0, 5, 10, 15, 25].map((n) => {
-              const t = first + n * MIN;
+            {[soon, ...[0, 5, 10, 15, 25].map((n) => first + n * MIN)].map((t, i) => {
               return (
                 <Chip
-                  key={n}
+                  key={i}
                   active={at === t}
                   onClick={() => {
                     setAt(t);
                     setCustom("");
                   }}
                 >
-                  {fmtClock(t)}
+                  {i === 0 ? `盡快 ${fmtClock(t)}` : fmtClock(t)}
                 </Chip>
               );
             })}

@@ -476,7 +476,7 @@ function MePage() {
         </Fold>
 
         {/* 安全：封鎖名單（舉報／封鎖喺 post 同配對畫面右上角） */}
-        {user.registered && (
+        {(
           <button
             onClick={() => setBlocksOpen(true)}
             className="w-full bg-card rounded-[20px] min-h-[54px] px-4 flex items-center justify-between text-[17px] font-bold shadow-[var(--shadow-card)]"

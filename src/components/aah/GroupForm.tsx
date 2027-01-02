@@ -4,6 +4,7 @@ import { SCENARIOS } from "@/lib/aah/scenarios";
 import { fmtClock } from "@/lib/aah/geo";
 import { shopInList, shopMatches } from "@/lib/aah/receipt";
 import type { MallShop } from "@/lib/aah/receipt";
+import { takeDraft } from "@/lib/aah/draft";
 import { shortMall } from "./Tix";
 
 /**
@@ -25,7 +26,15 @@ export const clearGroupDraft = () => void (posted = true);
 
 export function GroupForm({ mallName, shops, now, busy, blocked, onSubmit }: { mallName?: string; shops: MallShop[]; now: number; busy: boolean; blocked?: string | null; onSubmit: (g: GroupInput) => void }) {
   // 填到一半走開咗（例如睇私隱政策）：返嚟照用返
-  const [d] = useState(() => (saved && Date.now() - saved.t < 10 * MIN ? saved : null));
+  const [d] = useState<Saved | null>(() => {
+    const again = takeDraft("groupbuy");
+    if (again) {
+      const f = again.fields;
+      const known = DEALS.includes(f.deal);
+      return { t: Date.now(), shop: again.shop, deal: f.deal ?? "", own: known ? "" : (f.deal ?? ""), need: f.need ?? "", off: f.off ?? "", at: null, custom: "", people: f.deal === "買二送一" ? 2 : 1, note: f.note ?? "", edit: "at" };
+    }
+    return saved && Date.now() - saved.t < 10 * MIN ? saved : null;
+  });
   const [shop, setShop] = useState(d ? d.shop : "");
   const [deal, setDeal] = useState(d ? d.deal : "");
   const [own, setOwn] = useState(d ? d.own : "");
@@ -124,8 +133,8 @@ export function GroupForm({ mallName, shops, now, busy, blocked, onSubmit }: { m
             {full && (
               <>
                 <div className="grid grid-cols-2 gap-2">
-                  <Money label="滿" value={need} onChange={setNeed} ph="500" />
-                  <Money label="減" value={off} onChange={setOff} ph="100" />
+                  <Money label="滿" value={need} onChange={setNeed} ph="幾多" />
+                  <Money label="減" value={off} onChange={setOff} ph="幾多" />
                 </div>
                 <Go disabled={!filled.deal} onClick={() => next("deal")}>下一步</Go>
               </>

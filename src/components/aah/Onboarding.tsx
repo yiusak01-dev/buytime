@@ -26,7 +26,7 @@ const KINDS: [ScenarioId, string][] = [
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const [kind, setKind] = useState<ScenarioId>("parking");
   const [role, setRole] = useState<"give" | "take">("give");
-  function finish() {
+  function finish(locate = true) {
     markHowSeen(`${kind}:${role}`);
     try {
       localStorage.setItem(HOW_KEY, "1");
@@ -34,7 +34,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       /* 私隱模式：唔記得都冇問題 */
     }
     aah.updateUser({ onboarded: true });
-    void geoStore.start();
+    if (locate) void geoStore.start();
     onDone();
   }
 
@@ -88,12 +88,14 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         <HowStory id={kind} role={kind === "groupbuy" ? "give" : role} fit />
         <button
           type="button"
-          onClick={finish}
+          onClick={() => finish()}
           className="h-[60px] rounded-full bg-[#094E3C] text-white text-[20px] font-black active:scale-[0.98] transition-transform shrink-0"
         >
           開始用
         </button>
-        <div className="text-center text-[14px] -mt-1">會用定位，搵你喺邊個商場</div>
+        <button type="button" onClick={() => finish(false)} className="h-9 text-[15px] font-bold underline underline-offset-4 -mt-1 shrink-0">
+          唔開定位，自己揀商場
+        </button>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { PushPrompt } from "@/components/aah/PushPrompt";
 import { BottomSheet, Chip, DemoBadge } from "@/components/aah/ui";
 import { RegisterSheet } from "@/components/aah/RegisterSheet";
 import { DangerHint } from "@/components/aah/DangerHint";
+import { reusePost } from "@/lib/aah/draft";
 import { getEntry, saveEntry } from "@/lib/aah/entry";
 import { GroupCard } from "@/components/aah/GroupCard";
 import { HowFirst, PathBar, StepPics } from "@/components/aah/HowStory";
@@ -236,7 +237,7 @@ function PostDetailView({ post }: { post: Post }) {
   } | null>(null);
   // 之前填過入場時間就照用
   const [entry, setEntry] = useState(() => {
-    const t = getEntry(Date.now());
+    const t = getEntry(Date.now(), post.mallId);
     return t ? new Date(t + 8 * 3600_000).toISOString().slice(11, 16) : "";
   });
   const [reEntry, setReEntry] = useState(false);
@@ -373,7 +374,7 @@ function PostDetailView({ post }: { post: Post }) {
       ) -
       8 * 3600 * 1000;
     if (ts > now) ts -= 24 * 3600 * 1000;
-    saveEntry(ts);
+    saveEntry(ts, mall.id);
     return buyerParkingSaving(mall, offeredHours, ts, now);
   }, [post, mall, entry, now, offeredHours, cantRedeem]);
   // 「N 個鐘前入」：入場時間取下一分鐘，等而家計啱 N 個鐘（唔好因為秒數多咗計多一個鐘）
@@ -953,14 +954,14 @@ function MyPostView({ post }: { post: Post }) {
               {rowTitle(post)}
               {priceLabel(post) ? `・${priceLabel(post)}` : ""}・{shortMall(post.mallName)}
             </div>
-            {post.status === "expired" && !extendUsed && (
-              <div className="flex items-center justify-between">
-                <span className="text-[17px] font-bold">照舊再放？</span>
-                {touched && <span className="bg-[#FFE2D6] text-[#8A2E12] rounded-full px-3.5 py-1 text-[15px] font-black">最後一次</span>}
+            {post.status === "expired" && !extendUsed && inDay(now + 15 * 60000) && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[17px] font-bold">{touched ? "之前想要嘅人走咗，照舊再放？" : "照舊再放？"}</span>
+                {touched && <span className="shrink-0 bg-[#FFE2D6] text-[#8A2E12] rounded-full px-3.5 py-1 text-[15px] font-black">可以一次</span>}
               </div>
             )}
             {post.status === "expired" && extendUsed && (
-              <div className="text-[17px] font-bold text-center">已經加過一次時間，想再放就重新開單</div>
+              <div className="text-[17px] font-bold text-center">加時用晒，想再搵就開過張新</div>
             )}
             {post.status === "expired" && !extendUsed && !inDay(now + 15 * 60000) && (
               <div className="text-[17px] font-bold text-center">張券今日到期，唔可以再放</div>
@@ -982,6 +983,20 @@ function MyPostView({ post }: { post: Post }) {
                   再放到 {fmtClock(now + 30 * 60000)}
                 </button>
               </div>
+            )}
+            {(post.status === "cancelled" || (post.status === "expired" && extendUsed)) && (
+              <button
+                onClick={() => {
+                  const quick = reusePost(post);
+                  // 未齊人嘅舊夾單一齊收，唔好掛住兩張
+                  if (post.matchId) void aah.cancelMatch(post.matchId, "人唔夠，重新搵過").catch(() => {});
+                  void navigate({ to: "/post/new", search: { quick } });
+                }}
+                className="w-full h-14 rounded-full bg-[#FDB801] text-[18px] font-black"
+                data-testid="repost"
+              >
+                {post.matchId ? "開新單再搵（舊嗰張會收）" : "再放一次，唔使重填"}
+              </button>
             )}
             {post.matchId && (
               <Link
@@ -1027,7 +1042,7 @@ function MyPostView({ post }: { post: Post }) {
           <div className="text-[15px] text-center font-bold">加時用晒，{fmtClock(post.leaveAt)} {group ? "截止" : "落架"}</div>
         )}
         {post.status === "open" && post.scenario === "dining" && (
-          <Fold title={`叫到幾號？${post.fields.calling ? `而家寫 ${post.fields.calling}` : ""}`} testid="update-calling">
+          <Fold title={`叫號快咗？改時間${post.fields.calling ? `・叫到 ${post.fields.calling}` : ""}`} testid="update-calling">
             <input
               value={calling}
               onChange={(e) => setCalling(e.target.value.slice(0, 10))}
@@ -1155,7 +1170,7 @@ function MyPostView({ post }: { post: Post }) {
                       scenario={post.scenario}
                     />
                   )}
-                  <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1">
+                  <div className="flex flex-wrap gap-2">
                     {["仲喺度", "等我幾分鐘", "你幾耐到？", "唔好意思，仲諗緊"].map((t) => (
                       <button
                         key={t}
@@ -1250,7 +1265,7 @@ function MyPostView({ post }: { post: Post }) {
             {askBack && (
               <div className="text-[15px] text-center font-bold">
                 唔會罰{pending.length ? `，會通知等緊嘅 ${pending.length} 個人` : ""}。
-                {post.scenario === "dining" ? "不過今日可能唔可以再放；只係叫號快咗，撳上面「叫到幾號」改就得" : ""}
+                {post.scenario === "dining" ? "不過今日可能唔可以再放；只係叫號快咗，撳上面「叫號快咗」改就得" : ""}
               </div>
             )}
             {mode === "local" && (

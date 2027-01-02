@@ -10,7 +10,7 @@ import { useAahState } from "@/lib/aah/store";
 import { fmtLeft, useNow } from "@/lib/aah/geo";
 import { VERBS } from "@/lib/aah/theme";
 import type { Match, Post, ScenarioId } from "@/lib/aah/types";
-import type { QuickKind } from "./post.new";
+import type { QuickKind } from "@/lib/aah/draft";
 
 export const Route = createFileRoute("/give")({
   head: () => ({
