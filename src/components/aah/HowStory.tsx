@@ -91,8 +91,8 @@ function panels(id: ScenarioId, role: StoryRole): { p: Panel[]; win: [string, st
   return {
     p: [
       { t: "一個人唔抵，兩個人就抵", d: "第二件半價，但你只係買一件", bg: SUN, art: A(48) + tee(78, 80, "#FFFFFF", "$200") + bub(14, 110, "我買一件") + B(284) + tee(200, 80, MINT, "$200") + bub(192, 122, "我都買一件", "r") },
-      { t: "見面一齊埋單", d: "先問職員有冇呢個優惠", bg: MINT, art: sign(113, -2, 100, "收銀處") + staff(163, 38) + A(50) + B(280) + desk(110, 102, 106) + `<g transform="translate(116 84) scale(.72)">${tee(0, 0, "#FFFFFF")}</g><g transform="translate(172 84) scale(.72)">${tee(0, 0, "#FFF0C2")}</g>` },
-      { t: "平分慳到嘅錢", d: "兩件 $300，唔使 $400", bg: SUN, art: A(50) + tee(84, 80, "#FFFFFF") + B(278) + tee(194, 80, MINT) + coin(118, 44, "$150", 27) + coin(212, 44, "$150", 27) },
+      { t: "約好時間，舖頭見面", d: "一齊去收銀處埋單", bg: MINT, art: sign(113, -2, 100, "收銀處") + staff(163, 38) + A(50) + B(280) + desk(110, 102, 106) + `<g transform="translate(116 84) scale(.72)">${tee(0, 0, "#FFFFFF")}</g><g transform="translate(172 84) scale(.72)">${tee(0, 0, "#FFF0C2")}</g>` },
+      { t: "錢點分，自己傾", d: "例如兩件 $300，一人一半", bg: SUN, art: A(50) + tee(84, 80, "#FFFFFF") + B(278) + tee(194, 80, MINT) + coin(118, 44, "$150", 27) + coin(212, 44, "$150", 27) },
     ],
     win: ["你慳 $50", "佢慳 $50"],
   };
@@ -194,7 +194,7 @@ export function StepPics({ scenario, price, role, onOpen }: { scenario: Scenario
       ? [
           [two, "門口見"],
           [tee(2, 30, "#FFFFFF") + tee(52, 30, MINT), "一齊買"],
-          [coin(30, 50, "$", 25, 26) + coin(80, 50, "$", 25, 26), "各俾各"],
+          [coin(30, 50, "$", 25, 26) + coin(80, 50, "$", 25, 26), "自己傾"],
         ]
       : [
           [two, scenario === "parking" ? "櫃位見" : "門口見"],
@@ -215,11 +215,11 @@ export function StepPics({ scenario, price, role, onOpen }: { scenario: Scenario
   );
 }
 
-/** 夾單四格進度：搵人 → 約實 → 見面 → 買完 */
+/** 夾單三格進度：搵人 → 約實 → 見面。見到面之後佢哋自己搞掂 */
 export function PathBar({ step, dark }: { step: number; dark?: boolean }) {
   return (
-    <div className="flex gap-1.5 text-[14px] font-bold" role="img" aria-label={`第 ${Math.min(step + 1, 4)} 步，共 4 步`}>
-      {["搵人", "約實", "見面", "買完"].map((n, i) => (
+    <div className="flex gap-1.5 text-[14px] font-bold" role="img" aria-label={`第 ${Math.min(step + 1, 3)} 步，共 3 步`}>
+      {["搵人", "約實", "見面"].map((n, i) => (
         <span key={n} className="flex-1 flex flex-col items-center gap-1">
           <span
             className="w-full h-2 rounded-full"

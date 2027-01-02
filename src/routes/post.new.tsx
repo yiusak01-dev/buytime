@@ -1558,7 +1558,7 @@ function NewPost() {
             data-testid="publish-summary"
           >
             {s?.id === "groupbuy"
-              ? "一齊買，各自俾"
+              ? "一齊買，錢點分自己傾"
               : wantMode
                 ? `${s?.id === "parking" ? "換到" : "攞到"}先俾錢`
                 : s?.id === "parking"

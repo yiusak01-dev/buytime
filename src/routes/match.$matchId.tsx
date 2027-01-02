@@ -8,8 +8,6 @@ import { dangerHint } from "@/lib/aah/rules";
 import { keepReal, realSaving } from "@/lib/aah/entry";
 import { GroupCard } from "@/components/aah/GroupCard";
 import { HowFirst, PathBar } from "@/components/aah/HowStory";
-import { Money } from "@/components/aah/GroupForm";
-import { splitOf, usd } from "@/lib/aah/split";
 import { AppLayout } from "@/components/AppLayout";
 import { PushPrompt } from "@/components/aah/PushPrompt";
 import { BottomSheet, Chip } from "@/components/aah/ui";
@@ -82,8 +80,6 @@ function MatchPage() {
   const [releaseAsk, setReleaseAsk] = useState(false);
   const [confirmDone, setConfirmDone] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
-  const [priceOpen, setPriceOpen] = useState(false);
-  const [newPrice, setNewPrice] = useState("");
   const doneShownAt = useRef(0);
   const lastSent = useRef<{ text: string; at: number } | null>(null);
 
@@ -166,8 +162,8 @@ function MatchPage() {
   const inMall = current.mall?.id === m.mallId;
   // 夾單分錢：放單人自己嗰份喺張單度，加入者嗰份喺佢個申請度
   const amAuthor = m.authorId === user.id;
-  const joinerPrice = groupPost?.interests.find((i) => i.status === "accepted" && (amAuthor || i.userId === user.id))?.offer;
-  const split = groupPost ? splitOf(groupPost, joinerPrice, amAuthor) : null;
+
+
 
   function guardedSend(t: string) {
     // 打咗電話、email、WhatsApp、IG 呢類：照樣傳，但提醒一句
@@ -321,7 +317,6 @@ function MatchPage() {
           mallInfo,
         )}
         iTake={iTake}
-        split={split}
         otherNames={otherNames}
         top={topBtns}
         report={report}
@@ -345,7 +340,7 @@ function MatchPage() {
                 ? m.scenario === "parking"
                   ? "一齊去換泊車"
                   : m.scenario === "groupbuy"
-                    ? "一齊去埋單"
+                    ? "見到喇！"
                     : "而家交收"
                 : iArrived
                   ? "你到咗"
@@ -355,9 +350,7 @@ function MatchPage() {
             <div className="text-[19px] font-bold text-[#14704F] mt-1">
               {allArrived
                 ? m.scenario === "groupbuy"
-                  ? split?.me != null
-                    ? `你俾 ${usd(split.me)}・${otherNames} ${usd(split.them!)}`
-                    : "各自俾自己嗰份"
+                  ? "一齊去埋單，之後你哋自己傾"
                   : free
                     ? "免費，唔使俾錢"
                     : `${gotWord}先${iTake ? "俾" : "收"} $${m.price}`
@@ -365,7 +358,7 @@ function MatchPage() {
                   ? `等緊 ${missing.map((o) => o.name).join("、")}`
                   : pastMeet && now <= m.meetAt + NO_SHOW_GRACE_MIN * MIN
                     ? "而家見"
-                    : `${fmtClock(m.meetAt)} 見${pastMeet ? "（過咗時間）" : ""}${split?.me != null ? `・你俾 ${usd(split.me)}` : !groupPost && m.price ? `・${gotWord}先${iTake ? "俾" : "收"} $${m.price}` : ""}`}
+                    : `${fmtClock(m.meetAt)} 見${pastMeet ? "（過咗時間）" : ""}${!groupPost && m.price ? `・${gotWord}先${iTake ? "俾" : "收"} $${m.price}` : ""}`}
             </div>
             {!iArrived && !allArrived && !pastMeet && (
               <div className="text-[17px] font-black mt-1" data-testid="agreed">
@@ -416,7 +409,7 @@ function MatchPage() {
             </div>
           </div>
           <div className="px-4 pt-4 space-y-3" data-testid="match-steps">
-            {groupPost && <GroupCard post={groupPost} joiner={joinerPrice} amAuthor={amAuthor} other={others.length === 1 ? otherNames : undefined} at={m.meetAt} meId={user.id} />}
+            {groupPost && <GroupCard post={groupPost} at={m.meetAt} />}
             <div className={cn("bg-card rounded-[24px] px-5 py-4 flex items-center gap-4", groupPost && "hidden")}>
               <PinArt size={46} />
               <div>
@@ -445,7 +438,7 @@ function MatchPage() {
                       : `${gotWord}先${iTake ? "俾" : "收"}`}
                 </div>
                 <div className="text-[34px] font-black leading-tight">
-                  {m.scenario === "groupbuy" ? "各自俾" : free ? "免費" : `$${m.price}`}
+                  {m.scenario === "groupbuy" ? "自己傾" : free ? "免費" : `$${m.price}`}
                 </div>
               </div>
             </div>
@@ -518,11 +511,6 @@ function MatchPage() {
         )}
         {live && (
           <div className="flex flex-wrap justify-center gap-x-6 text-[16px] font-bold">
-            {groupPost && !allArrived && groupPost.fields.split === "half" && (
-              <button onClick={() => setPriceOpen(true)} className="h-11 underline underline-offset-4">
-                改我件貨價錢
-              </button>
-            )}
             {!allArrived && (
               <button
                 onClick={() => setChangeOpen(true)}
@@ -849,11 +837,10 @@ function MatchPage() {
               <>
                 <button
                   onClick={() => void act(aah.confirmMeet(m.id))}
-                  disabled={!!split && split.short > 0}
                   className={primary}
                   data-testid="confirm-meet"
                 >
-                  {split && split.short > 0 ? `仲差 $${split.short}，未減到` : <>確認 {fmtClock(m.meetAt)} 見{split?.me != null ? `・俾 ${usd(split.me)}` : ""}</>}
+                  確認 {fmtClock(m.meetAt)} 見
                 </button>
                 <div className="text-center text-[15px] text-muted-foreground">
                   {others.length > 1 ? "全部人" : "雙方"}確認先算約好；約好唔嚟，重犯會暫停，
@@ -898,7 +885,7 @@ function MatchPage() {
                   {confirmDone
                     ? "真係搞掂？再撳一下"
                     : m.scenario === "groupbuy"
-                      ? "買完喇"
+                      ? "搞掂喇"
                       : free
                         ? iTake || m.scenario === "parking"
                           ? `${gotWord}喇`
@@ -987,27 +974,6 @@ function MatchPage() {
       </BottomSheet>
 
       {howOpen && <HowFirst id={m.scenario} role={m.scenario !== "groupbuy" && iTake ? "take" : "give"} force onClose={() => setHowOpen(false)} />}
-      <BottomSheet open={priceOpen} onClose={() => setPriceOpen(false)} title="你件貨而家幾錢？">
-        <div className="space-y-3 pb-2">
-          <Money label="" value={newPrice} onChange={setNewPrice} ph="例如 500" />
-          <div className="text-[16px] font-bold text-center">改咗要 {otherNames} 再確認，先算約好</div>
-          <button
-            disabled={!Number(newPrice)}
-            onClick={() => {
-              aah.repriceGroup(m.id, Number(newPrice)).then(
-                () => toast.success(`改咗做 $${Number(newPrice)}，等對方確認`),
-                (e) => toast.error(aahErrorText(e)),
-              );
-              setPriceOpen(false);
-              setNewPrice("");
-            }}
-            className="w-full h-[56px] rounded-full bg-[#094E3C] text-white text-[18px] font-black disabled:bg-[#E6EAE4] disabled:text-[#4C6459]"
-          >
-            改價，問對方得唔得
-          </button>
-        </div>
-      </BottomSheet>
-
       <ChangeMeetSheet open={changeOpen} onClose={() => setChangeOpen(false)} match={m} />
 
       <BottomSheet
@@ -1207,7 +1173,6 @@ function DoneView({
   match: m,
   saved,
   iTake,
-  split,
   otherNames,
   top,
   report,
@@ -1215,7 +1180,6 @@ function DoneView({
   match: Match;
   saved: number;
   iTake: boolean;
-  split?: ReturnType<typeof splitOf> | null;
   otherNames: string;
   top: ReactNode;
   report: ReactNode;
@@ -1260,9 +1224,7 @@ function DoneView({
   }, [unlocked]);
   const line =
     m.scenario === "groupbuy"
-      ? split?.each
-        ? `你預計俾 ${usd(split.me!)}，慳 ${usd(split.each)}`
-        : "夾到喇"
+      ? "夾到喇"
       : iTake
         ? saved > 0
           ? m.scenario === "parking"

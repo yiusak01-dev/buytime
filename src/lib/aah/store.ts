@@ -812,23 +812,6 @@ const local = {
     }));
   },
 
-  /** 夾單：改自己件貨價錢，其他人要重新確認 */
-  repriceGroup(matchId: string, price: number, userId = state.user.id) {
-    const m = state.matches.find((x) => x.id === matchId);
-    if (!m) return;
-    const name = m.participants.find((p) => p.userId === userId)?.name ?? "對方";
-    patchPost(m.postId, (p) =>
-      m.authorId === userId
-        ? { ...p, fields: { ...p.fields, mine: price } }
-        : { ...p, interests: p.interests.map((i) => (i.userId === userId ? { ...i, offer: price } : i)) },
-    );
-    patchMatch(matchId, (x) => ({
-      ...x,
-      confirmedBy: [userId],
-      messages: [...x.messages, sysMsg(`${name} 件貨改做 $${price}，要重新確認先算約好`)],
-    }));
-  },
-
   cancelMatch(matchId: string, reason: string, opts?: { void?: boolean }) {
     const m = state.matches.find((x) => x.id === matchId);
     if (!m) return;
@@ -1478,9 +1461,6 @@ export const aah = {
 
   async confirmMeet(matchId: string) {
     return isRemote() ? R().confirmMeet(matchId) : local.confirmMeet(matchId);
-  },
-  async repriceGroup(matchId: string, price: number) {
-    return isRemote() ? R().repriceGroup(matchId, price) : local.repriceGroup(matchId, price);
   },
   async changeMeet(matchId: string, place: string, at: number) {
     return isRemote() ? R().changeMeet(matchId, place, at) : local.changeMeet(matchId, place, at);

@@ -679,12 +679,6 @@ export function createRemote(host: Host) {
       await rpc("aah_confirm_meet", { p_match: matchId });
     },
 
-    /** 夾單：改自己件貨價錢，其他人要重新確認 */
-    async repriceGroup(matchId: string, price: number) {
-      await rpc("aah_group_reprice", { p_match: matchId, p_price: price });
-      scheduleRefresh();
-    },
-
     async changeMeet(matchId: string, place: string, at: number) {
       await rpc("aah_change_meet", { p_match: matchId, p_place: place, p_at: new Date(at).toISOString() });
     },

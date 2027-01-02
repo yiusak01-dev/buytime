@@ -1,4 +1,4 @@
--- 第二轉之前執：未約實取消唔罰、三人夾單走一個唔拆散、夾單改自己件貨價錢要重新確認、今日到期嘅券唔可以加時過夜
+-- 第二轉之前執：未約實取消唔罰、三人夾單走一個唔拆散、今日到期嘅券唔可以加時過夜
 do $do$
 declare d text; n text;
 begin
@@ -131,29 +131,3 @@ begin
 end $$;
 revoke execute on function public.aah_reply_interest(uuid, text) from public, anon;
 grant execute on function public.aah_reply_interest(uuid, text) to authenticated;
-
--- 夾單：改自己件貨價錢，其他人要重新確認
-create or replace function public.aah_group_reprice(p_match uuid, p_price int)
-returns void language plpgsql security definer set search_path to 'public' as $$
-declare m aah_matches%rowtype; v_name text; r record;
-begin
-  select * into m from aah_matches where id = p_match for update;
-  if m.id is null or not public.aah_is_participant(p_match) then raise exception 'not participant'; end if;
-  if m.status <> 'active' or m.scenario <> 'groupbuy' then raise exception 'match not active'; end if;
-  if p_price is null or p_price < 1 or p_price > 99999 then raise exception 'bad price'; end if;
-  if not exists (select 1 from aah_match_participants where match_id = p_match and arrived_at is null) then raise exception 'match not active'; end if;
-  if m.author_id = auth.uid() then
-    update aah_posts set fields = jsonb_set(coalesce(fields, '{}'::jsonb), '{mine}', to_jsonb(p_price)) where id = m.post_id;
-  else
-    update aah_interests set offer = p_price where post_id = m.post_id and user_id = auth.uid() and status = 'accepted';
-  end if;
-  update aah_match_participants set confirmed_at = case when user_id = auth.uid() then now() end where match_id = p_match;
-  update aah_matches set meet_at = meet_at where id = p_match;
-  select display_name into v_name from aah_match_participants where match_id = p_match and user_id = auth.uid();
-  insert into aah_messages (match_id, from_id, text) values (p_match, null, coalesce(v_name, '對方') || ' 件貨改做 $' || p_price || '，要重新確認先算約好');
-  for r in select user_id from aah_match_participants where match_id = p_match and user_id <> auth.uid() loop
-    perform aah__push(r.user_id, coalesce(v_name, '對方') || ' 件貨改做 $' || p_price, coalesce(m.shop, '') || '・睇返你俾幾多，再確認', '/match/' || p_match, 'match-' || p_match);
-  end loop;
-end $$;
-revoke execute on function public.aah_group_reprice(uuid, int) from public, anon;
-grant execute on function public.aah_group_reprice(uuid, int) to authenticated;

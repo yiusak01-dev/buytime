@@ -220,7 +220,7 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDef> = {
     hasPrice: false,
     timeQuestion: "你大約幾點離開商場？",
     meetPlaces: ["舖頭門口", "商場正門"],
-    handoverHint: "見面一齊去收銀處，各自俾自己嗰份",
+    handoverHint: "見面一齊去收銀處，錢點分你哋自己傾",
     tips: {
       giver: ["條件以舖頭為準", "寫明想買咩、點樣分", "講好點夾先埋單"],
       taker: ["條件以舖頭為準", "講清楚想買咩、點樣分", "講好點夾先埋單"],

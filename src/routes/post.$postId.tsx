@@ -9,9 +9,8 @@ import { RegisterSheet } from "@/components/aah/RegisterSheet";
 import { DangerHint } from "@/components/aah/DangerHint";
 import { getEntry, saveEntry } from "@/lib/aah/entry";
 import { GroupCard } from "@/components/aah/GroupCard";
-import { Money } from "@/components/aah/GroupForm";
 import { HowFirst, PathBar, StepPics } from "@/components/aah/HowStory";
-import { dealSaving, meetAtOf, splitOf } from "@/lib/aah/split";
+import { meetAtOf } from "@/lib/aah/split";
 import { rowTitle } from "@/components/aah/FeedRow";
 import { priceLabel } from "@/components/aah/PostCard";
 import { ChatRow, ChatSheet } from "@/components/aah/ChatSheet";
@@ -242,7 +241,6 @@ function PostDetailView({ post }: { post: Post }) {
   });
   const [reEntry, setReEntry] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
-  const [myPrice, setMyPrice] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
   const geo = useGeo();
   const [eta, setEta] = useState<number | null>(null);
@@ -389,14 +387,7 @@ function PostDetailView({ post }: { post: Post }) {
     send(t);
   }
 
-  // 夾單：講明平分而又計到數，就要填自己嗰件幾錢，應承之前已經知俾幾多
   const group = post.scenario === "groupbuy";
-  const needPrice =
-    group &&
-    post.fields.split === "half" &&
-    ((post.needCount ?? 1) > 1 ? post.fields.deal === "買二送一" : dealSaving(post.fields, 100, 100) != null);
-  const joiner = needPrice && Number(myPrice) > 0 ? Number(myPrice) : null;
-  const short = group ? splitOf(post, joiner, false).short : 0;
   const role = group || authorRole(post.direction) === "giver" ? "take" : "give";
 
   const joinWord = post.scenario === "groupbuy" ? "我夾" : "有興趣";
@@ -450,7 +441,7 @@ function PostDetailView({ post }: { post: Post }) {
           </div>
           {group ? (
             <div className="w-full mt-4">
-              <GroupCard post={post} joiner={mine.offer} amAuthor={false} other={post.authorName} meId={user.id} />
+              <GroupCard post={post} />
             </div>
           ) : (
             <>
@@ -537,14 +528,8 @@ function PostDetailView({ post }: { post: Post }) {
         ) : (
           <TicketHero post={post} mall={mall} now={now} />
         )}
-        {group && <GroupCard post={post} joiner={joiner} amAuthor={false} other={post.authorName} />}
-        {needPrice && open && !mine && (
-          <div className="bg-card rounded-[26px] p-4 space-y-3" data-testid="my-item-price">
-            <div className="text-[20px] font-black">你買嗰件幾錢？</div>
-            <Money label="" value={myPrice} onChange={setMyPrice} ph={`例如 ${short > 0 ? short : 500}`} />
-            {short > 0 && <div className="text-[16px] font-bold">仲差 ${short} 先夠數</div>}
-          </div>
-        )}
+        {group && <GroupCard post={post} />}
+        {group && <StepPics scenario="groupbuy" price={null} role="take" onOpen={() => setHowOpen(true)} />}
         {!group && <FactRow
           place={`${mallShort}${post.scenario === "parking" ? " 停車場" : ""}`}
           until={post.scenario === "dining" ? `約 ${fmtClock(post.leaveAt)} 叫號` : `${fmtClock(post.leaveAt)} 落架`}
@@ -762,8 +747,8 @@ function PostDetailView({ post }: { post: Post }) {
         ) : (
           <>
             <button
-              onClick={() => send(joinWord, joiner ?? undefined)}
-              disabled={!!mine || (needPrice && !joiner) || short > 0}
+              onClick={() => send(joinWord)}
+              disabled={!!mine}
               className="w-full h-[60px] rounded-full bg-[#FDB801] text-[#10352A] font-black text-[21px] disabled:opacity-60 active:scale-[0.98] transition-transform"
             >
               {mine
@@ -771,11 +756,7 @@ function PostDetailView({ post }: { post: Post }) {
                 : post.price != null && post.price > 0
                   ? `${joinWord}・$${post.price}`
                   : post.scenario === "groupbuy"
-                    ? needPrice && !joiner
-                      ? "填咗你嗰件幾錢先"
-                      : short > 0
-                        ? `仲差 $${short}，夾唔到`
-                        : "我想夾"
+                    ? "我想夾"
                     : `${joinWord}・免費`}
             </button>
             {!mine && (
@@ -943,7 +924,7 @@ function MyPostView({ post }: { post: Post }) {
       <div className="px-4 pt-4 pb-10 space-y-3">
         {post.status === "open" ? (
           <>
-            {group && pending.length === 0 && <GroupCard post={post} amAuthor />}
+            {group && pending.length === 0 && <GroupCard post={post} />}
             {pinned && (
               <div className="text-[15px] font-bold text-center">
                 置頂中・仲有 {Math.max(1, Math.round(((post.pinnedUntil ?? 0) - now) / 60000))} 分鐘
@@ -1038,7 +1019,7 @@ function MyPostView({ post }: { post: Post }) {
               ))}
             </div>
             <div className="text-[15px] text-center text-muted-foreground">
-              {pending.length ? "加咗會通知等緊嘅人，佢唔想等可以走" : touched ? "有人撳過，所以淨係可以加多一次" : "冇人要之前加幾多次都得；有人要之後，最多加多一次"}
+              {pending.length ? "加咗會通知等緊嘅人，佢唔想等可以走" : touched ? "有人撳過，所以淨係可以加多一次" : "冇人要加幾次都得；有人要就最多一次"}
             </div>
           </section>
         )}
@@ -1162,7 +1143,6 @@ function MyPostView({ post }: { post: Post }) {
                       {group ? ((post.needCount ?? 1) > 1 ? "收佢" : "揀佢") : "揀佢"}
                     </button>
                   </div>
-                  {group && <GroupCard post={post} joiner={it.offer} amAuthor other={it.name} />}
                   {last && (
                     <div className="text-[16px] bg-[#EFF5F1] rounded-2xl px-4 py-2.5 break-words">
                       {last.from === user.id ? "你：" : ""}

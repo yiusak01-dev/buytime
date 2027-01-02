@@ -145,7 +145,7 @@ export function tixOf(post: Post, mall: AahMall | undefined, now: number): Tix {
         long: `${post.shop} ${dealText(f)}`.trim(),
         title: f.note ? `${post.shop} ${f.note}` : post.shop,
         price: dealText(f) || "一齊夾",
-        hook: left > 0 ? `${f.meetAt ? `${fmtClock(Number(f.meetAt))} 見・` : ""}仲欠 ${left} 人${f.deal === "滿額減" && Number(f.need) > Number(f.mine) ? `・差 $${Number(f.need) - Number(f.mine)}` : ""}` : "人齊",
+        hook: left > 0 ? `${f.meetAt ? `${fmtClock(Number(f.meetAt))} 見・` : ""}仲欠 ${left} 人` : "人齊",
         heroLabel: left > 0 ? "仲爭" : "",
         hero: left > 0 ? `${left} 個人` : "人齊",
       };
@@ -388,7 +388,7 @@ export function StepStrip({ steps }: { steps: string[] }) {
 }
 
 export function stepsFor(p: Pick<Post, "scenario" | "direction" | "price">): string[] {
-  if (p.scenario === "groupbuy") return ["見面", "一齊買", "各自俾"];
+  if (p.scenario === "groupbuy") return ["見面", "一齊買", "自己傾"];
   const free = !p.price;
   if (p.scenario === "parking") return ["一齊去", "換泊車", free ? "完成" : "先俾錢"];
   return ["見面", p.scenario === "dining" ? "攞飛" : "攞券", free ? "完成" : "先俾錢"];
