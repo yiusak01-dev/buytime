@@ -18,7 +18,7 @@ export const Route = createFileRoute("/give")({
       { title: "放 · 啱啱好" },
       {
         name: "description",
-        content: "用唔着嘅泊車單、排隊飛、優惠券，影相放出去，交俾啱用嘅人；或者開個夾單。",
+        content: "用唔着嘅泊車單、排隊飛、優惠券，放出去，交俾啱用嘅人；或者開個夾單。",
       },
     ],
   }),

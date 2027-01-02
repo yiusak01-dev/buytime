@@ -36,7 +36,7 @@ export const FIND_CATS: Record<ScenarioId, { name: string; head: string }> = {
 
 /** 第一次用：3 步講明 */
 export const HOW_STEPS: { word: string; text: string }[] = [
-  { word: "放", text: "用唔着嘅泊車單、餐廳排隊飛、優惠券，影相放上嚟" },
+  { word: "放", text: "用唔着嘅泊車單、餐廳排隊飛、優惠券，放上嚟" },
   { word: "搵", text: "附近啱用嘅人撳「有興趣」" },
   { word: "換", text: "喺商場見面，一手交錢一手交貨" },
 ];

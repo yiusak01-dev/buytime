@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Camera, ChevronDown, Loader2, Plus, X } from "lucide-react";
+import { ArrowLeft, Camera, ChevronDown, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { AppLayout } from "@/components/AppLayout";
@@ -25,14 +25,10 @@ import {
 import { logEvent } from "@/lib/aah/track";
 import { ParkingHandover } from "@/components/aah/ParkingHandover";
 import {
-  checkReceiptDate,
-  findOtherMallInText,
-  findShopInText,
   shopInList,
   shopMatches,
   normShop,
   type MallShop,
-  type ReceiptDateCheck,
 } from "@/lib/aah/receipt";
 import { useMallShops } from "@/lib/aah/shops";
 import { keepDraft, takeDraft, type Draft, type QuickKind } from "@/lib/aah/draft";
@@ -65,8 +61,7 @@ import {
 } from "@/lib/aah/pricing";
 import { CAT_STYLE } from "@/lib/aah/theme";
 import type { FieldDef } from "@/lib/aah/scenarios";
-import { readAmountsFromImage, fmtAmount } from "@/lib/aah/ocr";
-import { takePendingPhoto } from "@/lib/aah/pendingPhoto";
+import { keepPic, shrinkPic } from "@/lib/aah/pic";
 import { GIVE_CATS } from "@/lib/aah/copy";
 import type { Direction, PayMethod, ScenarioId } from "@/lib/aah/types";
 import { BottomBar } from "@/components/aah/BottomBar";
@@ -132,28 +127,19 @@ function NewPost() {
   const [needCount, setNeedCount] = useState(1);
   const [regOpen, setRegOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [ocrBusy, setOcrBusy] = useState(false);
-  const [ocrNote, setOcrNote] = useState("");
-  /** 張相讀到嘅幾個金額，俾用戶撳嚟揀 */
-  const [ocrOptions, setOcrOptions] = useState<number[]>([]);
+  /** 影低嗰張相（淨係留喺部機，唔會讀字、唔會上載） */
+  const [pic, setPic] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const published = useRef(false);
   const snap = useRef<Omit<Draft, "at" | "quick"> | null>(null);
-  snap.current = { fields, shop, price, free, pay, remark, leaveMode, customTime };
+  snap.current = { fields, shop, price, free, pay, remark, leaveMode, customTime, pic };
 
   const s = scenario ? SCENARIOS[scenario] : null;
-  // 商場舖頭名單（冇名單就唔判斷）；影單據讀到嘅日期同舖名
+  // 商場舖頭名單（冇名單就唔判斷）
   const shops = useMallShops(mall);
-  const [receiptCheck, setReceiptCheck] = useState<{
-    date: ReceiptDateCheck;
-    shop: MallShop | null;
-    otherMall: AahMall | null;
-  } | null>(null);
   /** 幾張單加埋計（例如餐廳 $195 + 便利店 $9）：第二張開始先用；null = 淨係一張 */
-  type ReceiptPart = { amount: string; date: ReceiptDateCheck | null; shop: MallShop | null };
-  const [parts, setParts] = useState<ReceiptPart[] | null>(null);
-  const addFileRef = useRef<HTMLInputElement>(null);
+  const [parts, setParts] = useState<string[] | null>(null);
   const diningExtra = mallDiningExtra(mall);
   const hasDiningRule = mallHasDiningRule(mall);
   const diningTier = diningTierToday(mall, now);
@@ -177,8 +163,8 @@ function NewPost() {
     setShop(id === "parking" ? "停車場" : "");
     setPrice("");
     setFree(false);
-    setOcrNote("");
-    setOcrOptions([]);
+    setPic(null);
+    setParts(null);
   }
 
   // 由首頁快捷掣入嚟：直接揀好場景；「影收據」就即刻讀張相
@@ -200,27 +186,21 @@ function NewPost() {
       setRemark(draft.remark);
       setLeaveMode(draft.leaveMode);
       setCustomTime(draft.customTime);
-    }
-    if (quick === "receipt") {
-      const photo = takePendingPhoto();
-      if (photo) void onPhoto(photo, "receiptAmount");
+      setPic(draft.pic ?? null);
     }
   }, [quick]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 幾張單：總數 = 每張加埋；張數跟住改；其中一張係食肆單就當有食肆單
+  // 幾張單：總數 = 每張加埋；張數跟住改
   useEffect(() => {
     if (!parts) return;
-    const total = parts.reduce((a, x) => a + (Number(x.amount) || 0), 0);
+    const total = parts.reduce((a, x) => a + (Number(x) || 0), 0);
     const n = parts.length;
     setFields((x) => ({
       ...x,
-      receiptAmount: total ? fmtAmount(Math.round(total * 10) / 10) : "",
+      receiptAmount: total ? fmtAmount(total) : "",
       receiptCount: n >= 3 ? "3 張或以上" : n === 2 ? "2 張" : "1 張",
-      ...(hasDiningRule && parts.some((r) => r.shop?.category === "dining")
-        ? { receiptCategory: "有食肆單" }
-        : {}),
     }));
-  }, [parts, hasDiningRule]);
+  }, [parts]);
 
   // 商場有食肆單規則：預設「冇食肆單」（保守計鐘），計數卡會提你有食肆單可以換多啲
   useEffect(() => {
@@ -422,13 +402,6 @@ function NewPost() {
   const priceBlocked = pc?.level === "blocked" || overFace;
 
   // 每日上限：一入嚟就講，唔使填完先知
-  // 影單據讀到日期唔係今日：唔俾放（商場一般只收即日單據）；要再影過先解除
-  // 用家話「張單係今日，係讀錯咗」：照放，但唔會標「今日單據（影相讀到）」
-  const [dateOverride, setDateOverride] = useState(false);
-  const anyOtherDate =
-    receiptCheck?.date.status === "other" || !!parts?.some((r) => r.date?.status === "other");
-  const receiptBlocked =
-    scenario === "parking" && direction === "have" && anyOtherDate && !dateOverride;
   const limitMsg =
     scenario && user.registered
       ? dailyLimitMessage(
@@ -528,6 +501,7 @@ function NewPost() {
         },
         { mallRate },
       );
+      if (pic) keepPic(post.id, pic);
       published.current = true;
       clearGroupDraft();
       logEvent("post_done", { scenario: "groupbuy", direction: "join" });
@@ -564,12 +538,6 @@ function NewPost() {
       toast.error(suggestion.blocked);
       return;
     }
-    if (receiptBlocked) {
-      toast.error("張單唔係今日，放唔到", {
-        description: "商場一般只收即日單據。讀錯咗就再影清楚啲。",
-      });
-      return;
-    }
     if (overFace) {
       toast.error(`收費唔可以高過張券面值 $${faceCap}`);
       return;
@@ -594,14 +562,9 @@ function NewPost() {
       f.minSpend = suggestion.fragment.minSpend;
       f.minHours = suggestion.fragment.minHours;
     }
-    if (scenario === "parking" && direction === "have" && receiptCheck) {
-      const allToday = !parts || parts.every((r) => r.date?.status === "today");
-      if (receiptCheck.date.status === "today" && allToday) f.receiptDate = receiptCheck.date.iso;
-      if (receiptCheck.shop && !parts) f.receiptShop = receiptCheck.shop.name;
-    }
     if (scenario === "parking" && direction === "have" && parts) {
-      // 幾張單：俾要嘅人睇清楚係邊幾張、每張幾多
-      f.receiptSplit = parts.map((r) => `${r.shop?.name ?? "單"} $${r.amount || "?"}`).join(" + ");
+      // 幾張單：俾要嘅人睇清楚每張幾多
+      f.receiptSplit = parts.map((a) => `$${a || "?"}`).join(" + ");
     }
     if (remark.trim()) f.remark = remark.trim();
 
@@ -636,102 +599,21 @@ function NewPost() {
     }
   }
 
-  /** 加多張單：讀第二張（或者第三張），同之前嘅加埋計 */
-  async function onAddPhoto(file: File | undefined) {
-    if (!file) return;
-    setOcrBusy(true);
-    setOcrNote("");
-    try {
-      const { best, text } = await readAmountsFromImage(file);
-      const date = checkReceiptDate(text ?? "");
-      const shopHit = findShopInText(text ?? "", shops);
-      const first: ReceiptPart = {
-        amount: fields.receiptAmount ?? "",
-        date: receiptCheck?.date ?? null,
-        shop: receiptCheck?.shop ?? null,
-      };
-      setParts((cur) => [
-        ...(cur ?? [first]),
-        { amount: best != null ? fmtAmount(best) : "", date, shop: shopHit },
-      ]);
-      setOcrOptions([]);
-      setOcrNote(
-        best != null
-          ? `第二張讀到 $${fmtAmount(best)}，已經加埋。唔啱可以喺下面改。`
-          : "讀唔到呢張嘅金額，喺下面自己填。",
-      );
-      if (date.status === "other")
-        logEvent("limit_hit", { scenario: "parking", reason: "receipt_date" });
-    } catch {
-      setOcrNote("讀唔到張相，喺下面自己填呢張嘅金額。");
-      setParts((cur) => [
-        ...(cur ?? [
-          {
-            amount: fields.receiptAmount ?? "",
-            date: receiptCheck?.date ?? null,
-            shop: receiptCheck?.shop ?? null,
-          },
-        ]),
-        { amount: "", date: null, shop: null },
-      ]);
-    } finally {
-      setOcrBusy(false);
-    }
-  }
-
   function removePart(i: number) {
-    setParts((cur) => {
-      if (!cur) return cur;
-      const next = cur.filter((_, k) => k !== i);
-      if (next.length > 1) return next;
-      // 得返一張：變返普通模式
-      const only = next[0];
-      setFields((x) => ({ ...x, receiptAmount: only?.amount ?? "", receiptCount: "1 張" }));
-      setReceiptCheck(only?.date ? { date: only.date, shop: only.shop, otherMall: null } : null);
-      return null;
-    });
+    if (!parts) return;
+    const next = parts.filter((_, k) => k !== i);
+    if (next.length > 1) return setParts(next);
+    // 得返一張：變返普通模式
+    setFields((x) => ({ ...x, receiptAmount: next[0] ?? "", receiptCount: "1 張" }));
+    setParts(null);
   }
 
-  async function onPhoto(file: File | undefined, keyOverride?: string) {
+  async function onPhoto(file: File | undefined) {
     if (!file) return;
-    const key = keyOverride ?? (scenario === "offer" ? "faceValue" : "receiptAmount");
-    const isReceipt = key === "receiptAmount";
-    setOcrBusy(true);
-    setOcrNote("");
-    setOcrOptions([]);
-    if (isReceipt) {
-      setReceiptCheck(null);
-      setParts(null);
-    }
     try {
-      const { best, options, text } = await readAmountsFromImage(file);
-      if (isReceipt) {
-        // 單據日期要係今日；舖頭睇吓係咪呢個商場（淨係提醒）
-        const date = checkReceiptDate(text ?? "");
-        const shop = findShopInText(text ?? "", shops);
-        const otherMall = shop ? null : findOtherMallInText(text ?? "", malls, mall);
-        setReceiptCheck({ date, shop, otherMall });
-        setDateOverride(false);
-        if (shop?.category === "dining" && hasDiningRule)
-          setFields((x) => (x.receiptCategory ? x : { ...x, receiptCategory: "有食肆單" }));
-        if (date.status === "other")
-          logEvent("limit_hit", { scenario: "parking", reason: "receipt_date" });
-      }
-      if (best != null) {
-        setFields((x) => ({ ...x, [key]: fmtAmount(best) }));
-        setOcrOptions(options);
-        setOcrNote(
-          options.length > 1
-            ? `讀到 $${fmtAmount(best)}。唔啱就撳下面另一個金額，或者自己改（填實際俾咗嘅總數）。`
-            : `讀到 $${fmtAmount(best)}，唔啱可以自己改。`,
-        );
-      } else {
-        setOcrNote("讀唔到金額，請自己填。");
-      }
+      setPic(await shrinkPic(file));
     } catch {
-      setOcrNote("讀唔到張相，請自己填。");
-    } finally {
-      setOcrBusy(false);
+      toast.error("張相開唔到，再影過");
     }
   }
 
@@ -751,8 +633,6 @@ function NewPost() {
     ? "發佈緊…"
     : limitMsg
       ? "今日已經放夠，聽日再嚟"
-      : receiptBlocked
-        ? "張單唔係今日，放唔到"
         : fragBlocked
           ? "呢張單換唔到泊車，放唔到"
           : overFace
@@ -861,16 +741,15 @@ function NewPost() {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                disabled={ocrBusy}
                 data-testid="snap-receipt"
                 className="w-[112px] h-16 shrink-0 rounded-[20px] bg-[#CFE6DA] text-[17px] font-black inline-flex items-center justify-center gap-2"
               >
-                {ocrBusy ? (
-                  <Loader2 className="w-6 h-6 animate-spin" />
+                {pic ? (
+                  <img src={pic} alt="" className="w-9 h-11 rounded-lg object-cover" />
                 ) : (
                   <Camera className="w-6 h-6" strokeWidth={2.6} />
                 )}
-                {ocrBusy ? "讀緊" : "影單"}
+                {pic ? "再影" : "影單"}
               </button>
             )}
           </div>
@@ -1098,131 +977,45 @@ function NewPost() {
                     accept="image/*"
                     capture="environment"
                     className="hidden"
-                    onChange={(e) => onPhoto(e.target.files?.[0])}
+                    onChange={(e) => {
+                      void onPhoto(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
                   />
                   {s.id === "offer" && (
                     <button
                       onClick={() => fileRef.current?.click()}
-                      disabled={ocrBusy}
                       className="h-12 px-5 rounded-full bg-[#CFE6DA] inline-flex items-center gap-2 text-[16px] font-black"
                     >
-                      {ocrBusy ? (
-                        <Loader2 className="w-5 h-5 animate-spin" />
+                      {pic ? (
+                        <img src={pic} alt="" className="w-8 h-9 rounded-md object-cover" />
                       ) : (
                         <Camera className="w-5 h-5" />
                       )}
-                      {ocrBusy ? "讀緊…" : "影張券"}
+                      {pic ? "再影" : "影張券"}
                     </button>
                   )}
-                  {ocrNote && <div className="text-xs text-muted-foreground mt-1.5">{ocrNote}</div>}
-                  {s.id === "offer" && direction === "have" && (
-                    <div className="text-xs text-muted-foreground mt-1.5">
-                      張相唔會上傳。唔好寫兌換碼。
-                    </div>
-                  )}
-                  {s.id === "parking" && receiptCheck && (
-                    <div className="mt-2 space-y-1.5" data-testid="receipt-check">
-                      {receiptCheck.date.status === "other" && dateOverride ? (
-                        <div
-                          className="text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-900"
-                          data-testid="receipt-date-override"
-                        >
-                          你話張單係今日（讀到 {receiptCheck.date.label}
-                          ，係讀錯咗）。要嘅人會喺現場睇清楚日期，唔係今日換唔到泊車。
-                          <button onClick={() => setDateOverride(false)} className="underline ml-1">
-                            撤回
-                          </button>
-                        </div>
-                      ) : receiptCheck.date.status === "other" ? (
-                        <div
-                          className="text-sm rounded-xl px-3 py-2.5 bg-red-50 text-red-800 leading-relaxed space-y-2"
-                          data-testid="receipt-date-bad"
-                        >
-                          <div>
-                            <b>讀到張單日期係 {receiptCheck.date.label}，唔係今日。</b>
-                            商場一般只收即日單據，唔係今日就放唔到。
-                          </div>
-                          <button
-                            data-testid="receipt-date-ok"
-                            onClick={() => setDateOverride(true)}
-                            className="w-full h-10 rounded-xl bg-white border border-red-200 font-bold text-red-800"
-                          >
-                            張單係今日，係讀錯咗
-                          </button>
-                        </div>
-                      ) : receiptCheck.date.status === "unknown" ? (
-                        <div className="text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-900">
-                          讀唔到張單日期。記得要係今日嘅單據先放。
-                        </div>
-                      ) : (
-                        <div className="text-xs text-[#0B5C43] font-semibold">✓ 張單係今日嘅</div>
+                  {(pic || s.id === "offer") && (
+                    <div className="text-[14px] text-muted-foreground mt-1.5">
+                      {pic ? "張相得你自己睇到。" : ""}
+                      {s.id === "offer" ? "唔好寫兌換碼。" : ""}
+                      {pic && (
+                        <button onClick={() => setPic(null)} className="underline ml-2 py-1">
+                          刪走
+                        </button>
                       )}
-                      {receiptCheck.shop ? (
-                        <div className="text-xs text-[#0B5C43] font-semibold">
-                          ✓ 張單係 {receiptCheck.shop.name}
-                        </div>
-                      ) : receiptCheck.otherMall && mall ? (
-                        <div
-                          className="text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-900 leading-relaxed"
-                          data-testid="receipt-other-mall"
-                        >
-                          張單好似係 {receiptCheck.otherMall.name} 嘅單，唔係 {mall.name}
-                          。可能係我哋讀錯，自己睇清楚張單係咪呢個商場嘅。
-                        </div>
-                      ) : shops.length > 0 && mall ? (
-                        <div
-                          className="text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-900 leading-relaxed"
-                          data-testid="receipt-shop-unknown"
-                        >
-                          張單上面搵唔到 {mall.name}{" "}
-                          嘅舖頭名。可能係我哋讀唔到或者名單未齊，自己睇清楚張單係咪呢個商場嘅。
-                        </div>
-                      ) : null}
                     </div>
                   )}
                   {s.id === "parking" && (parts || fields.receiptAmount) && (
                     <ReceiptParts
                       parts={parts}
-                      busy={ocrBusy}
                       stacking={mall?.stacking}
-                      onAdd={() => addFileRef.current?.click()}
+                      onAdd={() => setParts((cur) => [...(cur ?? [fields.receiptAmount ?? ""]), ""])}
                       onChange={(i, amount) =>
-                        setParts(
-                          (cur) => cur && cur.map((r, k) => (k === i ? { ...r, amount } : r)),
-                        )
+                        setParts((cur) => cur && cur.map((a, k) => (k === i ? amount : a)))
                       }
                       onRemove={removePart}
-                      onDateOk={() => setDateOverride(true)}
-                      dateOverride={dateOverride}
                     />
-                  )}
-                  <input
-                    ref={addFileRef}
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    className="hidden"
-                    onChange={(e) => {
-                      void onAddPhoto(e.target.files?.[0]);
-                      e.target.value = "";
-                    }}
-                  />
-                  {!parts && ocrOptions.length > 1 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {ocrOptions.map((n) => {
-                        const key = s.id === "offer" ? "faceValue" : "receiptAmount";
-                        const v = fmtAmount(n);
-                        return (
-                          <Chip
-                            key={n}
-                            active={fields[key] === v}
-                            onClick={() => setFields((x) => ({ ...x, [key]: v }))}
-                          >
-                            ${v}
-                          </Chip>
-                        );
-                      })}
-                    </div>
                   )}
                 </div>
               )}
@@ -1534,7 +1327,7 @@ function NewPost() {
           <button
             onClick={submit}
             disabled={
-              !!missing || submitting || !!limitMsg || priceBlocked || receiptBlocked || fragBlocked
+              !!missing || submitting || !!limitMsg || priceBlocked || fragBlocked
             }
             className="w-full h-[60px] rounded-full bg-[#FDB801] text-[#10352A] font-black text-[20px] disabled:bg-[#E6EAE4] disabled:text-[#4C6459]"
           >
@@ -1572,36 +1365,30 @@ function NewPost() {
  * 幾張單加埋計：例如餐廳 $195 + 便利店 $9 夠 $200 換泊車。
  * 一張嘅時候淨係出「加多張單」掣；加咗之後逐張列出（每張金額改得、刪得）。
  */
+/** 12.5 → "12.5"，100 → "100" */
+const fmtAmount = (n: number) => String(Math.round(n * 100) / 100);
+
 function ReceiptParts({
   parts,
-  busy,
   stacking,
   onAdd,
   onChange,
   onRemove,
-  onDateOk,
-  dateOverride,
 }: {
-  parts: { amount: string; date: ReceiptDateCheck | null; shop: MallShop | null }[] | null;
-  busy: boolean;
+  parts: string[] | null;
   stacking: string | null | undefined;
   onAdd: () => void;
   onChange: (i: number, amount: string) => void;
   onRemove: (i: number) => void;
-  onDateOk: () => void;
-  dateOverride: boolean;
 }) {
   const rule = stackRule(stacking);
   if (rule.max === 1) return null; // 商場唔准夾單，唔好引人加
   const n = parts?.length ?? 1;
   const canAdd = rule.max == null || n < rule.max;
-  const total = parts?.reduce((a, r) => a + (Number(r.amount) || 0), 0) ?? 0;
-  const shopIds = (parts ?? []).map((r) => r.shop?.name).filter(Boolean) as string[];
-  const sameShop = new Set(shopIds).size < shopIds.length;
+  const total = parts?.reduce((a, r) => a + (Number(r) || 0), 0) ?? 0;
   const small = rule.minEach
-    ? (parts ?? []).filter((r) => (Number(r.amount) || 0) < rule.minEach!)
+    ? (parts ?? []).filter((r) => (Number(r) || 0) < rule.minEach!)
     : [];
-  const badDate = (parts ?? []).some((r) => r.date?.status === "other");
 
   return (
     <div className="mt-2 space-y-2" data-testid="receipt-parts">
@@ -1611,24 +1398,17 @@ function ReceiptParts({
           {parts.map((r, i) => (
             <div key={i} className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground w-10 shrink-0">第 {i + 1} 張</span>
-              <div className="flex items-center gap-1 h-10 px-3 rounded-xl border border-border bg-background w-28 shrink-0">
+              <div className="flex items-center gap-1 h-10 px-3 rounded-xl border border-border bg-background flex-1 min-w-0">
                 <span className="text-sm text-muted-foreground">$</span>
                 <input
                   inputMode="decimal"
-                  value={r.amount}
+                  value={r}
+                  autoFocus={i > 0 && !r}
                   onChange={(e) => onChange(i, cleanMoneyInput(e.target.value))}
                   aria-label={`第 ${i + 1} 張單金額`}
                   className="w-full bg-transparent outline-none text-sm font-bold"
                 />
               </div>
-              <span className="text-xs min-w-0 flex-1 truncate">
-                {r.shop ? r.shop.name : ""}
-                {r.date?.status === "other" ? (
-                  <span className="text-red-700 font-semibold"> {r.date.label}・唔係今日</span>
-                ) : r.date?.status === "today" ? (
-                  <span className="text-[#0B5C43]"> ✓今日</span>
-                ) : null}
-              </span>
               <button
                 type="button"
                 onClick={() => onRemove(i)}
@@ -1641,13 +1421,8 @@ function ReceiptParts({
           ))}
           <div className="flex justify-between text-sm font-black border-t border-border pt-2">
             <span>加埋</span>
-            <span>${fmtAmount(Math.round(total * 10) / 10)}</span>
+            <span>${fmtAmount(total)}</span>
           </div>
-          {sameShop && (
-            <div className="text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-900">
-              有兩張好似係同一間舖。好多商場要「唔同舖」嘅單先加埋計，自己睇清楚。
-            </div>
-          )}
           {small.length > 0 && (
             <div className="text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-900">
               呢個商場每張單最少 ${rule.minEach} 先計得，有張未夠，加埋都可能唔計。
@@ -1658,32 +1433,22 @@ function ReceiptParts({
               呢個商場最多 {rule.max} 張加埋計。
             </div>
           )}
-          {badDate && !dateOverride && (
-            <button
-              type="button"
-              onClick={onDateOk}
-              className="w-full h-10 rounded-xl bg-white border border-red-200 text-sm font-bold text-red-800"
-            >
-              全部都係今日嘅單，係讀錯咗
-            </button>
-          )}
         </div>
       )}
       {canAdd && (
         <button
           type="button"
           onClick={onAdd}
-          disabled={busy}
           data-testid="add-receipt"
-          className="h-10 px-4 rounded-full border border-dashed border-[#14704F] bg-[#E3F5EC] text-[#0B5C43] inline-flex items-center gap-1.5 text-sm font-bold disabled:opacity-50"
+          className="h-10 px-4 rounded-full border border-dashed border-[#14704F] bg-[#E3F5EC] text-[#0B5C43] inline-flex items-center gap-1.5 text-sm font-bold"
         >
-          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+          <Plus className="w-4 h-4" />
           加多張其他舖頭嘅單
         </button>
       )}
       {(parts?.length ?? 0) > 1 && (
         <div className="text-xs text-muted-foreground">
-          有啲商場唔收幾張單加埋計，放之前最好問清楚。
+          好多商場要唔同舖嘅單先加埋計，放之前問清楚。
         </div>
       )}
     </div>

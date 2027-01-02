@@ -54,9 +54,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>用嚟確認你喺邊個商場，睇到身邊有人放咩，同埋放嘢出去。只會喺用緊 app 時讀取，唔會儲存你嘅準確位置。</string>
 	<key>NSCameraUsageDescription</key>
-	<string>影收據或者優惠券，自動讀出金額。</string>
+	<string>影低收據或者優惠券，俾你自己對返。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>揀收據或者優惠券嘅相，自動讀出金額。</string>
+	<string>揀收據或者優惠券嘅相，俾你自己對返。</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleURLTypes</key>

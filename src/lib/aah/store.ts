@@ -1,3 +1,4 @@
+import { clearPics } from "./pic";
 import { pauseDays, pauseMs } from "./penalty";
 import { toast } from "sonner";
 import { useEffect, useSyncExternalStore } from "react";
@@ -1317,10 +1318,12 @@ export const aah = {
     if (isRemote()) await R().resendConfirm(email);
   },
   async signOut() {
+    clearPics();
     if (isRemote()) await R().signOut();
   },
   /** 刪除帳戶（示範模式只會重設示範資料） */
   async deleteAccount() {
+    clearPics();
     if (!isRemote()) return local.resetDemo();
     await R().deleteAccount();
   },

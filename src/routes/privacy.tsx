@@ -43,8 +43,7 @@ const SECTIONS: LegalSection[] = [
             </>,
             <>
               <b>單據／優惠券相片：</b>
-              你影單據或者優惠券，相片只會喺你部機處理，唔會上載、唔會儲存。讀到嘅金額、單據日期同舖名會填入你嘅
-              post。
+              你影單據或者優惠券，相片只會留喺你部機俾你自己睇，唔會上載、唔會俾對方睇，一日後會自動刪走。
             </>,
           ]}
         />
@@ -105,8 +104,7 @@ const SECTIONS: LegalSection[] = [
               <b>服務供應商：</b>
               我哋用以下公司運作平台，佢哋只可以按我哋嘅指示處理資料，亦要用唔低過呢份政策嘅標準保護你嘅資料：Supabase（資料庫同登入，伺服器喺澳洲悉尼）、Vercel（網站寄存）、Resend（確認同重設密碼
               email）、Apple、Google 同瀏覽器推送服務（推送通知）、Cloudflare（處理寄去
-              support@buytime.hk 嘅 email）。讀單據金額嘅文字辨識程式由 jsDelivr
-              下載到你部機運行，佢收唔到你張相。
+              support@buytime.hk 嘅 email）。
             </>,
             <>
               <b>廣告服務：</b>而家 app 未有廣告。之後加廣告，可能會用 Google

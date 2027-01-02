@@ -12,6 +12,8 @@ export type Draft = {
   remark: string;
   leaveMode: number | "custom";
   customTime: string;
+  /** 影低嗰張相（淨係部機） */
+  pic?: string | null;
 };
 /** 記住未放出去嗰張，或者「再放一次」要預填嗰張（淨係喺記憶體） */
 let draft: Draft | null = null;

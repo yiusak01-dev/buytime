@@ -1,3 +1,4 @@
+import { picOf } from "@/lib/aah/pic";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Pin, Flag } from "lucide-react";
@@ -141,7 +142,6 @@ function detailLine(p: Post): string {
               : "",
             f.fragment ? "未夠數（要加埋其他單）" : "",
             f.receiptShop ? `${f.receiptShop}單` : "",
-            f.receiptDate ? "今日單據（影相讀到）" : "",
             f.receiptCount && f.receiptCount !== "1 張" && !f.receiptSplit
               ? `${f.receiptCount}單`
               : "",
@@ -191,6 +191,17 @@ function FairPriceNote({ post, who }: { post: Post; who: "buyer" | "seller" }) {
         ? "啱啱好唔支持炒飛。覺得佢炒賣，或者見面先話要加錢，可以撳右上角旗仔舉報。"
         : "啱啱好唔支持炒飛，價錢合理啲會快啲有人要。"}
     </div>
+  );
+}
+
+/** 自己影低嗰張單／券：淨係留喺部機，對方睇唔到 */
+function MyPic({ id }: { id: string }) {
+  const [url] = useState(() => picOf(id));
+  if (!url) return null;
+  return (
+    <Fold title="我影低嘅相（得你睇到）">
+      <img src={url} alt="我影低嘅單" data-testid="my-pic" className="w-full max-h-[60vh] object-contain rounded-2xl bg-[#EFF5F1]" />
+    </Fold>
   );
 }
 
@@ -1226,6 +1237,7 @@ function MyPostView({ post }: { post: Post }) {
               <SmallPrint post={post} />
               {post.scenario === "parking" && <ParkingHandover mall={mall} compact />}
             </Fold>
+            <MyPic id={post.id} />
             {/* 唔得閒望住部機：開咗就自動俾第一個喺場、照原價嘅人 */}
             <label
               className="flex items-center justify-between gap-3 bg-card rounded-[20px] px-4 min-h-[60px] shadow-[var(--shadow-card)]"
